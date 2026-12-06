@@ -1,0 +1,181 @@
+/* The stadium page: light KFUPM-brand panels over a night scene. Colour tokens and the octagon shapes live in globals.css. */
+.page {
+  position: fixed; inset: 0; overflow: clip; color: var(--ink); /* clip, not hidden: labels near the edge must not let focus scroll the page */
+  font-family: var(--font); background: radial-gradient(120% 80% at 40% 0%, #0f3a47 0%, #0a2630 45%, #061418 100%);
+  -webkit-tap-highlight-color: transparent;
+}
+.canvas { position: absolute; inset: 0; overflow: clip; }
+.scene { position: relative; width: 100%; height: 100%; }
+.loading { display: grid; place-items: center; height: 100%; margin: 0; padding: 0 24px; text-align: center; color: #b9cbd1; font-size: 14px; }
+
+.brand {
+  position: absolute; top: 20px; left: 20px; z-index: 20; display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 16px 0 12px;
+  border-radius: 8px; background: #fff; color: var(--ink); text-decoration: none; font-size: 14px; font-weight: 600;
+  box-shadow: 0 1px 2px rgba(0, 30, 40, .08), 0 8px 24px rgba(0, 20, 28, .18); transition: color .2s;
+}
+.brand:hover { color: var(--green); }
+.brand span { color: var(--muted); font-weight: 400; font-size: 13px; padding-inline-start: 10px; border-inline-start: 1px solid var(--line); }
+:global([dir='ltr']) .brand svg { transform: scaleX(-1); } /* the back arrow points to the start of the line */
+
+/* ---------- panel ---------- */
+.panel {
+  position: absolute; z-index: 20; top: 20px; right: 20px; bottom: 20px; width: 400px; overflow: auto; overscroll-behavior: contain;
+  padding: 28px 24px 24px; border-radius: 12px; background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 30, 40, .08), 0 20px 48px rgba(0, 16, 22, .3);
+  scrollbar-width: thin; scrollbar-color: var(--gray) transparent;
+}
+.grip { display: none; }
+.kicker { margin: 0; padding-inline-end: 96px; color: var(--green); font-size: 13px; font-weight: 600; }
+.panel h1 { margin: 10px 0 8px; font-size: 24px; line-height: 1.3; font-weight: 700; letter-spacing: -.015em; text-wrap: balance; }
+:global(:lang(ar)) .panel h1 { letter-spacing: 0; line-height: 1.45; }
+.lead { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.75; text-wrap: pretty; }
+.label { display: flex; align-items: baseline; gap: 6px; margin: 26px 0 8px; font-size: 13px; font-weight: 600; }
+.label small { margin-inline-start: auto; color: var(--muted); font-size: 12px; font-weight: 400; }
+
+.select {
+  width: 100%; height: 48px; padding-block: 0; padding-inline: 14px 38px; border-radius: 8px; border: 1px solid var(--line);
+  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23676b6f' stroke-width='1.6'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5'/%3E%3C/svg%3E") no-repeat left 14px center;
+  color: var(--ink); font-family: inherit; font-size: 14px; font-weight: 500; appearance: none; cursor: pointer; transition: border-color .2s;
+}
+:global([dir='ltr']) .select { background-position: right 14px center; } /* the chevron sits at the end of the line */
+.select:hover { border-color: #c9cbd3; }
+.select:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+
+/* the graduate: an octagon in the college's colour, like the pennants carried at the ceremony */
+.card { margin-top: 12px; padding: 16px; border: 1px solid var(--line); border-radius: 10px; }
+.who { display: flex; align-items: center; gap: 12px; }
+.who i { flex: none; width: 36px; height: 36px; background: var(--c); clip-path: var(--octagon); }
+.who div { display: grid; gap: 1px; min-width: 0; }
+.who strong { font-size: 15px; font-weight: 600; }
+.who span { font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.facts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 14px 0 0; }
+.facts div { padding: 8px 10px; border-radius: 6px; background: var(--surface); min-width: 0; }
+.facts dt { font-size: 12px; color: var(--muted); }
+.facts dd { margin: 1px 0 0; font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+.steps { list-style: none; margin: 20px 0 0; padding: 0; display: grid; gap: 2px; }
+.step { width: 100%; display: flex; gap: 12px; padding: 10px; text-align: start; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; cursor: pointer; transition: background-color .2s; }
+.step b { flex: none; width: 28px; height: 28px; display: grid; place-items: center; clip-path: var(--octagon); background: var(--surface); color: var(--muted); font-size: 12px; font-weight: 600; transition: background-color .2s, color .2s; }
+.step strong { display: block; font-size: 14px; font-weight: 600; }
+.step small { display: block; margin-top: 3px; color: var(--muted); font-size: 13px; line-height: 1.65; }
+.stepDone b { background: var(--tint); color: var(--green); }
+.stepOn { background: var(--tint); }
+.stepOn strong { color: var(--forest); }
+.stepOn b { background: var(--green); color: #fff; }
+.step:focus-visible { outline: 2px solid var(--green); outline-offset: -2px; }
+@media (hover: hover) { .step:not(.stepOn):hover { background: var(--surface); } }
+
+.play {
+  width: 100%; height: 52px; margin-top: 16px; display: flex; align-items: center; justify-content: center; gap: 10px; border: 0;
+  background: var(--green); color: #fff; font-family: inherit; font-size: 15px; font-weight: 600; cursor: pointer; clip-path: var(--cut);
+  transition: background-color .2s, transform .15s var(--ease);
+}
+.play:active { transform: translateY(1px); }
+.play:focus-visible { outline: 0; box-shadow: inset 0 0 0 3px var(--gold); }
+@media (hover: hover) { .play:hover { background: var(--forest); } }
+
+.lineup { margin-top: 8px; }
+.lineup ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.lineup li { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 6px; font-size: 13px; }
+.lineup li b { width: 18px; color: var(--muted); font-weight: 500; font-variant-numeric: tabular-nums; }
+.lineup li span::before { content: ''; display: inline-block; width: 10px; height: 10px; margin-inline-end: 9px; background: var(--c); clip-path: var(--octagon); vertical-align: -1px; }
+.lineup li small { margin-inline-start: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
+.lineup li[aria-current] { background: var(--tint); color: var(--forest); font-weight: 600; }
+.lineup li[aria-current] b { color: var(--green); }
+.lineup p { margin: 12px 0 0; font-size: 13px; color: var(--muted); line-height: 1.75; }
+.lineup p strong { color: var(--ink); font-weight: 600; }
+.note { font-size: 12px !important; }
+
+/* ---------- view switch ---------- */
+.views {
+  position: absolute; z-index: 20; left: calc((100% - 440px) / 2); bottom: 24px; transform: translateX(-50%); display: flex; gap: 2px; padding: 4px;
+  border-radius: 10px; background: #fff; box-shadow: 0 1px 2px rgba(0, 30, 40, .08), 0 10px 28px rgba(0, 16, 22, .28);
+}
+.views button { display: flex; align-items: center; gap: 7px; height: 40px; padding: 0 16px; border: 0; border-radius: 7px; background: none; color: var(--muted); font-family: inherit; font-size: 13.5px; font-weight: 500; cursor: pointer; transition: background-color .2s, color .2s; }
+.views button[aria-pressed='true'] { background: var(--tint); color: var(--forest); font-weight: 600; }
+.views button:focus-visible { outline: 2px solid var(--green); outline-offset: -2px; }
+@media (hover: hover) { .views button:not([aria-pressed='true']):hover { color: var(--ink); background: var(--surface); } }
+.hint { position: absolute; z-index: 20; left: calc((100% - 440px) / 2); bottom: 84px; transform: translateX(-50%); white-space: nowrap; margin: 0; color: rgba(255, 255, 255, .7); font-size: 12px; text-shadow: 0 1px 2px rgba(0, 0, 0, .5); }
+
+/* ---------- labels drawn in the scene ---------- */
+.tag { white-space: nowrap; padding: 3px 9px; border-radius: 4px; background: #fff; color: var(--ink); border-inline-start: 3px solid var(--c); font: 600 11px var(--font); box-shadow: 0 2px 8px rgba(0, 0, 0, .25); }
+.tagMine { background: var(--c); color: #fff; text-shadow: 0 1px 1px rgba(0, 0, 0, .35); }
+.pin { display: flex; align-items: center; gap: 8px; white-space: nowrap; padding: 4px 12px 4px 4px; padding-inline: 4px 12px; border-radius: 6px; background: #fff; color: var(--ink); font: 600 12px var(--font); opacity: .9; box-shadow: 0 4px 14px rgba(0, 0, 0, .3); transition: opacity .25s, transform .25s var(--ease); }
+.pin b { width: 22px; height: 22px; display: grid; place-items: center; clip-path: var(--octagon); background: var(--surface); color: var(--muted); font-size: 11px; }
+.pinOn { opacity: 1; background: var(--green); color: #fff; transform: scale(1.06); }
+.pinOn b { background: #fff; color: var(--green); }
+.pinSeat b { background: var(--gold); color: var(--ink); }
+.pinDot { padding: 3px; }
+.you { position: relative; padding: 3px 10px; border-radius: 4px; background: var(--gold); color: var(--ink); font: 700 12px var(--font); box-shadow: 0 4px 12px rgba(0, 0, 0, .35); }
+.you::after { content: ''; position: absolute; left: 50%; bottom: -5px; width: 9px; height: 9px; background: var(--gold); transform: translateX(-50%) rotate(45deg); z-index: -1; }
+.badge, .gateBadge, .exitBadge { white-space: nowrap; font: 600 11.5px var(--font); }
+.badge { padding: 3px 10px; border-radius: 4px; background: var(--gold); color: var(--ink); }
+.gateBadge { width: 24px; height: 24px; display: grid; place-items: center; clip-path: var(--octagon); background: #fff; color: var(--ink); }
+.exitBadge { padding: 3px 9px; border-radius: 4px; background: #fff; color: #b5482b; font-size: 11px; box-shadow: 0 2px 8px rgba(0, 0, 0, .25); }
+.scene[data-view='3d'] .tag { display: none; }
+
+/* ---------- the 2D map: no WebGL, a slow device, or by choice ---------- */
+.flat { position: absolute; inset: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); justify-items: center; gap: 14px; padding: 84px 444px 104px 28px; background: var(--surface); }
+.flatBox { grid-row: 2; container-type: size; width: 100%; display: grid; place-items: center; }
+.flatMap { position: relative; width: min(100cqw, 100cqh * 220 / 144); aspect-ratio: 220 / 144; }
+.flatMap svg { display: block; width: 100%; height: 100%; overflow: hidden; }
+.flat .pin, .flat .tag, .flat .exitBadge { box-shadow: 0 1px 2px rgba(0, 30, 40, .1), 0 4px 12px rgba(0, 30, 40, .1); }
+.flat .pin:not(.pinOn) { border: 1px solid var(--line); }
+.flat .gateBadge { background: var(--ink); color: #fff; }
+.at { position: absolute; z-index: 1; translate: -50% -50%; }
+.flatNow { animation: dash 1.2s linear 4; } /* a few runs, then still: an endless loop keeps the phone repainting */
+@keyframes dash { to { stroke-dashoffset: -4; } }
+.flatDot { fill: var(--green); stroke: #fff; stroke-width: .5; }
+.flatNote { display: flex; align-items: center; gap: 12px; max-width: 100%; margin: 0; padding-block: 8px; padding-inline: 14px 8px; border-radius: 8px; background: #fff; border: 1px solid var(--line); font-size: 13px; line-height: 1.6; }
+.flatNote button { flex: none; height: 34px; padding: 0 14px; border: 0; border-radius: 6px; background: var(--green); color: #fff; font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; transition: background-color .2s; }
+.flatNote button:hover { background: var(--forest); }
+
+/* ---------- language switch ---------- */
+.lang { position: absolute; z-index: 3; top: 22px; inset-inline-end: 20px; height: 32px; padding: 0 12px; border-radius: 6px; background: #fff; border: 1px solid var(--line); color: var(--ink); font-family: var(--font); font-size: 13px; font-weight: 500; cursor: pointer; transition: border-color .2s, color .2s; }
+@media (hover: hover) { .lang:hover { border-color: var(--green); color: var(--green); } }
+
+/* ---------- tablets ---------- */
+@media (max-width: 1100px) and (min-width: 761px) and (orientation: landscape) {
+  .panel { width: 348px; padding: 24px 20px; }
+  .flat { padding-right: 388px; }
+  .panel h1 { font-size: 22px; }
+  .views, .hint { left: calc((100% - 368px) / 2); }
+  .views button { padding: 0 12px; }
+}
+
+/* ---------- phones and portrait tablets: the panel becomes a bottom sheet (SHEET in page.tsx and StadiumScene.tsx) ---------- */
+@media (max-width: 760px), (max-width: 1100px) and (orientation: portrait) {
+  .panel { top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: 44dvh; padding: 6px 16px calc(16px + env(safe-area-inset-bottom)); border-radius: 16px 16px 0 0; transition: max-height .32s cubic-bezier(.32, .72, 0, 1); }
+  .panel[data-open='true'] { max-height: 82dvh; }
+  .panel[data-open='false'] .more { display: none; }
+  .grip { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; height: 28px; margin-bottom: 4px; border: 0; background: none; color: var(--muted); cursor: pointer; }
+  .grip i { width: 36px; height: 4px; border-radius: 4px; background: var(--gray); }
+  .grip svg { transition: transform .3s; }
+  .panel[data-open='true'] .grip svg { transform: rotate(180deg); }
+  .panel h1 { font-size: 20px; }
+  .lead { font-size: 13px; }
+  .label { margin-top: 12px; }
+  .panel[data-open='false'] .label { display: none; }
+  .card { padding: 12px; }
+  .facts { margin-top: 10px; }
+  .facts div { padding: 6px 8px; }
+  .steps { margin-top: 8px; }
+  /* the main action stays in view while the sheet scrolls; the cut corners give way to a fade the clip would hide */
+  .play { height: 50px; margin-top: 10px; position: sticky; z-index: 2; bottom: 0; clip-path: none; border-radius: 8px; box-shadow: 0 -14px 14px 2px #fff, 0 26px 0 10px #fff; }
+  .views { top: calc(12px + env(safe-area-inset-top)); bottom: auto; left: 50%; }
+  .views button { height: 36px; padding: 0 12px; font-size: 13px; }
+  .brand, .hint { display: none; }
+  .flat { padding: 64px 10px calc(44dvh + 10px); gap: 8px; }
+  .flatNote { font-size: 12px; }
+  .lang { top: 6px; inset-inline-end: 12px; height: 30px; padding: 0 10px; font-size: 12px; }
+  .pin:not(.pinOn):not(.pinSeat) { display: none; }
+  .tag { display: none; } /* too many to fit at this scale; the seat pin names the graduate's zone */
+  .gateBadge { width: 20px; height: 20px; font-size: 10px; }
+  .exitBadge, .badge { font-size: 10px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flatNow { animation: none; }
+  .flatDot { display: none; }
+  .panel, .step, .step b, .play, .pin, .grip svg { transition: none; }
+}

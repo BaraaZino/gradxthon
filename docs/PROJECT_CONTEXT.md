@@ -60,4 +60,4 @@ Agree on shared data types and component contracts before parallel implementatio
 
 ## Current baseline
 
-The landing page is a visual, interactive shell with the 11 stations, progress indicator, countdown/event placeholders, and seating teaser. It is not connected to the provided team data yet. The brief says teams receive sample graduate data, Arabic ceremony content, seating assignments, stadium images, and procession order separately; those assets are not in this folder. Integrate them when the team receives them and keep data configurable rather than hard-coded into UI components.
+The landing page is a visual, interactive shell with the 11 stations, progress indicator, countdown/event placeholders, and seating teaser. It is not connected to the provided team data yet. The track pack (mock graduates, station content, seating, procession and gates) has arrived; see [REQUIREMENTS.md](REQUIREMENTS.md) for the full requirements, judging rubric and data reference. Keep data configurable rather than hard-coded into UI components.

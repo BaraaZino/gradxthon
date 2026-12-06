@@ -1,0 +1,133 @@
+{
+  "source": "English text for the journey, keyed by the ids and Arabic values in stations.json, graduates.json and ceremony.json. Arabic stays the primary language; these overlay it.",
+  "meta": {
+    "note": "Sample content for the hackathon only, based on the Class 55 and 56 ceremony instructions; dates are hypothetical.",
+    "venue": "University Sports Stadium (Building 36)",
+    "gates": { "1": "West Gate", "2": "North Gate", "3": "East Gate", "4": "South Gate" },
+    "exits": ["Men's exit", "Women's exit"]
+  },
+  "colleges": {
+    "CEP": { "name": "College of Engineering and Physics", "short": "Engineering & Physics" },
+    "CCM": { "name": "College of Computing and Mathematics", "short": "Computing & Mathematics" },
+    "KBS": { "name": "College of Business", "short": "Business" },
+    "CDB": { "name": "College of Design and Built Environment", "short": "Design & Built Environment" },
+    "CCH": { "name": "College of Chemicals and Materials", "short": "Chemicals & Materials" },
+    "CPG": { "name": "College of Petroleum and Geosciences", "short": "Petroleum & Geosciences" }
+  },
+  "groups": {
+    "MB": "Men · Bachelor's",
+    "MG": "Men · Graduate studies",
+    "FB": "Women · Bachelor's",
+    "FG": "Women · Graduate studies"
+  },
+  "march": {
+    "الخريجون": { "group": "Men graduates", "flags": "Two flag bearers per college: the college flag for bachelor's and the graduate-studies flag for its graduate students" },
+    "الخريجات دراسات عليا": { "group": "Women · graduate studies", "flags": "The group is led by the graduate-studies flag" },
+    "الخريجات بكالوريوس": { "group": "Women · bachelor's", "flags": "The group is led by the bachelor's flag" }
+  },
+  "degrees": { "بكالوريوس": "Bachelor's", "ماجستير": "Master's", "دكتوراه": "PhD" },
+  "majors": {
+    "إدارة الأعمال": "Business Administration",
+    "إدارة المشاريع الهندسية": "Engineering Project Management",
+    "التخطيط الحضري": "Urban Planning",
+    "التمويل": "Finance",
+    "الجيوفيزياء": "Geophysics",
+    "الجيولوجيا": "Geology",
+    "الذكاء الاصطناعي": "Artificial Intelligence",
+    "الرياضيات": "Mathematics",
+    "العمارة": "Architecture",
+    "الفيزياء": "Physics",
+    "الكيمياء": "Chemistry",
+    "المالية": "Financial Management",
+    "الهندسة الكهربائية": "Electrical Engineering",
+    "الهندسة الكيميائية": "Chemical Engineering",
+    "الهندسة المدنية": "Civil Engineering",
+    "الهندسة الميكانيكية": "Mechanical Engineering",
+    "علوم الأرض": "Earth Sciences",
+    "علوم الحاسب": "Computer Science",
+    "نظم المعلومات الإدارية": "Management Information Systems",
+    "هندسة البترول": "Petroleum Engineering",
+    "هندسة البرمجيات": "Software Engineering",
+    "هندسة الحاسب": "Computer Engineering",
+    "هندسة المواد": "Materials Engineering"
+  },
+  "names": {
+    "أحمد": "Ahmed", "أسماء": "Asma", "إبراهيم": "Ibrahim", "البقمي": "Al-Buqami", "الجهني": "Al-Juhani", "الحربي": "Al-Harbi",
+    "الخالدي": "Al-Khalidi", "الدوسري": "Al-Dossari", "الرشيد": "Al-Rasheed", "الزهراني": "Al-Zahrani", "السبيعي": "Al-Subaie",
+    "الشمري": "Al-Shammari", "الشهري": "Al-Shehri", "العتيبي": "Al-Otaibi", "العنزي": "Al-Anazi", "العنود": "Al-Anoud",
+    "الغامدي": "Al-Ghamdi", "القحطاني": "Al-Qahtani", "المالكي": "Al-Malki", "المطيري": "Al-Mutairi", "الهاجري": "Al-Hajri",
+    "اليامي": "Al-Yami", "بندر": "Bandar", "تركي": "Turki", "جود": "Joud", "حمد": "Hamad", "خالد": "Khalid", "دانة": "Dana",
+    "رهف": "Rahaf", "روان": "Rawan", "ريان": "Rayan", "ريم": "Reem", "زياد": "Ziyad", "سارة": "Sarah", "سعود": "Saud",
+    "سلطان": "Sultan", "عبدالعزيز": "Abdulaziz", "عبدالله": "Abdullah", "عمر": "Omar", "غادة": "Ghada", "فهد": "Fahad",
+    "فيصل": "Faisal", "لمى": "Lama", "لينا": "Lina", "ماجد": "Majed", "محمد": "Mohammed", "مشعل": "Mishal", "منيرة": "Munira",
+    "مها": "Maha", "نايف": "Nayef", "نورة": "Noura", "هيا": "Haya", "يوسف": "Yousef"
+  },
+  "stations": {
+    "graduation-status": {
+      "phase": "Before the ceremony", "title": "Graduation status", "question": "Am I graduating?",
+      "summary": "Check that your name is on the Class 57 graduate list, then confirm attendance and fill in the size and guests survey.",
+      "steps": ["Check that your name, college and degree appear in your record.", "Confirm attendance through the RSVP form.", "Fill in the gown size and guest count survey."],
+      "location": "Online", "deadline": "Last day to confirm attendance"
+    },
+    "gown-schedule": {
+      "phase": "Before the ceremony", "title": "Gown schedule", "question": "When do I collect my gown?",
+      "summary": "Gowns are handed out in batches; each graduate has a set pickup day shown in their record (gown_pickup_date).",
+      "steps": ["Look up your assigned pickup day.", "If you are outside the Eastern Province, wait for the organisers to arrange pickup."],
+      "location": "", "deadline": "Last day to collect gowns"
+    },
+    "gown-pickup": {
+      "phase": "Before the ceremony", "title": "Gown pickup", "question": "Where do I collect it?",
+      "summary": "Collect your graduation gown from your assigned location and review the approved ceremony dress code.",
+      "steps": ["Go to the pickup location on your day.", "Check the gown size when you collect it.", "Read the dress code guide before the ceremony."],
+      "location": "", "deadline": "Last day to collect gowns"
+    },
+    "invitations": {
+      "phase": "Before the ceremony", "title": "Invitations", "question": "Who do I invite, and how?",
+      "summary": "Each graduate gets two e-invitations to the main ceremony by university email and WhatsApp; each invitation admits one person.",
+      "steps": ["Make sure both invitations reached your university email and WhatsApp.", "Send each invitation to one guest; it does not cover everyone in the car.", "Attending the rehearsal earns one extra invitation."],
+      "location": "", "deadline": "Rehearsal"
+    },
+    "rehearsal": {
+      "phase": "Rehearsal and arrival", "title": "Rehearsal", "question": "When and where is the rehearsal?",
+      "summary": "The rehearsal is on Wednesday 14 April 2027 at 8:30 pm. It matters for organising the procession, and attending earns one extra invitation.",
+      "steps": ["Attend the rehearsal on time.", "Follow the organisers to learn your place in the procession."],
+      "location": "", "deadline": "Ceremony day"
+    },
+    "parking": {
+      "phase": "Rehearsal and arrival", "title": "Parking", "question": "Where do I park?",
+      "summary": "Each group has its own parking and university security directs each group to it. The closest lots to the stadium are 54, 59 and 60.",
+      "steps": ["Follow the university security signs to your group's parking.", "Accessible parking is available with supporting documents.", "Carts take elderly guests from guest parking to the stadium."],
+      "location": "", "deadline": "Last call to gather"
+    },
+    "buses": {
+      "phase": "Rehearsal and arrival", "title": "Buses", "question": "Where do I catch the bus?",
+      "summary": "On ceremony day buses carry graduates and guests from the parking lots and Station 303 to the stadium.",
+      "steps": ["Take the bus from the stop nearest your parking or housing.", "Arrive before 5:00 pm."],
+      "location": "", "deadline": "Last call to gather"
+    },
+    "gate": {
+      "phase": "Rehearsal and arrival", "title": "Route to the gate", "question": "Which way do I walk?",
+      "summary": "Graduates arrive at 5:00 pm, then enter the stadium through the East Gate as the procession begins.",
+      "steps": ["Arrive at 5:00 pm.", "Follow the organisers' instructions.", "Enter the stadium through the East Gate (3) with your group."],
+      "location": "", "deadline": "Ceremony starts"
+    },
+    "seating": {
+      "phase": "In the stadium and after", "title": "Seating", "question": "Where do I sit, by college?",
+      "summary": "Each college has a pre-assigned zone on the pitch in front of the stage; graduates do not choose their seat.",
+      "steps": ["Find your seating zone in your record (seat_zone).", "Sit in your assigned row and seat (seat_row and seat_number)."],
+      "location": "The pitch, Sports Stadium", "deadline": "Ceremony starts"
+    },
+    "certificate": {
+      "phase": "In the stadium and after", "title": "Certificate", "question": "How do I reach the stage and receive it?",
+      "summary": "The ceremony begins on Thursday 15 April 2027 at 8:00 pm. Each college walks in turn around the seating area to the stage to receive certificates, then returns to its seats.",
+      "steps": ["Wait for your college's turn in the procession (college_order_in_march).", "Follow the procession route to the stage.", "Receive your certificate, then return to your seat."],
+      "location": "The stage, west end of the pitch", "deadline": "Ceremony ends"
+    },
+    "after": {
+      "phase": "In the stadium and after", "title": "After the ceremony", "question": "How do I leave, and what's next?",
+      "summary": "Men and women graduates leave through separate exits, then meet their families outside the stadium.",
+      "steps": ["Leave through your assigned exit once the ceremony ends.", "Meet your family outside the stadium."],
+      "location": "", "deadline": ""
+    }
+  }
+}
