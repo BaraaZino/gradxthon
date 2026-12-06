@@ -1,0 +1,23 @@
+name: Team task
+description: A focused task for the Graduate Journey prototype
+title: ""
+labels: []
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: What should be true when this is done?
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+    validations:
+      required: true
+  - type: input
+    id: workstream
+    attributes:
+      label: Workstream / owner
+      placeholder: Journey UI, content, stadium, or integration
