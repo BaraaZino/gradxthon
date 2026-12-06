@@ -1,0 +1,60 @@
+import { useFrame } from '@react-three/fiber';
+import { useLayoutEffect, useRef } from 'react';
+import { Color, DoubleSide, Group, InstancedMesh, Object3D } from 'three';
+import { stations } from '@/lib/data';
+import type { JourneyMotion } from '@/lib/motion';
+import { seededRandom } from './paths';
+
+const PIECES = 150;
+const DEPTH = 22;
+const BURST_SECONDS = 5;
+const COLORS = ['#f4c94a', '#5b31c9', '#ffffff', '#8c66f2', '#35d0e0'].map((color) => new Color(color));
+const certificateStop = stations.findIndex(({ id }) => id === 'certificate') + 1;
+
+const random = seededRandom(11);
+const pieces = Array.from({ length: PIECES }, () => ({ x: random() - 0.5, y: random(), z: random(), spin: 1 + random() * 3, speed: 0.1 + random() * 0.12 }));
+const piece = new Object3D();
+
+/** Confetti in front of the camera: a burst when we find your name, and a steady fall from the certificate on. */
+export function Celebration({ motion }: { motion: JourneyMotion }) {
+  const group = useRef<Group>(null);
+  const mesh = useRef<InstancedMesh>(null);
+  const burst = useRef({ seen: 0, until: 0, amount: 0 });
+
+  useLayoutEffect(() => {
+    pieces.forEach((_, i) => mesh.current?.setColorAt(i, COLORS[i % COLORS.length]));
+  }, []);
+
+  useFrame(({ camera, clock, size }, delta) => {
+    if (!group.current || !mesh.current) return;
+    const time = clock.elapsedTime;
+    if (motion.celebrations !== burst.current.seen) burst.current = { ...burst.current, seen: motion.celebrations, until: time + BURST_SECONDS };
+    const wanted = time < burst.current.until || motion.current > certificateStop - 0.4 ? 1 : 0;
+    burst.current.amount += (wanted - burst.current.amount) * Math.min(1, delta * 2.5);
+    group.current.visible = burst.current.amount > 0.02;
+    if (!group.current.visible) return;
+
+    group.current.position.copy(camera.position);
+    group.current.quaternion.copy(camera.quaternion);
+    const height = DEPTH * 1.5;
+    const width = Math.max(10, (height * size.width) / size.height);
+    pieces.forEach(({ x, y, z, spin, speed }, i) => {
+      const fall = (y + 1 - ((time * speed) % 1)) % 1;
+      piece.position.set(x * width + Math.sin(time * spin + i) * 0.3, (fall - 0.5) * height, -DEPTH + z * 8);
+      piece.rotation.set(time * spin, time * spin * 0.7, i);
+      piece.scale.setScalar(burst.current.amount);
+      piece.updateMatrix();
+      mesh.current?.setMatrixAt(i, piece.matrix);
+    });
+    mesh.current.instanceMatrix.needsUpdate = true;
+  });
+
+  return (
+    <group ref={group} visible={false}>
+      <instancedMesh ref={mesh} args={[undefined, undefined, PIECES]} frustumCulled={false}>
+        <planeGeometry args={[0.16, 0.26]} />
+        <meshBasicMaterial side={DoubleSide} fog={false} />
+      </instancedMesh>
+    </group>
+  );
+}

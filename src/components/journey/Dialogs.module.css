@@ -1,0 +1,146 @@
+.dialog {
+  width: min(440px, 100%);
+  max-width: none;
+  max-height: 82dvh;
+  margin: auto auto 0;
+  padding: 0;
+  border: 0;
+  border-radius: 24px 24px 0 0;
+  background: #fff;
+  color: var(--night);
+  overscroll-behavior: contain;
+}
+
+.dialog::backdrop {
+  background: rgb(22 0 63 / 55%);
+}
+
+.dialog[open] {
+  animation: rise 0.3s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+@keyframes rise {
+  from {
+    translate: 0 60px;
+    opacity: 0;
+  }
+}
+
+.content {
+  padding: 8px 20px max(20px, env(safe-area-inset-bottom));
+}
+
+.content header {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #fff;
+}
+
+.content h2 {
+  margin: 12px 0;
+  font: 700 22px/1.3 var(--font-display);
+}
+
+.content h3 {
+  margin: 14px 0 4px;
+  color: #5b31c9;
+  font-size: 14px;
+}
+
+.content header button {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  margin-inline-end: -10px;
+  place-items: center;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.station {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: inherit;
+  font: 500 16px var(--font-body);
+  text-align: start;
+  cursor: pointer;
+}
+
+.station:hover,
+.station[aria-current] {
+  background: #f1ebfc;
+}
+
+.station b {
+  width: 24px;
+  color: #5b31c9;
+  font: 700 18px var(--font-display);
+  text-align: center;
+}
+
+.station small {
+  margin-inline-start: auto;
+  color: #655b7c;
+  font-size: 13px;
+}
+
+.hint {
+  margin: 0 0 14px;
+  color: #655b7c;
+  font-size: 15px;
+}
+
+.date {
+  display: flex;
+  gap: 8px;
+}
+
+.date input {
+  flex: 1;
+  min-width: 0;
+  height: 48px;
+  padding-inline: 12px;
+  border: 1.5px solid #cdbff0;
+  border-radius: 13px;
+  background: #fff;
+  color: inherit;
+  font: 500 16px var(--font-body);
+}
+
+.date button,
+.reset {
+  min-height: 48px;
+  padding-inline: 22px;
+  border: 0;
+  border-radius: 13px;
+  background: #5b31c9;
+  color: #fff;
+  font: 600 16px var(--font-body);
+  cursor: pointer;
+}
+
+.reset {
+  position: sticky;
+  bottom: 12px;
+  width: 100%;
+  margin-top: 12px;
+}
+
+@media (min-width: 900px) {
+  .dialog {
+    margin: auto;
+    border-radius: 24px;
+  }
+}

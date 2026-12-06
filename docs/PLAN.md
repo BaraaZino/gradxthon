@@ -1,0 +1,48 @@
+# Build plan
+
+Deadline: 8 December 2026. One plan for phone and desktop, because it is one page with two layouts.
+
+## The idea
+
+One 3D world, one line, 11 stations. Scrolling lifts the camera out of one scene, glides along the line and drops into the next. The sky goes from white, to lavender, to the purple and gold of ceremony night.
+
+## Screen layout
+
+| | Phone | Desktop |
+|---|---|---|
+| Top bar | Small chevrons, current station opens into a ribbon with its number and name | Same bar, with every station's name showing |
+| Scene | Top half | Whole screen |
+| Station card | Bottom half, within thumb reach | Right side |
+
+**The top bar is the main navigation.** It points left because the site reads right to left. Chevrons behind you are filled, the ones ahead are pale, and today's station is gold. Tap a chevron to fly there; tap the ribbon to see all stations by name.
+
+## Flow
+
+1. Enter a student ID, try a demo graduate, or pick gender, college and degree.
+2. The site flies to today's station in Riyadh time. The rule is in `src/lib/journey.ts`.
+3. Scroll, swipe or tap to move. Drag the scene to rotate it.
+4. The date control previews any day. Without it, no station is open before 21 March 2027.
+
+## Scenes
+
+| Scene | Stations | What moves | Personal detail |
+|---|---|---|---|
+| Registry | 1 | The list ticks your name | Name, college, degree |
+| Gown building | 2, 3 | Gowns sway on the rack | Pickup day, building number |
+| Envelope | 4 | Invitations rise out | Number of invitations |
+| Stadium, rehearsal | 5 | A small group practises the march | |
+| Parking | 6 | A car pulls in and parks | Your lot |
+| Bus stop | 7 | The bus arrives and leaves | Your stop |
+| Stadium, ceremony | 8 to 11 | Crowd, procession, lights, confetti | Gate, zone, seat, march order, exit |
+
+## Cut
+
+Full campus map, streets, real photos, voice lines, "game over" screen.
+
+## Next, in order
+
+1. **Feel:** try the prototype on real phones and tune the camera.
+2. **Scenes:** one person per file in `src/components/world/scenes/`, so nobody edits the same file.
+3. **2D fallback:** a flat stadium map for devices that can't run the 3D.
+4. **Extra idea:** send family your seating area, their gate and where to meet.
+5. **Delivery:** live link, README, remove unused packages, test on a mid-range phone.

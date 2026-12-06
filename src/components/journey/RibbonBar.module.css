@@ -1,0 +1,110 @@
+.bar {
+  --ribbon: 8.4fr;
+  display: grid;
+  height: 52px;
+  transition: grid-template-columns 0.45s cubic-bezier(0.3, 0.8, 0.3, 1);
+}
+
+.stop {
+  display: flex;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+/* Every stop is the same arrow. Narrow ones read as chevrons, the open one as a ribbon. */
+.shape {
+  --point: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: calc(100% + 5px);
+  height: 18px;
+  margin-inline-end: -5px;
+  overflow: hidden;
+  background: var(--chevron-ahead);
+  clip-path: polygon(var(--point) 0, 100% 0, calc(100% - var(--point)) 50%, 100% 100%, var(--point) 100%, 0 50%);
+  white-space: nowrap;
+  transition: height 0.35s ease, background-color 0.35s ease;
+}
+
+.number,
+.title {
+  display: none;
+}
+
+.stop:hover .shape {
+  background: var(--accent-soft);
+}
+
+.stop[data-state='passed'] .shape {
+  background: var(--accent);
+}
+
+.stop[data-today] .shape {
+  background: var(--gold);
+}
+
+.stop[data-state='active'] .shape {
+  --point: 13px;
+  height: 42px;
+  padding-inline: 18px 14px;
+  background: var(--accent);
+  color: #fff;
+}
+
+.stop[data-state='active'][data-today] .shape {
+  background: var(--gold);
+  color: var(--night);
+}
+
+.stop[data-state='active'] .number,
+.stop[data-state='active'] .title {
+  display: block;
+}
+
+.number {
+  font: 700 20px/1 var(--font-display);
+}
+
+.title {
+  overflow: hidden;
+  font: 600 14px/1.4 var(--font-body);
+  text-overflow: ellipsis;
+}
+
+/* Wide screens have room for every station's name. */
+@media (min-width: 1100px) {
+  .bar {
+    --ribbon: 1.7fr;
+  }
+
+  .shape {
+    --point: 11px;
+    height: 32px;
+    padding-inline: 16px 13px;
+  }
+
+  .stop .title {
+    display: block;
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  .stop[data-state='passed'] .shape {
+    color: #fff;
+  }
+
+  .stop[data-today] .shape {
+    color: var(--night);
+  }
+
+  .stop[data-state='active'] .title {
+    font-size: 16px;
+    font-weight: 600;
+  }
+}

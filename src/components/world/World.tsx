@@ -1,0 +1,119 @@
+'use client';
+
+import { Canvas, useFrame } from '@react-three/fiber';
+import { useRef, useState } from 'react';
+import { Color, Group } from 'three';
+import { stations } from '@/lib/data';
+import type { JourneyMotion } from '@/lib/motion';
+import type { Profile } from '@/lib/types';
+import { Atmosphere } from './Atmosphere';
+import { FIELD_OF_VIEW } from './camera';
+import { CameraRig } from './CameraRig';
+import { Celebration } from './Celebration';
+import { Chevrons } from './Chevrons';
+import { cloud, Model } from './kit';
+import { LINE, PLACES, type Point } from './layout';
+import { GroundPath } from './paths';
+import { Buses } from './scenes/Buses';
+import { Gowns } from './scenes/Gowns';
+import { Invitations } from './scenes/Invitations';
+import { Parking } from './scenes/Parking';
+import { Registry } from './scenes/Registry';
+import { Stadium } from './scenes/Stadium';
+
+const SAMPLES_PER_POINT = 24;
+const linePath = GroundPath.smooth(LINE.map(({ point }) => point), SAMPLES_PER_POINT);
+/** How far along the line each stop is. Stations past the end of the line stay at its end. */
+const stopDistances = [0, ...stations.map(({ id }) => {
+  const index = LINE.findIndex((part) => part.station === id);
+  return index === -1 ? linePath.length : linePath.distanceAtSample(index * SAMPLES_PER_POINT);
+})];
+
+const PASSED = new Color('#5b31c9');
+const AHEAD = new Color('#ffffff');
+const lineColor = new Color();
+
+const CLOUDS: [x: number, y: number, z: number, size: number][] = [
+  [12, 15, -24, 1.5], [-18, 19, -34, 2], [-44, 14, -26, 1.4], [-66, 17, -18, 1.8], [-84, 24, -40, 1.6], [-58, 21, -44, 2.2], [-40, 15, 34, 1.2],
+];
+
+/** Phones that struggle get fewer pixels and no shadows. */
+const SLOW_FRAME = 1 / 32;
+function SlowDeviceGuard({ onSlow }: { onSlow: () => void }) {
+  const average = useRef(1 / 60);
+  const frames = useRef(0);
+  useFrame((_, delta) => {
+    if (delta > 0.25) return;
+    average.current += (delta - average.current) * 0.02;
+    if (++frames.current > 150 && average.current > SLOW_FRAME) onSlow();
+  });
+  return null;
+}
+
+function Line({ motion }: { motion: JourneyMotion }) {
+  return (
+    <Chevrons
+      path={linePath}
+      spacing={1.7}
+      size={0.72}
+      height={0.02}
+      colorAt={(distance) => {
+        const stop = Math.min(Math.floor(motion.current), stopDistances.length - 1);
+        const next = stopDistances[Math.min(stop + 1, stopDistances.length - 1)];
+        const reached = stopDistances[stop] + (next - stopDistances[stop]) * (motion.current - stop);
+        return lineColor.copy(AHEAD).lerp(PASSED, Math.min(1, Math.max(0, (reached - distance) / 3)));
+      }}
+    />
+  );
+}
+
+function Clouds() {
+  const group = useRef<Group>(null);
+  useFrame(({ clock }) => {
+    group.current?.children.forEach((child, i) => {
+      child.position.x = CLOUDS[i][0] + Math.sin(clock.elapsedTime * 0.08 + i * 2) * 2.5;
+    });
+  });
+  return (
+    <group ref={group}>
+      {CLOUDS.map(([x, y, z, size]) => (
+        <Model key={x} geometry={cloud} position={[x, y, z]} scale={size} castShadow={false} receiveShadow={false} />
+      ))}
+    </group>
+  );
+}
+
+const ground = ([x, z]: Point): [number, number, number] => [x, 0, z];
+
+interface Props {
+  motion: JourneyMotion;
+  profile: Profile | null;
+  reducedMotion: boolean;
+}
+
+/** The whole 3D journey: one world the camera travels through. */
+export default function World({ motion, profile, reducedMotion }: Props) {
+  const [slow, setSlow] = useState(false);
+  return (
+    <Canvas
+      flat
+      shadows
+      dpr={slow ? 1 : [1, 1.5]}
+      frameloop={reducedMotion ? 'demand' : 'always'}
+      camera={{ fov: FIELD_OF_VIEW, near: 1, far: 700 }}
+    >
+      <CameraRig motion={motion} gender={profile?.gender ?? null} reducedMotion={reducedMotion} />
+      <Atmosphere motion={motion} shadows={!slow} />
+      <Line motion={motion} />
+      <Clouds />
+      <group position={ground(PLACES.registry)}><Registry profile={profile} /></group>
+      <group position={ground(PLACES.gowns)}><Gowns profile={profile} /></group>
+      <group position={ground(PLACES.invitations)}><Invitations profile={profile} /></group>
+      <group position={ground(PLACES.parking)}><Parking profile={profile} /></group>
+      <group position={ground(PLACES.buses)}><Buses profile={profile} /></group>
+      <group position={ground(PLACES.stadium)}><Stadium motion={motion} profile={profile} /></group>
+      {!reducedMotion && <Celebration motion={motion} />}
+      {!slow && !reducedMotion && <SlowDeviceGuard onSlow={() => setSlow(true)} />}
+    </Canvas>
+  );
+}

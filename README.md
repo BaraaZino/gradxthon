@@ -11,7 +11,20 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000. The project uses Next.js App Router, TypeScript, Tailwind CSS, Framer Motion, and Three.js with React Three Fiber/Drei available for interactive 3D work. The current prototype is RTL and responsive, with an interactive 11-station journey selector. Check `docs/PROJECT_CONTEXT.md` for the translated brief, scope, team plan, and handoff notes.
+Open http://localhost:3000 and choose a demo graduate. To see another day, tap the countdown at the top: the stations only open from 21 March 2027.
+
+The site is one page built with Next.js App Router, TypeScript and Three.js through React Three Fiber. See `docs/PLAN.md` for the design and what's next, and `docs/PROJECT_CONTEXT.md` for the translated brief.
+
+## Where things are
+
+| Path | What it holds |
+|---|---|
+| `src/data/` | Stations, demo graduates, and college counts and colours. Change a date or a college here and the site follows. |
+| `src/lib/` | Logic without UI: today's station, Riyadh time, seating layout, what each card says |
+| `src/components/journey/` | The page: top bar, cards, welcome screen, date control, scrolling |
+| `src/components/world/` | The 3D world: camera, sky, shared models |
+| `src/components/world/layout.ts` | Where each scene stands and how the camera sees each station |
+| `src/components/world/scenes/` | One file per scene |
 
 ## Team workflow
 

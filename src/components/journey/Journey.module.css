@@ -1,0 +1,109 @@
+.journey {
+  --gutter: 14px;
+  background: var(--sky);
+  color: var(--ink);
+  touch-action: pan-y;
+  transition: background-color 0.8s ease;
+}
+
+.world {
+  position: fixed;
+  inset: 0;
+  height: 100lvh;
+}
+
+.header {
+  position: fixed;
+  z-index: 2;
+  inset: 0 0 auto;
+  padding: max(6px, env(safe-area-inset-top)) var(--gutter) 14px;
+  background: linear-gradient(var(--sky) 80%, transparent);
+}
+
+.info {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+}
+
+.info p {
+  display: flex;
+  flex-wrap: wrap;
+  min-width: 0;
+  margin: 0;
+  line-height: 1.4;
+  column-gap: 8px;
+}
+
+.info strong {
+  font-weight: 600;
+}
+
+.info span {
+  color: var(--muted);
+}
+
+.info button {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding-inline: 12px;
+  border: 0;
+  border-radius: 99px;
+  background: var(--card);
+  color: var(--ink);
+  font: 500 13px var(--font-body);
+  cursor: pointer;
+}
+
+.info button[data-preview] {
+  background: var(--gold);
+  color: var(--night);
+}
+
+/*
+ * The scene shows through the space above each card, and the empty space after a card is the trip to the next stop.
+ * The 3D camera centres on the same free area: see src/components/world/camera.ts.
+ */
+.stop {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  min-height: 100svh;
+  margin-bottom: 90svh;
+  padding: 50svh var(--gutter) max(14px, env(safe-area-inset-bottom));
+  pointer-events: none;
+}
+
+.stop:last-child {
+  margin-bottom: 0;
+}
+
+.stop > * {
+  pointer-events: auto;
+  transition: opacity 0.35s ease, translate 0.45s ease;
+}
+
+.journey[data-flying] .stop > * {
+  opacity: 0;
+  translate: 0 40px;
+}
+
+@media (min-width: 900px) {
+  .journey {
+    --gutter: 28px;
+  }
+
+  .stop {
+    align-items: center;
+    padding-block: 130px 40px;
+  }
+
+  .stop > * {
+    max-width: 420px;
+  }
+}
