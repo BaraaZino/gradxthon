@@ -8,7 +8,8 @@ KFUPM colours in a bright toy world. It should look like a celebration, not a sa
 
 - **Grass, not sand.** The ground is bright green in every phase.
 - **Round leafy trees, not palms.**
-- **Strong colours.** Cars, buses, the track and the stands are saturated. If something looks beige or washed out, change it.
+- **Strong colours.** Buses, the track and the stands are saturated. If something looks beige or washed out, change it.
+- **Calmer cars.** Other cars use softer, real paint colours, so your gold car stands out.
 - **Realism goes in the details:** signs, building numbers, gowns, college flags and the stage.
 
 ## What each colour means

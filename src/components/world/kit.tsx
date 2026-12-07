@@ -47,7 +47,7 @@ export const COLORS = {
   skin: '#d8a987',
   gown: '#1c1b1e',
 };
-export const CAR_COLORS = ['#e8323f', '#1f7bf0', '#ffffff', '#ff7a1a', '#12b8a6', '#7a4df0'];
+export const CAR_COLORS = ['#b9473f', '#3f73a6', '#ffffff', '#cf8148', '#3d8a85', '#aebac2'];
 
 const materials = new Map<string, MeshLambertMaterial>();
 /** One material per colour, shared by every mesh. */
