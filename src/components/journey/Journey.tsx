@@ -30,6 +30,8 @@ export function Journey() {
   const [motion] = useState(() => new JourneyMotion());
   const [stadiumView, setStadiumView] = useState<StadiumViewMode>('default');
   const [flatMap, setFlatMap] = useState(false);
+  /** The station someone left to say who they are, so they come back to it and not to today's. */
+  const [returnTo, setReturnTo] = useState<number | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDialogElement>(null);
   const dateRef = useRef<HTMLDialogElement>(null);
@@ -49,6 +51,9 @@ export function Journey() {
   const onStadium = activeStationId !== null && STADIUM_STATIONS.has(activeStationId);
   const effectiveStadiumView: StadiumViewMode = activeStationId === 'seating' && profile ? stadiumView : 'default';
   const showFlatMap = flatMap && onStadium;
+
+  // Going anywhere else on the way means they no longer want to come back.
+  if (returnTo !== null && active !== 0 && active !== returnTo + 1) setReturnTo(null);
 
   // Stop 0 is the welcome screen, so station i is stop i + 1.
   const goToStation = useCallback((index: number) => goTo(index + 1), [goTo]);
@@ -77,16 +82,22 @@ export function Journey() {
     setStadiumView((prev) => (prev === mode ? 'default' : mode));
   };
 
+  const start = () => {
+    clearTimeout(greeting.current);
+    goToStation(returnTo ?? today ?? 0);
+    setReturnTo(null);
+  };
+
   const identify = (next: Profile) => {
     profileStore.set(next);
     motion.celebrate();
     clearTimeout(greeting.current);
-    greeting.current = setTimeout(() => goToStation(today ?? 0), reducedMotion ? 0 : GREETING_TIME);
+    greeting.current = setTimeout(start, reducedMotion ? 0 : GREETING_TIME);
   };
 
-  const start = () => {
-    clearTimeout(greeting.current);
-    goToStation(today ?? 0);
+  const askWhoFrom = (station: number) => {
+    setReturnTo(station);
+    goTo(0);
   };
 
   const changeDate = (time: number | null) => {
@@ -97,6 +108,8 @@ export function Journey() {
   const phase = active === 0 ? 0 : phases.indexOf(stations[active - 1].phase);
   const college = profile && collegeByCode(profile.collegeCode);
   const daysLeft = now === null ? null : timeLeft(now, ceremonyStart);
+  const startLabel =
+    returnTo !== null ? `العودة إلى محطة ${stations[returnTo].title}` : today !== null ? `إلى محطتك الآن: ${stations[today].title}` : 'ابدأ الرحلة';
 
   return (
     <div ref={rootRef} className={styles.journey} data-phase={phase} data-flying={flying || undefined}>
@@ -170,7 +183,7 @@ export function Journey() {
         <section className={styles.stop}>
           <Welcome
             profile={profile}
-            todayTitle={today === null ? null : stations[today].title}
+            startLabel={startLabel}
             onIdentify={identify}
             onStart={start}
             onForget={() => {
@@ -181,7 +194,13 @@ export function Journey() {
         </section>
         {stations.map((station, i) => (
           <section key={station.id} id={station.id} className={styles.stop}>
-            <StationCard station={station} profile={profile} now={now} isToday={i === today} />
+            <StationCard
+              station={station}
+              profile={profile}
+              now={now}
+              isToday={i === today}
+              onChooseCollege={station.id === 'seating' && !profile ? () => askWhoFrom(i) : undefined}
+            />
           </section>
         ))}
       </main>

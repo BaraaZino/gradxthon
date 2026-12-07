@@ -70,6 +70,31 @@
   font: 400 14px/1.6 var(--font-body);
 }
 
+.choose {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 50px;
+  margin-bottom: 16px;
+  padding-inline: 16px;
+  border: 0;
+  border-radius: 13px;
+  background: var(--accent);
+  color: #fff;
+  font: 600 16px var(--font-body);
+  cursor: pointer;
+}
+
+.choose:hover {
+  background: var(--accent-strong);
+}
+
+.choose:active {
+  scale: 0.97;
+}
+
 .steps,
 .rules {
   display: grid;

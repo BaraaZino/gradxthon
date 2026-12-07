@@ -12,14 +12,15 @@ const DEGREES: Degree[] = ['بكالوريوس', 'ماجستير', 'دكتورا
 
 interface Props {
   profile: Profile | null;
-  todayTitle: string | null;
+  /** Where the journey continues from here, in words. */
+  startLabel: string;
   onIdentify: (profile: Profile) => void;
   onStart: () => void;
   onForget: () => void;
 }
 
 /** The first screen. It asks once who the journey is for. */
-export function Welcome({ profile, todayTitle, onIdentify, onStart, onForget }: Props) {
+export function Welcome({ profile, startLabel, onIdentify, onStart, onForget }: Props) {
   const [mode, setMode] = useState<'id' | 'college'>('id');
   const [studentId, setStudentId] = useState('');
   const [matches, setMatches] = useState<Graduate[]>([]);
@@ -58,7 +59,7 @@ export function Welcome({ profile, todayTitle, onIdentify, onStart, onForget }: 
           {profile.gender === 'ذكر' ? 'أنت' : 'أنتِ'} في رحلة خريجي الدفعة {meta.batch}.
         </p>
         <button type="button" className={styles.primary} onClick={onStart}>
-          {todayTitle ? `إلى محطتك الآن: ${todayTitle}` : 'ابدأ الرحلة'}
+          {startLabel}
         </button>
         <button type="button" className={styles.link} onClick={onForget}>
           الدخول برقم آخر
