@@ -15,8 +15,8 @@ export const PLACES = {
   board: [-162, 86],
 } satisfies Record<string, Point>;
 
-/** The campus map board, where the parking and bus stations are shown. Size is its width in units; its top stands at height. */
-export const BOARD = { size: 60, height: 0.03 };
+/** The floating 3D campus map slab, where the parking and bus stations are shown. Size is its map width in units; its top stands at height. */
+export const BOARD = { size: 60, height: 1.44 };
 /** Units per metre on the board. */
 export const BOARD_SCALE = BOARD.size / 2 / board.half;
 const [BOARD_LAT, BOARD_LON] = board.origin;
@@ -85,7 +85,7 @@ const at = ([x, z]: Point, [dx, y, dz]: [number, number, number], azimuth: numbe
   radius,
 });
 
-const WELCOME_SHOT = at(PLACES.registry, [-13, 6.5, 2], 68, 14, 14);
+const WELCOME_SHOT = at(PLACES.registry, [-13, 4.4, 2], 68, 14, 14.5);
 
 const SHOTS: Record<string, Shot> = {
   'graduation-status': at(PLACES.registry, [6.9, 2.1, 1], 38, 10, 3.8),
@@ -137,12 +137,20 @@ const EXIT_SHOTS: Record<Gender, Shot> = {
 const GATE_STILL = at(inStadium(mToWorld([158, 106])), [0, 1.5, 0], 112, 28, 23.5);
 const CERTIFICATE_STILL = at(PLACES.stadium, [-4, 1, 0], 76, 34, 16);
 
-/** Looks down at the board, north up, so that every given point fits on screen. */
+/** Looks down at the floating map slab, north up, keeping the framing centred inside the slab with no wasted margin past its edges. */
 function overBoard(points: Point[], elevation: number): Shot {
   const xs = points.map(([x]) => x);
   const zs = points.map(([, z]) => z);
-  const centre: Point = [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...zs) + Math.max(...zs)) / 2];
-  const radius = Math.max(...points.map(([x, z]) => Math.hypot(x - centre[0], z - centre[1]))) + 3.5;
+  const halfSpanX = (Math.max(...xs) - Math.min(...xs)) / 2;
+  const halfSpanZ = (Math.max(...zs) - Math.min(...zs)) / 2;
+  const radius = Math.min(BOARD.size / 2 + 2.0, Math.max(halfSpanX, halfSpanZ) * 1.2 + 5.2);
+  const maxOffset = Math.max(0, BOARD.size / 2 - radius + 1.0);
+  const rawX = (Math.min(...xs) + Math.max(...xs)) / 2 - PLACES.board[0];
+  const rawZ = (Math.min(...zs) + Math.max(...zs)) / 2 - PLACES.board[1];
+  const centre: Point = [
+    PLACES.board[0] + Math.max(-maxOffset, Math.min(maxOffset, rawX)),
+    PLACES.board[1] + Math.max(-maxOffset, Math.min(maxOffset, rawZ)),
+  ];
   return at(centre, [0, BOARD.height, 0], 0, elevation, radius);
 }
 
