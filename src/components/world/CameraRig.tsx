@@ -80,6 +80,8 @@ export function CameraRig({ motion, profile, stadiumView, reducedMotion }: Props
     view.current.zoom += (motion.zoom - view.current.zoom) * ease;
     const shown = { ...pose, azimuth: pose.azimuth + view.current.turn, distance: pose.distance * view.current.zoom };
     applyPose(camera as PerspectiveCamera, shown, width, height);
+    // The signs that stand where the camera looks read it in this same frame, which can be the only one with reduced motion.
+    camera.updateMatrixWorld();
 
     const nearest = shots[Math.round(motion.current)];
     motion.lookAt(pose.target, MathUtils.damp(motion.focus.radius, nearest.radius, 6, delta), shown.distance);

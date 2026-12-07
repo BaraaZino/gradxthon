@@ -32,6 +32,7 @@ interface Props {
   seat: { x: number; z: number };
   /** The full height of the light over the seat. The label never stands higher. */
   lightHeight: number;
+  reducedMotion: boolean;
   /** Called every frame with how much of the light to show, so it ends at the label and is out of the way when you look from the seat. */
   onReach: (share: number) => void;
 }
@@ -42,7 +43,7 @@ interface Props {
  * takes the first place where it covers none of those names: on the light, under your own gold board, or to the right
  * with a line to your seat.
  */
-export function SeatLabel({ profile, seat, lightHeight, onReach }: Props) {
+export function SeatLabel({ profile, seat, lightHeight, reducedMotion, onReach }: Props) {
   const label = useRef<Group>(null);
   const line = useRef<Mesh>(null);
   const place = useRef<{ dx: number; dy: number } | null>(null);
@@ -96,14 +97,14 @@ export function SeatLabel({ profile, seat, lightHeight, onReach }: Props) {
     }
 
     label.current.visible = depth > FROM_SEAT && inArea && goal !== undefined;
-    onReach(depth > FROM_SEAT ? MathUtils.clamp(-(place.current?.dy ?? 0), DESKTOP.above, lightTop) / lightTop : 0.001);
-    if (!label.current.visible || !goal) {
-      place.current = null;
-      return;
+    if (!label.current.visible || !goal) place.current = null;
+    else if (!place.current || reducedMotion) place.current = goal;
+    else {
+      place.current.dx = MathUtils.damp(place.current.dx, goal.dx, 8, delta);
+      place.current.dy = MathUtils.damp(place.current.dy, goal.dy, 8, delta);
     }
-    place.current ??= goal;
-    place.current.dx = MathUtils.damp(place.current.dx, goal.dx, 8, delta);
-    place.current.dy = MathUtils.damp(place.current.dy, goal.dy, 8, delta);
+    onReach(depth > FROM_SEAT ? MathUtils.clamp(-(place.current?.dy ?? 0), DESKTOP.above, lightTop) / lightTop : 0.001);
+    if (!place.current) return;
 
     point.set(((at.x + place.current.dx) / size.width) * 2 - 1, 1 - ((at.y + place.current.dy) / size.height) * 2, 0.5).unproject(camera).sub(camera.position);
     point.multiplyScalar((depth * NEARER) / point.dot(forward)).add(camera.position);

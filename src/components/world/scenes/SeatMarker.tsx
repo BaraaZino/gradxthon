@@ -125,11 +125,11 @@ export function SeatMarker({ profile, showArrivalRoute, reducedMotion, lit }: Pr
         </mesh>
         <mesh ref={ring} rotation-x={-Math.PI / 2} position-y={0.7}>
           <ringGeometry args={[0.52, 0.68, 32]} />
-          <meshBasicMaterial color={COLORS.gold} transparent depthTest={false} />
+          <meshBasicMaterial color={COLORS.gold} transparent depthWrite={false} />
         </mesh>
         {showArrivalRoute && profile.graduate && <Model geometry={graduateModel(profile.gender, satinOf(profile))} rotation-y={-Math.PI / 2} scale={0.62} />}
       </group>
-      {showArrivalRoute && <SeatLabel profile={profile} seat={seat} lightHeight={HEIGHT} onReach={(share) => light.current?.scale.setY(share)} />}
+      {showArrivalRoute && <SeatLabel profile={profile} seat={seat} lightHeight={HEIGHT} reducedMotion={reducedMotion} onReach={(share) => light.current?.scale.setY(share)} />}
     </>
   );
 }
