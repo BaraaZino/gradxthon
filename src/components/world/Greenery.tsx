@@ -1,8 +1,12 @@
+import { useFrame } from '@react-three/fiber';
 import { useLayoutEffect, useRef } from 'react';
-import { IcosahedronGeometry, InstancedMesh, Object3D, type BufferGeometry } from 'three';
-import { gateArrivalMetres, mToWorld, ROADS_M } from '@/lib/routes';
+import { Group, IcosahedronGeometry, InstancedMesh, Object3D, type BufferGeometry } from 'three';
+import { BUILDING_54_M, CAR_PARK_54_POLY_M, NEIGHBOR_BUILDINGS_M, REAL_ROADS_M } from '@/lib/campusCoord';
+import type { JourneyMotion } from '@/lib/motion';
+import { gateArrivalMetres, mToWorld, ROADS_M, type MetrePoint } from '@/lib/routes';
+import { precinctRise } from './gateTransition';
 import { COLORS, model, treeGeometry, vertexPaint } from './kit';
-import { BOARD, inStadium, LINE, PLACES, STADIUM } from './layout';
+import { BOARD, inStadium, LINE, PLACES, STADIUM, type Point } from './layout';
 import { GroundPath } from './paths';
 
 const bush = model([
@@ -17,14 +21,34 @@ const random = (seed: number) => {
 };
 
 /** The roads around the stadium and the graduates' way in, as lines on the ground. */
-const roads = [ROADS_M.schools, ROADS_M.access, gateArrivalMetres()].map((points) => GroundPath.rounded(points.map((point) => inStadium(mToWorld(point)))));
+const roads = [
+  ROADS_M.schools,
+  ROADS_M.access,
+  ...REAL_ROADS_M.extra.map(({ points }) => points),
+  gateArrivalMetres(),
+].map((points) => GroundPath.rounded(points.map((point) => inStadium(mToWorld(point)))));
 const ROADSIDE = 4;
 
-/** Keeps trees off the scenes, the campus map, the stadium, its roads and the line. */
+/** Axis-aligned footprints (with margin) for real Building 54, closed Building 60, neighbours, and the car park. */
+const footprintBoxes = [BUILDING_54_M.corners, CAR_PARK_54_POLY_M, ...NEIGHBOR_BUILDINGS_M.map(({ outline }) => outline)].map(
+  (poly: MetrePoint[]) => {
+    const pts: Point[] = poly.map((p) => inStadium(mToWorld(p)));
+    const pad = 2.6;
+    return {
+      minX: Math.min(...pts.map(([x]) => x)) - pad,
+      maxX: Math.max(...pts.map(([x]) => x)) + pad,
+      minZ: Math.min(...pts.map(([, z]) => z)) - pad,
+      maxZ: Math.max(...pts.map(([, z]) => z)) + pad,
+    };
+  },
+);
+
+/** Keeps trees off the scenes, the campus map, the stadium, real precinct buildings, car park, roads and the line. */
 const clear = (x: number, z: number) => {
   const { stadium, board, ...others } = PLACES;
   if (Math.hypot(Math.max(0, Math.abs(x - stadium[0]) - STADIUM.straight), z - stadium[1]) < STADIUM.outer + 12) return false;
   if (Math.max(Math.abs(x - board[0]), Math.abs(z - board[1])) < BOARD.size / 2 + 3) return false;
+  if (footprintBoxes.some((b) => x >= b.minX && x <= b.maxX && z >= b.minZ && z <= b.maxZ)) return false;
   if (roads.some((road) => road.closestTo([x, z]).gap < ROADSIDE)) return false;
   if (Object.values(others).some(([px, pz]) => Math.hypot(x - px, z - pz) < 14)) return false;
   return LINE.every(({ point: [px, pz] }) => Math.hypot(x - px, z - pz) > 9);
@@ -36,8 +60,8 @@ const scatter = (count: number, seed: number) =>
     z: -75 + random(seed + i + 0.3) * 175,
     size: 0.8 + random(seed + i + 0.6) * 0.8,
   })).filter(({ x, z }) => clear(x, z));
-const trees = scatter(260, 1);
-const bushes = scatter(260, 1000);
+const trees = scatter(190, 1);
+const bushes = scatter(190, 1000);
 
 function Scatter({ geometry, places, castShadow = false }: { geometry: BufferGeometry; places: typeof trees; castShadow?: boolean }) {
   const mesh = useRef<InstancedMesh>(null);
@@ -56,12 +80,19 @@ function Scatter({ geometry, places, castShadow = false }: { geometry: BufferGeo
   return <instancedMesh ref={mesh} args={[geometry, vertexPaint, places.length]} castShadow={castShadow} receiveShadow />;
 }
 
-/** Trees and bushes across the lawn. They move out of the way when a place in layout.ts moves. */
-export function Greenery() {
+/** Trees and bushes across the lawn. They move out of the way when a place in layout.ts moves, and rise cleanly on station 7 -> 8. */
+export function Greenery({ motion, reducedMotion }: { motion: JourneyMotion; reducedMotion: boolean }) {
+  const group = useRef<Group>(null);
+  useFrame(() => {
+    if (!group.current) return;
+    const scaleY = precinctRise(motion, reducedMotion);
+    group.current.scale.y = scaleY;
+    group.current.visible = scaleY > 0.005;
+  });
   return (
-    <>
+    <group ref={group}>
       <Scatter geometry={treeGeometry} places={trees} castShadow />
       <Scatter geometry={bush} places={bushes} />
-    </>
+    </group>
   );
 }

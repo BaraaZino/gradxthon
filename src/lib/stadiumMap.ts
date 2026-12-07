@@ -1,4 +1,5 @@
-import { collegeByCode, shortCollegeName } from './data';
+import { BUILDING_54_M, CROSSING_M } from './campusCoord';
+import { collegeByCode, shortCollegeName, transport } from './data';
 import { freeArea, isWide } from './freeArea';
 import {
   gateArrivalMetres,
@@ -105,11 +106,16 @@ function planFor(stationId: string, profile: Profile | null): Plan {
     };
   }
   if (stationId === 'gate') {
+    const midCrossing: MetrePoint = [(CROSSING_M.from[0] + CROSSING_M.to[0]) / 2, (CROSSING_M.from[1] + CROSSING_M.to[1]) / 2];
     return {
-      title: 'الدخول من البوابة الشرقية (3) إلى بداية المسيرة',
+      title: 'المشي من مبنى 54 عبر المعبر إلى البوابة الشرقية (3)',
       routes: [{ points: gateArrivalMetres() }],
-      show: [[36, -22]],
-      labels: [gate, { lines: ['بداية المسيرة'], at: [PROCESSION_START_M] }],
+      show: [...BUILDING_54_M.corners, PROCESSION_START_M],
+      labels: [
+        { lines: [transport.gather.label], at: [BUILDING_54_M.frontMid], yours: true },
+        { lines: ['المعبر'], at: [midCrossing] },
+        gate,
+      ],
     };
   }
   if (stationId === 'certificate') {

@@ -1,6 +1,7 @@
 'use client';
 
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { BUILDING_54_M, CAR_PARK_54_POLY_M, CROSSING_M, NEIGHBOR_BUILDINGS_M, REAL_ROADS_M } from '@/lib/campusCoord';
 import { collegeByCode } from '@/lib/data';
 import { PROCESSION_M, ROADS_M, SE_TUNNEL, STADIUM_M, SW_TUNNEL, type MetrePoint } from '@/lib/routes';
 import { seatZones, STAGE_METRES, zoneOf } from '@/lib/seating';
@@ -26,10 +27,37 @@ const { west, east, north, south, corner } = PROCESSION_M;
 /** Everything that looks the same at every station, in stadium metres. */
 const ground = (
   <>
+    {/* Building 54 car park apron */}
+    <path d={pathD(CAR_PARK_54_POLY_M, true)} fill="#66737d" opacity={0.55} />
     <g fill="none" stroke="#4c5a66" strokeLinecap="round" strokeLinejoin="round">
       <path d={pathD(ROADS_M.schools)} strokeWidth={11} />
       <path d={pathD(ROADS_M.access)} strokeWidth={8.5} />
+      {REAL_ROADS_M.extra.map((road, i) => (
+        <path key={i} d={pathD(road.points)} strokeWidth={road.widthM} opacity={0.85} />
+      ))}
     </g>
+    {/* Pedestrian crossing across Schools Rd */}
+    <line
+      x1={CROSSING_M.from[0]}
+      y1={CROSSING_M.from[1]}
+      x2={CROSSING_M.to[0]}
+      y2={CROSSING_M.to[1]}
+      stroke="#ffffff"
+      strokeWidth={7}
+      strokeDasharray="2.2 2.2"
+    />
+    {/* Closed Building 60 & neighbouring blocks in quiet muted stone */}
+    {NEIGHBOR_BUILDINGS_M.map((bldg) => (
+      <path
+        key={bldg.id}
+        d={pathD(bldg.outline, true)}
+        fill={bldg.isClosedB60 ? '#c4c2bd' : '#d6cab6'}
+        stroke="#9b978f"
+        strokeWidth={1}
+      />
+    ))}
+    {/* Real Building 54 (gathering hall) */}
+    <path d={pathD(BUILDING_54_M.corners, true)} fill="#e6cfa4" stroke="var(--deep)" strokeWidth={1.8} />
     <path d={`${ovalD(STADIUM_M.standsOuter)}${ovalD(STADIUM_M.standsInner)}`} fill="var(--blue)" fillRule="evenodd" stroke="var(--sand)" strokeWidth={1.6} />
     <rect x={-44} y={-STADIUM_M.standsOuter - 12} width={88} height={13} rx={2.5} fill="var(--sand)" />
     {/* The two openings people walk through */}

@@ -34,7 +34,8 @@ One 3D world, one line, 11 stations. Scrolling lifts the camera out of one scene
 | Envelope | 4 | Invitations rise out | Number of invitations |
 | Stadium, rehearsal | 5 | A small group practises the march | |
 | Campus map | 6, 7 | Bus lines run along the real roads. Drag, pinch or use the buttons to move and zoom | Your car parks, your bus stops |
-| Stadium, ceremony | 8 to 11 | Crowd, procession, lights, confetti | Gate, zone, seat, march order, exit |
+| Building 54 to East Gate | 8 | Seamless zoom and 3D rise out of the flat map; graduates emerge from inside Building 54, walk past closed Building 60, cross Schools Rd at the zebra crossing, and enter East Gate (3) | Gathering hall, gate |
+| Stadium, ceremony | 9 to 11 | Crowd, procession, lights, confetti | Zone, seat, march order, exit |
 
 ## Cut
 

@@ -10,13 +10,13 @@ export type Point = [x: number, z: number];
 export const PLACES = {
   registry: [0, 0],
   gowns: [-27, 1],
-  invitations: [-55, -2],
+  invitations: [-56, -28],
   stadium: [-132, 0],
-  board: [-78, 76],
+  board: [-162, 86],
 } satisfies Record<string, Point>;
 
-/** The campus map board, where the parking and bus stations are shown. Size is its width in units; its top stands at height. */
-export const BOARD = { size: 60, height: 0.03 };
+/** The floating 3D campus map slab, where the parking and bus stations are shown. Size is its map width in units; its top stands at height. */
+export const BOARD = { size: 60, height: 1.44 };
 /** Units per metre on the board. */
 export const BOARD_SCALE = BOARD.size / 2 / board.half;
 const [BOARD_LAT, BOARD_LON] = board.origin;
@@ -85,7 +85,7 @@ const at = ([x, z]: Point, [dx, y, dz]: [number, number, number], azimuth: numbe
   radius,
 });
 
-const WELCOME_SHOT = at(PLACES.registry, [-13, 6.5, 2], 68, 14, 14);
+const WELCOME_SHOT = at(PLACES.registry, [-13, 4.4, 2], 68, 14, 14.5);
 
 const SHOTS: Record<string, Shot> = {
   'graduation-status': at(PLACES.registry, [6.9, 2.1, 1], 38, 10, 3.8),
@@ -93,7 +93,7 @@ const SHOTS: Record<string, Shot> = {
   'gown-pickup': at(PLACES.gowns, [-2.4, 2, 1], 12, 10, 5),
   invitations: at(PLACES.invitations, [0, 3.4, 0], 22, 12, 5.6),
   rehearsal: at(PLACES.stadium, [2, 1, 0], 44, 34, 29),
-  gate: at(inStadium(EAST_GATE.outer), [0, 1.2, 0], 62, 20, 9.5),
+  gate: at(inStadium(mToWorld([158, 106])), [0, 1.5, 0], 112, 28, 23),
   seating: at(PLACES.stadium, [1, 0.5, 0], 78, 38, 18),
   /** Where the procession's own moving view starts. */
   certificate: at(PLACES.stadium, [-9.7, 1, -10.5], 70, 24, 8.5),
@@ -133,15 +133,25 @@ const EXIT_SHOTS: Record<Gender, Shot> = {
   أنثى: at(inStadium(EXITS.أنثى.outer), [-7, 2.2, -4], 44, 29, 15.5),
 };
 
-/** With reduced motion nobody walks at station 10, so one view shows the stage and the whole route. */
+/** With reduced motion nobody walks at station 8 or 10, so one view shows the whole route cleanly. */
+const GATE_STILL = at(inStadium(mToWorld([158, 106])), [0, 1.5, 0], 112, 28, 23.5);
 const CERTIFICATE_STILL = at(PLACES.stadium, [-4, 1, 0], 76, 34, 16);
 
-/** Looks down at the board, north up, so that every given point fits on screen. */
+/** Looks down at the floating map slab, north up, with a crisp starting zoom on the graduate's lots/stops (pan & zoom stay free). */
 function overBoard(points: Point[], elevation: number): Shot {
   const xs = points.map(([x]) => x);
   const zs = points.map(([, z]) => z);
-  const centre: Point = [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...zs) + Math.max(...zs)) / 2];
-  const radius = Math.max(...points.map(([x, z]) => Math.hypot(x - centre[0], z - centre[1]))) + 3.5;
+  const halfSpanX = (Math.max(...xs) - Math.min(...xs)) / 2;
+  const halfSpanZ = (Math.max(...zs) - Math.min(...zs)) / 2;
+  const radius = Math.min(24.5, Math.max(halfSpanX * 0.88, halfSpanZ * 0.94) + 3.8);
+  const rawX = (Math.min(...xs) + Math.max(...xs)) / 2 - PLACES.board[0];
+  const rawZ = (Math.min(...zs) + Math.max(...zs)) / 2 - PLACES.board[1];
+  // Only clamp if the view would reach past an outer edge of the slab, keeping the important routes large and centred.
+  const limit = Math.max(0, BOARD.size / 2 + 1.5 - radius);
+  const centre: Point = [
+    PLACES.board[0] + Math.max(-limit, Math.min(limit, rawX)),
+    PLACES.board[1] + Math.max(-limit, Math.min(limit, rawZ)),
+  ];
   return at(centre, [0, BOARD.height, 0], 0, elevation, radius);
 }
 
@@ -150,13 +160,14 @@ function boardShots(gender: Gender) {
   const { lots, lines } = transport[gender];
   const corners = lots.flatMap(({ outline, pin }) => (outline ?? [pin]).map(([lat, lon]) => onBoard(lat, lon)));
   const stops = [...lines.flatMap(({ stops, dropoff }) => [...stops, dropoff]), transport.gather, transport.gate];
-  return { parking: overBoard(corners, 62), buses: overBoard(stops.map(({ lat, lon }) => onBoard(lat, lon)), 56) };
+  return { parking: overBoard(corners, 76), buses: overBoard(stops.map(({ lat, lon }) => onBoard(lat, lon)), 74) };
 }
 
 /** One view per stop: the welcome screen, then each station in the data's order. */
 export function shotsFor(profile: Profile | null, stadiumView: StadiumViewMode, reducedMotion: boolean): Shot[] {
   const shots: Record<string, Shot> = { ...SHOTS, ...boardShots(profile?.gender ?? 'ذكر') };
   const shotFor = (id: string) => {
+    if (id === 'gate' && reducedMotion) return GATE_STILL;
     if (id === 'seating') return seatingShotFor(profile, stadiumView);
     if (id === 'certificate' && reducedMotion) return CERTIFICATE_STILL;
     if (id === 'after' && profile) return EXIT_SHOTS[profile.gender];
@@ -165,8 +176,7 @@ export function shotsFor(profile: Profile | null, stadiumView: StadiumViewMode, 
   return [WELCOME_SHOT, ...stations.map(({ id }) => shotFor(id))];
 }
 
-/** The line on the ground. Points with a station name are where that stop sits on it. */
-const gateOutside = inStadium(EAST_GATE.outside);
+/** The line on the ground through the pre-ceremony stations. Stations 6–11 each have their own campus map or stadium routes. */
 export const LINE: { point: Point; station?: string }[] = [
   { point: [34, 16] },
   { point: [16, 10] },
@@ -174,16 +184,8 @@ export const LINE: { point: Point; station?: string }[] = [
   { point: [-13, 10] },
   { point: [-24, 9.5], station: 'gown-schedule' },
   { point: [-31, 9.5], station: 'gown-pickup' },
-  { point: [-43, 7] },
-  { point: [-55, 6.6], station: 'invitations' },
-  { point: [-67, 4] },
-  { point: [-75, 9], station: 'rehearsal' },
-  { point: [-74, 24] },
-  { point: [-70, 41], station: 'parking' },
-  { point: [-80, 43] },
-  { point: [-90, 41], station: 'buses' },
-  { point: [-90, 32] },
-  { point: [-84, 26] },
-  { point: gateOutside, station: 'gate' },
-  { point: inStadium(EAST_GATE.inner), station: 'seating' },
+  { point: [-42, -7] },
+  { point: [-56, -19.5], station: 'invitations' },
+  { point: [-72, -20] },
+  { point: [-84, -8], station: 'rehearsal' },
 ];
