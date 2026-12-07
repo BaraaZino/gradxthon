@@ -2,8 +2,8 @@
  "note": "Graduates' parking and buses on ceremony day, as latitude and longitude, traced from the team's official map. Lots have an outline (null for a pin only; exact: true keeps it as drawn instead of fitting it to the map's shapes) and a pin. A line with roads: main keeps to main roads. Each bus line has its stops (at the official map's bus icons) and the path it drives as traced; scripts/board.py fits both onto the real roads, ending at its stadium drop-off point. Everyone gathers at building 54, then walks to the East Gate. The parking and bus cards read their lots and stops from here too. Run scripts/board.py after editing.",
  "gate": {
   "label": "البوابة الشرقية (3)",
-  "lat": 26.307815,
-  "lon": 50.152878
+  "lat": 26.307934,
+  "lon": 50.152879
  },
  "gather": {
   "label": "نقطة التجمع، مبنى 54",

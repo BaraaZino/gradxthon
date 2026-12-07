@@ -55,6 +55,7 @@ export function Journey() {
   const activeStationId = activeStation?.id ?? null;
   const onStadium = activeStationId !== null && STADIUM_STATIONS.has(activeStationId);
   const onMap = activeStationId !== null && MAP_STATIONS.has(activeStationId) && !sceneFailed;
+  const showOsmCredit = onMap || activeStationId === 'gate';
   const effectiveStadiumView: StadiumViewMode = activeStationId === 'seating' && profile ? stadiumView : 'default';
   const showFlatMap = onStadium && (flatMap || sceneFailed);
 
@@ -206,7 +207,7 @@ export function Journey() {
           <p>اسحب لتحريك الخريطة</p>
         </div>
       )}
-      {onMap && (
+      {showOsmCredit && (
         <p className={styles.mapCredit}>
           <bdi dir="ltr">© OpenStreetMap contributors</bdi>
         </p>
