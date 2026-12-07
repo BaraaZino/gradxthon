@@ -118,7 +118,7 @@ function seatingShotFor(profile: Profile | null, mode: StadiumViewMode): Shot {
 
 /** Station 11 frames both the field exit path from your zone and your real SW/SE exit arch & road outside. */
 const EXIT_SHOTS: Record<Gender, Shot> = {
-  ذكر: at(inStadium(EXITS.ذكر.outer), [9, 2.2, -3], -14, 31, 18.5),
+  ذكر: at(inStadium(EXITS.ذكر.outer), [4.5, 2.2, -3.5], -44, 29, 12.5),
   أنثى: at(inStadium(EXITS.أنثى.outer), [-7, 2.2, -4], 44, 29, 15.5),
 };
 

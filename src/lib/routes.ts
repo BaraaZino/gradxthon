@@ -137,7 +137,6 @@ export const STADIUM_EXITS: Record<Gender, { name: string; inner: MetrePoint; ou
 export const ROADS_M: { schools: MetrePoint[]; access: MetrePoint[] } = {
   /** Schools Rd, along the south and east sides. */
   schools: [
-    [-125, 114],
     [-60, 100],
     [15, 97],
     [72, 92],

@@ -87,7 +87,7 @@ export const FIELD_SCREENS_METRES = {
 /** Graduates' studio (استوديو الخريجين) north-west of the stage, in metres. */
 export const STUDIO_METRES: [number, number] = [-59, -39];
 
-export const menTotal = (college: College) => college.counts.MB + college.counts.MG;
+const menTotal = (college: College) => college.counts.MB + college.counts.MG;
 
 /** Colleges march, and women's columns are seated, from largest to smallest. */
 export const marchOrder = (category: Category) => {
