@@ -1,26 +1,102 @@
-import { colleges, maxSeatsPerLine, seatsPerRow } from './data';
+import { colleges, maxSeatsPerLine, seatsPerRow, shortCollegeName } from './data';
 import type { Category, College, Profile } from './types';
 
 /**
- * Seats on the field, computed from the college counts to match seating chart V5.
- * Metres from the stadium's centre: x grows east, z grows south. The stage is to the west.
+ * Field seating and venue geometry in stadium metres (x grows east, z grows south; stage is west).
+ * Derived directly from `src/data/seating.json` and measured from seating chart V5 so changing a
+ * college count updates blocks, aisles, labels and walking routes with no code edits.
  */
 export interface Seat {
   x: number;
   z: number;
   zone: string;
+  /** Top (north) z of this chair's 4-seat strip, in metres. */
+  stripZ: number;
+  /** Nearest horizontal walkway z beside this chair's strip, in metres. */
+  aisleZ: number;
+}
+
+export interface ZoneBox {
+  zone: string;
+  collegeCode: string;
+  category: Category;
+  count: number;
+  x0: number;
+  x1: number;
+  z0: number;
+  z1: number;
+  stripZs: number[];
+}
+
+export interface BandLabel {
+  id: string;
+  text: string;
+  color: string;
+  x: number;
+  z: number;
+  width: number;
+  isWomen: boolean;
+  collegeCode?: string;
+  category?: Category;
+}
+
+export interface SpecialSeat {
+  x: number;
+  z: number;
+  rotationY: number;
 }
 
 const COLUMN_PITCH = 1.17;
-const SEAT_PITCH = 0.55;
+const SEAT_PITCH = 0.52;
 const SEATS_DEEP = 4;
-const LINE_PITCH = 3.65;
-const COLLEGE_COLUMN_GAP = 2;
+const STRIP_DEPTH = (SEATS_DEEP - 1) * SEAT_PITCH + 0.48; // 2.04 m per 4-chair strip
+const INTRA_GAP = 1.25; // 1.0–1.25 m aisle between strips inside one college
+const COLLEGE_GAP = 2.15; // 2.0 m aisle between college bands
+const INTRA_PITCH = STRIP_DEPTH + INTRA_GAP; // 3.29 m
+const COLLEGE_COLUMN_GAP = 2.0; // 2.0 m between women's college columns
 const FIRST_COLUMN_X = -17;
-const NORTH_EDGE_Z = -32;
-/** The men's lines are cut by north-south aisles after these columns. */
+const NORTH_EDGE_Z = -30.5;
+
+/** Men's rows are split into three sections by two 4 m north-south cross-aisles. */
 const MEN_AISLES_AFTER = [20, 30];
-const MEN_AISLE_WIDTH = 4;
+const MEN_AISLE_WIDTH = 4.0;
+
+/** East-west centre of the two 4 m north-south aisles in the men's section (metres). */
+export const MEN_CROSS_AISLE_X: [number, number] = [
+  FIRST_COLUMN_X + (MEN_AISLES_AFTER[0] - 1) * COLUMN_PITCH + (COLUMN_PITCH + MEN_AISLE_WIDTH) / 2,
+  FIRST_COLUMN_X + (MEN_AISLES_AFTER[1] - 1) * COLUMN_PITCH + MEN_AISLE_WIDTH + (COLUMN_PITCH + MEN_AISLE_WIDTH) / 2,
+];
+
+/** Exact CAD polygon of the octagonal stage deck (36.31 m × 17.57 m), in stadium metres. */
+export const STAGE_METRES = {
+  west: -69.5,
+  east: -52.0,
+  halfWidth: 18.15,
+  height: 1.45,
+  /** Deck outline points [x, z] in metres, traced from seating chart V5. */
+  outline: [
+    [-69.5, -8.15],
+    [-62.8, -18.05],
+    [-57.2, -16.25],
+    [-52.0, -9.85],
+    [-54.1, -4.35],
+    [-54.1, 4.35],
+    [-52.0, 9.85],
+    [-57.2, 16.25],
+    [-62.8, 18.05],
+    [-69.5, 8.15],
+  ] as [number, number][],
+  certificatePoint: [-61.5, 0] as [number, number],
+};
+
+/** Twelve 2×3 m LED screens lining the north and south edges of the seating block (metres). */
+export const FIELD_SCREENS_METRES = {
+  xs: [-15, -2, 11, 24, 37, 50],
+  z: 35.5,
+};
+
+/** Graduates' studio (استوديو الخريجين) north-west of the stage, in metres. */
+export const STUDIO_METRES: [number, number] = [-59, -39];
 
 export const menTotal = (college: College) => college.counts.MB + college.counts.MG;
 
@@ -35,52 +111,205 @@ export const categoryOf = (profile: Profile): Category =>
 
 export const zoneOf = (profile: Profile) => profile.graduate?.seat_zone ?? `${profile.collegeCode}-${categoryOf(profile)}`;
 
-function fillBlock(count: number, lines: number, columnX: (column: number) => number, northZ: number) {
+function fillBlock(
+  count: number,
+  lines: number,
+  columnX: (column: number) => number,
+  northZ: number,
+  northAisleZ: number,
+  southAisleZ: number,
+) {
   const perColumn = lines * SEATS_DEEP;
-  return Array.from({ length: count }, (_, i) => {
+  const stripZs = Array.from({ length: lines }, (_, line) => northZ + line * INTRA_PITCH);
+  const chairs = Array.from({ length: count }, (_, i) => {
     const inColumn = i % perColumn;
     const line = Math.floor(inColumn / SEATS_DEEP);
-    return { x: columnX(Math.floor(i / perColumn)), z: northZ + line * LINE_PITCH + (inColumn % SEATS_DEEP) * SEAT_PITCH };
+    const inStrip = inColumn % SEATS_DEEP;
+    const stripZ = stripZs[line];
+    const z = stripZ + 0.24 + inStrip * SEAT_PITCH;
+    // Pick the nearest horizontal aisle north or south of this 4-seat strip.
+    const aisleAbove = line === 0 ? northAisleZ : stripZ - INTRA_GAP / 2;
+    const aisleBelow = line === lines - 1 ? southAisleZ : stripZ + STRIP_DEPTH + INTRA_GAP / 2;
+    const aisleZ = inStrip < SEATS_DEEP / 2 ? aisleAbove : aisleBelow;
+    return { x: columnX(Math.floor(i / perColumn)), z, stripZ, aisleZ };
   });
+  return { chairs, stripZs };
 }
 
-function buildSeats(): Seat[] {
-  const seats: Seat[] = [];
-  let z = NORTH_EDGE_Z;
+interface SeatingPlan {
+  seats: Seat[];
+  zones: ZoneBox[];
+  bandLabels: BandLabel[];
+  bounds: { west: number; east: number; north: number; south: number };
+  eastLaneMenX: number;
+  eastLaneWomenX: number;
+  southExitAisleZ: number;
+}
 
-  // Women: a bachelor's band, then a graduate band, with one column of seats per college.
+function buildSeatingPlan(): SeatingPlan {
+  const allSeats: Seat[] = [];
+  const zones: ZoneBox[] = [];
+  const bandLabels: BandLabel[] = [];
+  let z = NORTH_EDGE_Z;
+  let womenEastX = FIRST_COLUMN_X;
+
+  const pushZone = (zoneCode: string, collegeCode: string, category: Category, chairs: Omit<Seat, 'zone'>[], stripZs: number[]) => {
+    if (!chairs.length) return;
+    let x0 = Infinity;
+    let x1 = -Infinity;
+    let z0 = Infinity;
+    let z1 = -Infinity;
+    for (const c of chairs) {
+      allSeats.push({ ...c, zone: zoneCode });
+      if (c.x < x0) x0 = c.x;
+      if (c.x > x1) x1 = c.x;
+      if (c.z < z0) z0 = c.z;
+      if (c.z > z1) z1 = c.z;
+    }
+    zones.push({
+      zone: zoneCode,
+      collegeCode,
+      category,
+      count: chairs.length,
+      x0: x0 - 0.45,
+      x1: x1 + 0.45,
+      z0: z0 - 0.35,
+      z1: z1 + 0.35,
+      stripZs,
+    });
+  };
+
+  // Women: bachelor's band furthest north, then graduate studies band; columns ordered west to east by size.
   const bands = (['FB', 'FG'] as const).map((category) => ({ category, order: marchOrder(category) }));
   const womenLines = 2;
-  const columnsFor = (count: number) => Math.ceil(count / (womenLines * SEATS_DEEP));
+  const columnsFor = (count: number) => Math.max(1, Math.ceil(count / (womenLines * SEATS_DEEP)));
   const widths = colleges.map((_, i) => Math.max(...bands.map(({ category, order }) => columnsFor(order[i].counts[category]))));
+
   for (const { category, order } of bands) {
+    const bandHeight = (womenLines - 1) * INTRA_PITCH + STRIP_DEPTH;
+    const northAisle = z - 1.1;
+    const southAisle = z + bandHeight + COLLEGE_GAP / 2;
     let x = FIRST_COLUMN_X;
+
     order.forEach((college, i) => {
       const startX = x;
-      const block = fillBlock(college.counts[category], womenLines, (column) => startX + column * COLUMN_PITCH, z);
-      seats.push(...block.map((seat) => ({ ...seat, zone: `${college.code}-${category}` })));
-      x += widths[i] * COLUMN_PITCH + COLLEGE_COLUMN_GAP;
+      const { chairs, stripZs } = fillBlock(
+        college.counts[category],
+        womenLines,
+        (column) => startX + column * COLUMN_PITCH,
+        z,
+        northAisle,
+        southAisle,
+      );
+      pushZone(`${college.code}-${category}`, college.code, category, chairs, stripZs);
+      const colWidth = widths[i] * COLUMN_PITCH;
+      if (startX + colWidth > womenEastX) womenEastX = startX + colWidth;
+      x += colWidth + COLLEGE_COLUMN_GAP;
     });
-    z += womenLines * LINE_PITCH;
+
+    bandLabels.push({
+      id: `band-${category}`,
+      text: category === 'FB' ? 'الخريجات · بكالوريوس' : 'الخريجات · دراسات عليا',
+      color: '#ffffff',
+      x: FIRST_COLUMN_X - 2.4,
+      z: z + bandHeight / 2,
+      width: 6.2,
+      isWomen: true,
+      category,
+    });
+    z += bandHeight + COLLEGE_GAP;
   }
 
-  // Men: full-width bands, smallest college in the north. Bachelor's sit nearest the stage.
+  // Men: full-width college bands from north (smallest) to south (largest). Bachelor's sit nearest the stage.
   const menColumnX = (column: number) =>
     FIRST_COLUMN_X + column * COLUMN_PITCH + MEN_AISLES_AFTER.filter((aisle) => column >= aisle).length * MEN_AISLE_WIDTH;
-  z += 1.5;
+
+  let menEastX = FIRST_COLUMN_X;
   for (const college of marchOrder('MB').reverse()) {
-    const lines = Math.ceil(menTotal(college) / maxSeatsPerLine);
-    const block = fillBlock(menTotal(college), lines, menColumnX, z);
-    seats.push(...block.map((seat, i) => ({ ...seat, zone: `${college.code}-${i < college.counts.MB ? 'MB' : 'MG'}` })));
-    z += lines * LINE_PITCH;
+    const total = menTotal(college);
+    const lines = Math.max(1, Math.ceil(total / maxSeatsPerLine));
+    const bandHeight = (lines - 1) * INTRA_PITCH + STRIP_DEPTH;
+    const northAisle = z - COLLEGE_GAP / 2;
+    const southAisle = z + bandHeight + COLLEGE_GAP / 2;
+    const { chairs, stripZs } = fillBlock(total, lines, menColumnX, z, northAisle, southAisle);
+    const mb = chairs.slice(0, college.counts.MB);
+    const mg = chairs.slice(college.counts.MB);
+    pushZone(`${college.code}-MB`, college.code, 'MB', mb, stripZs);
+    pushZone(`${college.code}-MG`, college.code, 'MG', mg, stripZs);
+    const lastX = chairs.length ? chairs[chairs.length - 1].x : FIRST_COLUMN_X;
+    if (lastX > menEastX) menEastX = lastX;
+
+    bandLabels.push({
+      id: `band-${college.code}`,
+      text: shortCollegeName(college.name),
+      color: college.color,
+      x: FIRST_COLUMN_X - 2.4,
+      z: z + bandHeight / 2,
+      width: 6.2,
+      isWomen: false,
+      collegeCode: college.code,
+    });
+    z += bandHeight + COLLEGE_GAP;
   }
-  return seats;
+
+  const southEdge = z - COLLEGE_GAP;
+  const maxEast = Math.max(womenEastX, menEastX);
+  return {
+    seats: allSeats,
+    zones,
+    bandLabels,
+    bounds: { west: FIRST_COLUMN_X - 0.6, east: maxEast + 0.6, north: NORTH_EDGE_Z - 0.6, south: southEdge + 0.6 },
+    eastLaneMenX: Math.min(56, menEastX + 3.2),
+    eastLaneWomenX: Math.min(58, Math.max(womenEastX, menEastX) + 4.8),
+    southExitAisleZ: southEdge + 1.5,
+  };
 }
 
-export const seats = buildSeats();
+export const seatingPlan = buildSeatingPlan();
+export const seats = seatingPlan.seats;
+export const seatZones = seatingPlan.zones;
+export const bandLabels = seatingPlan.bandLabels;
+
+export const zoneBoxOf = (profile: Profile) => seatZones.find((z) => z.zone === zoneOf(profile)) ?? null;
+
+/** 75 VIP armchairs (كبار الشخصيات) in 3 staggered rows facing the stage, from seating chart V5. */
+export const vipSeats: SpecialSeat[] = (() => {
+  const rows = [
+    { x: -42.0, count: 27, span: 27.6 },
+    { x: -39.5, count: 25, span: 25.4 },
+    { x: -37.0, count: 23, span: 23.2 },
+  ];
+  return rows.flatMap(({ x, count, span }) =>
+    Array.from({ length: count }, (_, i) => ({
+      x,
+      z: -span / 2 + (i / (count - 1)) * span,
+      rotationY: -Math.PI / 2,
+    })),
+  );
+})();
+
+/** 300 Faculty chairs (هيئة التدريس) in a 45° diagonal grid south-west of VIP, facing the stage. */
+export const facultySeats: SpecialSeat[] = (() => {
+  const out: SpecialSeat[] = [];
+  const k = Math.SQRT1_2;
+  const cx = -31.5;
+  const cz = 20.0;
+  for (let row = 0; row < 20; row++) {
+    for (let col = 0; col < 15; col++) {
+      const a = (col - 7) * 0.76 + (Math.floor(col / 5) - 1) * 0.72;
+      const b = (row - 9.5) * 0.82;
+      out.push({
+        x: cx + k * a + k * b,
+        z: cz - k * a + k * b,
+        rotationY: -Math.PI * 0.75,
+      });
+    }
+  }
+  return out;
+})();
 
 /** The graduate's seat, or the middle of their zone when only the college is known. */
-export function seatOf(profile: Profile) {
+export function seatOf(profile: Profile): Seat | null {
   const zone = seats.filter((seat) => seat.zone === zoneOf(profile));
   if (!zone.length) return null;
   const { graduate } = profile;
@@ -88,6 +317,7 @@ export function seatOf(profile: Profile) {
     const index = (graduate.seat_row - 1) * seatsPerRow + graduate.seat_number - 1;
     return zone[Math.min(index, zone.length - 1)];
   }
+  const mid = zone[Math.floor(zone.length / 2)];
   const average = (axis: 'x' | 'z') => zone.reduce((sum, seat) => sum + seat[axis], 0) / zone.length;
-  return { x: average('x'), z: average('z'), zone: zoneOf(profile) };
+  return { x: average('x'), z: average('z'), zone: zoneOf(profile), stripZ: mid.stripZ, aisleZ: mid.aisleZ };
 }

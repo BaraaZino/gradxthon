@@ -1,7 +1,12 @@
 import { Component, type ReactNode } from 'react';
 
-/** If the device can't run the 3D world, the journey carries on without it. */
-export class SceneBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+interface Props {
+  children: ReactNode;
+  fallback?: ReactNode;
+}
+
+/** If the device can't run the 3D world, falls back cleanly to the lightweight 2D stadium map. */
+export class SceneBoundary extends Component<Props, { failed: boolean }> {
   state = { failed: false };
 
   static getDerivedStateFromError() {
@@ -9,6 +14,6 @@ export class SceneBoundary extends Component<{ children: ReactNode }, { failed: 
   }
 
   render() {
-    return this.state.failed ? null : this.props.children;
+    return this.state.failed ? (this.props.fallback ?? null) : this.props.children;
   }
 }

@@ -14,10 +14,16 @@ const random = (seed: number) => {
   return value - Math.floor(value);
 };
 
-/** Keeps trees off the scenes, the stadium and the line. */
+/** Keeps trees off the scenes, the stadium precinct (roads and parking lots) and the line. */
 const clear = (x: number, z: number) => {
   const { stadium, ...others } = PLACES;
-  if (Math.hypot(Math.max(0, Math.abs(x - stadium[0]) - STADIUM.straight), z - stadium[1]) < STADIUM.outer + 7) return false;
+  const sx = x - stadium[0];
+  const sz = z - stadium[1];
+  if (Math.hypot(Math.max(0, Math.abs(sx) - STADIUM.straight), sz) < STADIUM.outer + 12) return false;
+  // Keep Parking 60, East Gate, Parking 54 and Parking 59 clear of random lawn trees.
+  if (sx > -30 && sx < 14 && sz > 35 && sz < 51) return false;
+  if (sx > 28 && sx < 62 && sz > 4 && sz < 43) return false;
+  if (sx > -62 && sx < -40 && sz > -38 && sz < -10) return false;
   if (Object.values(others).some(([px, pz]) => Math.hypot(x - px, z - pz) < 14)) return false;
   return LINE.every(({ point: [px, pz] }) => Math.hypot(x - px, z - pz) > 9);
 };

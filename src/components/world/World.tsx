@@ -13,7 +13,7 @@ import { Celebration } from './Celebration';
 import { Chevrons } from './Chevrons';
 import { Greenery } from './Greenery';
 import { cloud, Model } from './kit';
-import { LINE, PLACES, type Point } from './layout';
+import { LINE, PLACES, type Point, type StadiumViewMode } from './layout';
 import { GroundPath } from './paths';
 import { Buses } from './scenes/Buses';
 import { Gowns } from './scenes/Gowns';
@@ -89,11 +89,12 @@ const ground = ([x, z]: Point): [number, number, number] => [x, 0, z];
 interface Props {
   motion: JourneyMotion;
   profile: Profile | null;
+  stadiumView: StadiumViewMode;
   reducedMotion: boolean;
 }
 
 /** The whole 3D journey: one world the camera travels through. */
-export default function World({ motion, profile, reducedMotion }: Props) {
+export default function World({ motion, profile, stadiumView, reducedMotion }: Props) {
   const [slow, setSlow] = useState(false);
   return (
     <Canvas
@@ -103,7 +104,7 @@ export default function World({ motion, profile, reducedMotion }: Props) {
       frameloop={reducedMotion ? 'demand' : 'always'}
       camera={{ fov: FIELD_OF_VIEW, near: 1, far: 700 }}
     >
-      <CameraRig motion={motion} gender={profile?.gender ?? null} reducedMotion={reducedMotion} />
+      <CameraRig motion={motion} profile={profile} stadiumView={stadiumView} reducedMotion={reducedMotion} />
       <Atmosphere motion={motion} shadows={!slow} />
       <Line motion={motion} />
       <Clouds />
@@ -113,7 +114,7 @@ export default function World({ motion, profile, reducedMotion }: Props) {
       <group position={ground(PLACES.invitations)}><Invitations profile={profile} /></group>
       <group position={ground(PLACES.parking)}><Parking profile={profile} /></group>
       <group position={ground(PLACES.buses)}><Buses profile={profile} /></group>
-      <group position={ground(PLACES.stadium)}><Stadium motion={motion} profile={profile} /></group>
+      <group position={ground(PLACES.stadium)}><Stadium motion={motion} profile={profile} reducedMotion={reducedMotion} /></group>
       {!reducedMotion && <Celebration motion={motion} />}
       {!slow && !reducedMotion && <SlowDeviceGuard onSlow={() => setSlow(true)} />}
     </Canvas>

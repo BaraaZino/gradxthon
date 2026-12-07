@@ -1,5 +1,7 @@
 import { stations } from '@/lib/data';
-import type { Gender } from '@/lib/types';
+import { mToWorld, PROCESSION_M, SCALE, SE_TUNNEL, STADIUM_EXITS, STADIUM_GATES } from '@/lib/routes';
+import { seatOf, STAGE_METRES } from '@/lib/seating';
+import type { Gender, Profile } from '@/lib/types';
 
 /** World units: x runs along the line (the journey moves towards -x), z grows towards the viewer. */
 export type Point = [x: number, z: number];
@@ -14,30 +16,43 @@ export const PLACES = {
 } satisfies Record<string, Point>;
 
 /** Units per metre inside the stadium. */
-export const STADIUM_SCALE = 0.36;
+export const STADIUM_SCALE = SCALE;
 
 /** Stadium half-length, half-width and the stands' depth, in units. From seating chart V5. */
 export const STADIUM = { straight: 13, inner: 20, outer: 31 };
 
-const DEG = Math.PI / 180;
-
-/** A point on the stadium's outer edge, at an angle on one of its round ends. Angles turn south from due east or west. */
-const edgePoint = (end: 'east' | 'west', degrees: number, radius = STADIUM.outer): Point => {
-  const side = end === 'east' ? 1 : -1;
-  return [side * (STADIUM.straight + radius * Math.cos(degrees * DEG)), radius * Math.sin(degrees * DEG)];
+/** Openings in the stands, in stadium coordinates — sourced from routes.ts (Google Maps + seating chart V5). */
+export const EAST_GATE = {
+  outside: mToWorld(STADIUM_GATES[2].outer),
+  outer: mToWorld(STADIUM_GATES[2].at),
+  inner: mToWorld(SE_TUNNEL.inner),
 };
-
-/** Openings in the stands, in stadium coordinates. From the seating chart and the gates map. */
-export const EAST_GATE = { outside: edgePoint('east', 27, 34), outer: edgePoint('east', 27), inner: edgePoint('east', 27, STADIUM.inner - 3) };
-export const EXITS = {
-  ذكر: { outer: edgePoint('west', 35), inner: edgePoint('west', 35, 12), outside: edgePoint('west', 35, 42) },
-  أنثى: { outer: edgePoint('east', 0), inner: edgePoint('east', 0, 12), outside: edgePoint('east', 0, 42) },
+export const EXITS: Record<Gender, { outer: Point; inner: Point; outside: Point }> = {
+  ذكر: {
+    outer: mToWorld(STADIUM_EXITS.ذكر.outer),
+    inner: mToWorld(STADIUM_EXITS.ذكر.inner),
+    outside: mToWorld(STADIUM_EXITS.ذكر.outside),
+  },
+  أنثى: {
+    outer: mToWorld(STADIUM_EXITS.أنثى.outer),
+    inner: mToWorld(STADIUM_EXITS.أنثى.inner),
+    outside: mToWorld(STADIUM_EXITS.أنثى.outside),
+  },
 };
 
 /** The procession: from the south-east corner, counter-clockwise past the stage in the west. In stadium coordinates. */
-export const PROCESSION = { west: -17, east: 23.5, north: -15, south: 15, corner: 4 };
+export const PROCESSION = {
+  west: PROCESSION_M.west * STADIUM_SCALE,
+  east: PROCESSION_M.east * STADIUM_SCALE,
+  north: PROCESSION_M.north * STADIUM_SCALE,
+  south: PROCESSION_M.south * STADIUM_SCALE,
+  corner: PROCESSION_M.corner * STADIUM_SCALE,
+};
 
 export const inStadium = ([x, z]: Point): Point => [x + PLACES.stadium[0], z + PLACES.stadium[1]];
+
+/** Optional seat camera modes on station 9: default overview, close zoom on your seat, or stage POV from your seat. */
+export type StadiumViewMode = 'default' | 'seat' | 'pov';
 
 /** A camera view: what it looks at, from which side and height, and how much around it must fit on screen. */
 export interface Shot {
@@ -46,6 +61,8 @@ export interface Shot {
   azimuth: number;
   elevation: number;
   radius: number;
+  /** Optional explicit camera position for first-person POV ("شوف المنصة من مقعدك"). */
+  eye?: [number, number, number];
 }
 
 const at = ([x, z]: Point, [dx, y, dz]: [number, number, number], azimuth: number, elevation: number, radius: number): Shot => ({
@@ -62,25 +79,56 @@ const SHOTS: Record<string, Shot> = {
   'gown-schedule': at(PLACES.gowns, [2.8, 3, 0], -20, 11, 5.6),
   'gown-pickup': at(PLACES.gowns, [-2.4, 2, 1], 12, 10, 5),
   invitations: at(PLACES.invitations, [0, 3.4, 0], 22, 12, 5.6),
-  rehearsal: at(PLACES.stadium, [6, 0, 2], 52, 34, 25),
+  rehearsal: at(PLACES.stadium, [2, 1, 0], 44, 34, 29),
   parking: at(PLACES.parking, [0, 1, 0], 34, 30, 8.6),
   buses: at(PLACES.buses, [0, 1.8, 0], 24, 14, 7),
-  gate: at(inStadium(EAST_GATE.outer), [0, 2, 0], 66, 18, 8),
-  seating: at(PLACES.stadium, [-2, 0, 0], 84, 38, 17),
-  certificate: at(PLACES.stadium, [-15, 1.5, 0], 72, 26, 11.5),
-  after: at(PLACES.stadium, [0, 2, 0], 40, 26, 34),
+  gate: at(inStadium(EAST_GATE.outer), [1.5, 2, -2.5], 50, 22, 12),
+  seating: at(PLACES.stadium, [1, 0.5, 0], 78, 38, 18),
+  certificate: at(PLACES.stadium, [-14, 1.5, 0], 72, 26, 13.5),
+  after: at(PLACES.stadium, [0, 2, 0], 40, 28, 34),
 };
 
-/** The last station looks at the visitor's own exit. */
+/** Station 9 view tuned to the graduate's seat (or seat zoom / stage POV from their exact chair). */
+function seatingShotFor(profile: Profile | null, mode: StadiumViewMode): Shot {
+  if (!profile) return SHOTS.seating;
+  const seat = seatOf(profile);
+  if (!seat) return SHOTS.seating;
+  const sx = seat.x * STADIUM_SCALE;
+  const sz = seat.z * STADIUM_SCALE;
+  const [wx, wz] = inStadium([sx, sz]);
+
+  if (mode === 'seat') {
+    return { target: [wx, 1.1, wz], azimuth: 76, elevation: 34, radius: 7.2 };
+  }
+  if (mode === 'pov') {
+    const [stageX, stageZ] = inStadium([STAGE_METRES.west * STADIUM_SCALE + 1.5, 0]);
+    return {
+      target: [stageX, 3.3, stageZ],
+      eye: [wx + 4.8, 2.1, wz],
+      azimuth: 90,
+      elevation: 4,
+      radius: 10,
+    };
+  }
+  // Balanced default: centres closer to your seat & aisle while keeping the stage and East Gate tunnel legible.
+  const [midX, midZ] = inStadium([sx * 0.45 + 3.2, sz * 0.4]);
+  return { target: [midX, 0.6, midZ], azimuth: 78, elevation: 37, radius: 17.2 };
+}
+
+/** Station 11 frames both the field exit path from your zone and your real SW/SE exit arch & road outside. */
 const EXIT_SHOTS: Record<Gender, Shot> = {
-  ذكر: at(inStadium(EXITS.ذكر.outer), [1, 4.5, 0], -38, 20, 12),
-  أنثى: at(inStadium(EXITS.أنثى.outer), [-1, 4.5, 0], 64, 20, 12),
+  ذكر: at(inStadium(EXITS.ذكر.outer), [9, 2.2, -3], -14, 31, 18.5),
+  أنثى: at(inStadium(EXITS.أنثى.outer), [-7, 2.2, -4], 44, 29, 15.5),
 };
 
 /** One view per stop: the welcome screen, then each station in the data's order. */
-export const shotsFor = (gender: Gender | null): Shot[] => [
+export const shotsFor = (profile: Profile | null, stadiumView: StadiumViewMode = 'default'): Shot[] => [
   WELCOME_SHOT,
-  ...stations.map(({ id }) => (id === 'after' && gender ? EXIT_SHOTS[gender] : (SHOTS[id] ?? WELCOME_SHOT))),
+  ...stations.map(({ id }) => {
+    if (id === 'seating') return seatingShotFor(profile, stadiumView);
+    if (id === 'after' && profile) return EXIT_SHOTS[profile.gender];
+    return SHOTS[id] ?? WELCOME_SHOT;
+  }),
 ];
 
 /** The line on the ground. Points with a station name are where that stop sits on it. */
@@ -101,7 +149,7 @@ export const LINE: { point: Point; station?: string }[] = [
   { point: [-80, 47] },
   { point: [-94, 48], station: 'buses' },
   { point: [-99, 38] },
-  { point: [-94, 24] },
+  { point: [-96, 30] },
   { point: gateOutside, station: 'gate' },
   { point: inStadium(EAST_GATE.inner), station: 'seating' },
 ];

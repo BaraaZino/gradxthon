@@ -1,19 +1,30 @@
 import { useFrame } from '@react-three/fiber';
-import { useRef, type ReactNode } from 'react';
+import { useMemo, useRef, type ReactNode } from 'react';
 import { Color, Group, Shape, ShapeGeometry } from 'three';
 import { meta, satinOf, stations } from '@/lib/data';
 import type { JourneyMotion } from '@/lib/motion';
+import {
+  gateArrivalMetres,
+  mToWorld,
+  PROCESSION_GATE_M,
+  PROCESSION_START_M,
+  seatToExitMetres,
+  STADIUM_EXITS,
+  STADIUM_GATES,
+  STUDENT_ARCH_M,
+} from '@/lib/routes';
 import type { Gender, Profile } from '@/lib/types';
 import { Chevrons } from '../Chevrons';
-import { Block, COLORS, paint, Sign } from '../kit';
-import { EAST_GATE, EXITS, PROCESSION, STADIUM, STADIUM_SCALE, type Point } from '../layout';
+import { Block, COLORS, Model, paint, Sign, vertexPaint } from '../kit';
+import { PROCESSION, STADIUM, type Point } from '../layout';
 import { March } from '../March';
 import { GroundPath, processionPath } from '../paths';
 import { Crowd } from './Crowd';
 import { Procession } from './Procession';
 import { SeatMarker } from './SeatMarker';
 import { Stage } from './Stage';
-import { buildStands, ovalPoint } from './stands';
+import { buildPitchMarkings, buildStadiumArchitecture, buildStands, ovalPoint } from './stands';
+import { Surroundings } from './Surroundings';
 
 const stopOf = (id: string) => stations.findIndex((station) => station.id === id) + 1;
 const gateStation = stations.find(({ id }) => id === 'gate');
@@ -51,8 +62,16 @@ function aroundSeats(margin: number) {
 
 const routeShape = aroundSeats(1.1);
 routeShape.holes.push(aroundSeats(-1.1));
-const ground = { apron: flat(oval(STADIUM.outer + 1.5)), track: flat(oval(19.5)), route: flat(routeShape), grass: flat(aroundSeats(-1.3)) };
+const ground = {
+  apron: flat(oval(STADIUM.outer + 2.2)),
+  concourse: flat(oval(STADIUM.inner + 2.5)),
+  track: flat(oval(19.5)),
+  route: flat(routeShape),
+  grass: flat(aroundSeats(-1.3)),
+};
 const stands = buildStands();
+const stadiumArchitecture = buildStadiumArchitecture();
+const pitchMarkings = buildPitchMarkings();
 
 /** Shows its children only while the camera is near the given stops. */
 function Near({ motion, from, to, children }: { motion: JourneyMotion; from: number; to: number; children: ReactNode }) {
@@ -63,16 +82,25 @@ function Near({ motion, from, to, children }: { motion: JourneyMotion; from: num
   return <group ref={group}>{children}</group>;
 }
 
-/** A frame around an opening in the stands, with its name on top. */
-function Gateway({ at: [x, z], label, color }: { at: Point; label: string; color: string }) {
+/** A ceremonial frame around a gate or exit opening, with a double-sided Arabic banner on top. */
+function Gateway({ at: [x, z], label, color, facing }: { at: Point; label: string; color: string; facing?: number }) {
   const side = Math.sign(x) * STADIUM.straight;
+  const ry = facing ?? Math.atan2(x - side, z);
   return (
-    <group position={[x, 0, z]} rotation-y={Math.atan2(x - side, z)}>
+    <group position={[x, 0, z]} rotation-y={ry}>
       {[-2.5, 2.5].map((post) => (
-        <Block key={post} size={[0.7, 5.6, 0.9]} color={color} position={[post, 2.8, 0.2]} />
+        <Block key={post} size={[0.7, 5.4, 0.9]} color={color} position={[post, 2.7, 0.2]} />
       ))}
-      <Block size={[6.6, 1.7, 1]} color={color} position={[0, 6, 0.2]} />
-      <Sign width={6} height={1.25} lines={[{ text: label, size: 0.58, color: COLORS.night }]} background={COLORS.gold} position={[0, 6, 0.74]} />
+      <Block size={[6.6, 1.65, 1]} color={color} position={[0, 5.8, 0.2]} />
+      <Sign width={6} height={1.2} lines={[{ text: label, size: 0.56, color: COLORS.night }]} background={COLORS.gold} position={[0, 5.8, 0.74]} />
+      <Sign
+        width={6}
+        height={1.2}
+        lines={[{ text: label, size: 0.56, color: COLORS.night }]}
+        background={COLORS.gold}
+        position={[0, 5.8, -0.34]}
+        rotation-y={Math.PI}
+      />
     </group>
   );
 }
@@ -80,66 +108,153 @@ function Gateway({ at: [x, z], label, color }: { at: Point; label: string; color
 const routeBase = new Color('#35b6c9');
 const routeLit = new Color(COLORS.gold);
 const mixed = new Color();
-/** Light runs along the arrows in the direction to walk. */
-const runningLight = (distance: number, time: number) => {
-  const wave = (((distance - time * 7) % 22) + 22) % 22;
-  return mixed.copy(routeBase).lerp(routeLit, Math.max(0, 1 - (22 - wave) / 9));
-};
+const arrivalPath = GroundPath.rounded(gateArrivalMetres().map(mToWorld), 1.4, 5);
+const eastGatePos = mToWorld(STADIUM_GATES[2].at);
+const maleExitPos = mToWorld(STADIUM_EXITS.ذكر.outer);
+const femaleExitPos = mToWorld(STADIUM_EXITS.أنثى.outer);
+const marchGatePos = mToWorld(PROCESSION_GATE_M);
+const studentArchPos = mToWorld(STUDENT_ARCH_M);
+const marchStartPos = mToWorld(PROCESSION_START_M);
 
-const [gx, gz] = EAST_GATE.outside;
-const arrivalPath = GroundPath.smooth([[gx + 12, gz + 3], EAST_GATE.outside, EAST_GATE.outer, EAST_GATE.inner, [PROCESSION.east, PROCESSION.south - 4]]);
-const exitPaths = {
-  ذكر: GroundPath.smooth([EXITS.ذكر.inner, EXITS.ذكر.outer, EXITS.ذكر.outside]),
-  أنثى: GroundPath.smooth([EXITS.أنثى.inner, EXITS.أنثى.outer, EXITS.أنثى.outside]),
-};
-
-/** Stations 5 and 8 to 11: nearly empty for the rehearsal, full and lit on ceremony night. */
-export function Stadium({ motion, profile }: { motion: JourneyMotion; profile: Profile | null }) {
+/** Stations 5 and 8 to 11: real-life KFUPM Stadium (Building 36), surroundings, CAD seating, and routes. */
+export function Stadium({
+  motion,
+  profile,
+  reducedMotion,
+}: {
+  motion: JourneyMotion;
+  profile: Profile | null;
+  reducedMotion: boolean;
+}) {
   const gender = profile?.gender ?? 'ذكر';
   const genders: Gender[] = profile ? [profile.gender] : ['ذكر', 'أنثى'];
-  const exitLabel = (group: Gender) => (group === 'ذكر' ? exitStation?.male : exitStation?.female)?.exit ?? '';
+  const exitLabel = (group: Gender) => (group === 'ذكر' ? exitStation?.male : exitStation?.female)?.exit ?? STADIUM_EXITS[group].name;
+  const gateLabel = (gender === 'ذكر' ? gateStation?.male : gateStation?.female)?.stadium_gate ?? `${STADIUM_GATES[2].name} (3)`;
+
+  const exitPaths = useMemo(
+    () => ({
+      ذكر: GroundPath.rounded(seatToExitMetres('ذكر', profile).map(mToWorld), 1.0, 5),
+      أنثى: GroundPath.rounded(seatToExitMetres('أنثى', profile).map(mToWorld), 1.0, 5),
+    }),
+    [profile],
+  );
+
+  /** Light runs along the arrows in the direction to walk (static under reduced motion). */
+  const runningLight = (distance: number, time: number) => {
+    if (reducedMotion) return routeLit;
+    const wave = (((distance - time * 7) % 22) + 22) % 22;
+    return mixed.copy(routeBase).lerp(routeLit, Math.max(0, 1 - (22 - wave) / 9));
+  };
 
   return (
     <group>
-      <mesh geometry={ground.apron} material={paint(COLORS.lawn)} position-y={0.04} receiveShadow />
-      <mesh geometry={ground.track} material={paint(COLORS.track)} position-y={0.08} receiveShadow />
-      <mesh geometry={ground.route} material={paint(COLORS.route)} position-y={0.12} receiveShadow />
-      <mesh geometry={ground.grass} material={paint(COLORS.pitch)} position-y={0.12} receiveShadow />
-      <mesh geometry={stands} material={paint(COLORS.stands)} castShadow receiveShadow />
-      <Chevrons path={processionPath} spacing={2.4} size={0.62} height={0.16} colorAt={runningLight} />
+      {/* Surrounding roads (Schools Rd, Stadium Access Rd), Parking 60/54/59, KFUPM stand sign & Guest Gates */}
+      <Surroundings />
 
-      <group position={[16 * STADIUM_SCALE, 0, PROCESSION.north]}>
-        {[-1.6, 1.6].map((z) => (
-          <Block key={z} size={[2.4, 2.8, 0.35]} color={COLORS.gold} position={[0, 1.4, z]} />
+      {/* Stadium ground layers: outer apron, concrete inner concourse, terracotta track, procession lane, pitch & white lines */}
+      <mesh geometry={ground.apron} material={paint('#e5dac2')} position-y={0.04} receiveShadow />
+      <mesh geometry={ground.concourse} material={paint('#d9ccb1')} position-y={0.06} receiveShadow />
+      <mesh geometry={ground.track} material={paint(COLORS.track)} position-y={0.08} receiveShadow />
+      <mesh geometry={ground.route} material={paint(COLORS.route)} position-y={0.11} receiveShadow />
+      <mesh geometry={ground.grass} material={paint(COLORS.pitch)} position-y={0.115} receiveShadow />
+      <Model geometry={pitchMarkings} position-y={0.132} castShadow={false} />
+
+      {/* Vertex-coloured stepped bowl + North Main Grandstand + B36 west complex + 4 floodlight towers */}
+      <mesh geometry={stands} material={vertexPaint} castShadow receiveShadow />
+      <Model geometry={stadiumArchitecture} />
+
+      <Chevrons path={processionPath} spacing={2.4} size={0.6} height={0.16} colorAt={runningLight} />
+
+      {/* Iconic 4-pier Procession Gate (بوابة المسيرة) on the north straightaway */}
+      <group position={[marchGatePos[0], 0, marchGatePos[1]]}>
+        {[-1.55, -0.52, 0.52, 1.55].map((dx) => (
+          <group key={dx}>
+            <Block size={[0.32, 3.0, 0.34]} color={COLORS.gold} position={[dx, 1.5, -1.5]} radius={0.04} />
+            <Block size={[0.32, 3.0, 0.34]} color={COLORS.gold} position={[dx, 1.5, 1.5]} radius={0.04} />
+          </group>
         ))}
-        <Block size={[2.4, 0.45, 3.6]} color={COLORS.gold} position={[0, 2.9, 0]} />
+        <Block size={[3.6, 0.55, 3.45]} color={COLORS.deep} position={[0, 3.15, 0]} radius={0.06} />
+        <Sign
+          width={3.1}
+          height={0.75}
+          lines={[{ text: 'بوابة المسيرة', size: 0.58, color: COLORS.night }]}
+          background={COLORS.gold}
+          position={[0, 3.18, 1.76]}
+        />
+        <Sign
+          width={3.1}
+          height={0.75}
+          lines={[{ text: 'بوابة المسيرة', size: 0.58, color: COLORS.night }]}
+          background={COLORS.gold}
+          position={[0, 3.18, -1.76]}
+          rotation-y={Math.PI}
+        />
       </group>
 
-      <Gateway at={EAST_GATE.outer} label={(gender === 'ذكر' ? gateStation?.male : gateStation?.female)?.stadium_gate ?? ''} color={COLORS.purple} />
-      {(['ذكر', 'أنثى'] as const).map((group) => (
-        <Gateway key={group} at={EXITS[group].outer} label={exitLabel(group)} color={COLORS.deep} />
-      ))}
+      {/* East track Student Entrance arch (from seating chart V5) */}
+      <group position={[studentArchPos[0], 0, studentArchPos[1]]}>
+        {[-1.4, 1.4].map((dx) => (
+          <Block key={dx} size={[0.28, 2.4, 0.28]} color={COLORS.green} position={[dx, 1.2, 0]} radius={0.03} />
+        ))}
+        <Block size={[3.2, 0.42, 0.38]} color={COLORS.green} position={[0, 2.55, 0]} radius={0.04} />
+      </group>
 
-      <Stage batch={meta.batch} motion={motion} showFrom={stopOf('gate')} />
+      {/* Procession start ground marker (نقطة بداية المسيرة) shown on arrival & seating */}
+      <Near motion={motion} from={stopOf('gate')} to={stopOf('seating')}>
+        <Sign
+          width={3.8}
+          height={0.85}
+          lines={[{ text: 'بداية المسيرة', size: 0.54, color: COLORS.white }]}
+          background={COLORS.green}
+          position={[marchStartPos[0] + 1.8, 0.19, marchStartPos[1]]}
+          rotation={[-Math.PI / 2, 0, Math.PI / 2]}
+        />
+      </Near>
+
+      {/* East Gate (3) by Building 60, plus accurate Male (SW) and Female (SE) exits */}
+      <Gateway at={eastGatePos} label={gateLabel} color={COLORS.purple} facing={STADIUM_GATES[2].facing} />
+      <Gateway at={maleExitPos} label={exitLabel('ذكر')} color={COLORS.deep} />
+      <Near motion={motion} from={stopOf('after')} to={stopOf('after')}>
+        <Gateway at={femaleExitPos} label={exitLabel('أنثى')} color={COLORS.deep} />
+      </Near>
+
+      <Stage batch={meta.batch} motion={motion} showFrom={stopOf('gate')} reducedMotion={reducedMotion} />
       <Crowd motion={motion} profile={profile} arriveBy={stopOf('gate')} />
 
+      {/* Station 5: Rehearsal — small group practising the procession */}
       <Near motion={motion} from={stopOf('rehearsal')} to={stopOf('rehearsal')}>
-        <March path={processionPath} gender={gender} satin={satinOf(profile)} count={36} abreast={2} spacing={0.95} speed={2.4} size={0.62} />
+        {!reducedMotion && (
+          <March path={processionPath} gender={gender} satin={satinOf(profile)} count={36} abreast={2} spacing={0.95} speed={2.4} size={0.62} />
+        )}
       </Near>
+
+      {/* Station 8: Arrival through East Gate (3) and the SE tunnel */}
       <Near motion={motion} from={stopOf('gate')} to={stopOf('gate')}>
-        <March path={arrivalPath} gender={gender} satin={satinOf(profile)} count={26} abreast={2} spacing={2.3} speed={1.7} size={1.05} />
+        <Chevrons path={arrivalPath} spacing={1.85} size={0.82} height={0.2} colorAt={runningLight} />
+        {!reducedMotion && (
+          <March path={arrivalPath} gender={gender} satin={satinOf(profile)} count={26} abreast={2} spacing={2.1} speed={1.9} size={1.0} />
+        )}
       </Near>
-      <Near motion={motion} from={stopOf('seating')} to={stopOf('certificate')}>
-        {profile && <SeatMarker profile={profile} />}
+
+      {/* Station 9: Gate → Seat golden walk & seat beacon */}
+      <Near motion={motion} from={stopOf('seating')} to={stopOf('seating')}>
+        {profile && <SeatMarker profile={profile} showArrivalRoute reducedMotion={reducedMotion} />}
       </Near>
+
+      {/* Station 10: Keep your seat lit as return destination + full procession with accurate flags */}
       <Near motion={motion} from={stopOf('certificate')} to={stopOf('certificate')}>
-        <Procession motion={motion} stop={stopOf('certificate')} profile={profile} />
+        {profile && <SeatMarker profile={profile} showArrivalRoute={false} reducedMotion={reducedMotion} />}
+        <Procession motion={motion} stop={stopOf('certificate')} profile={profile} reducedMotion={reducedMotion} />
       </Near>
+
+      {/* Station 11: Accurate seat-to-exit route (Men via 4 m cross-aisle → SW exit; Women via east lane → SE exit) */}
       <Near motion={motion} from={stopOf('after')} to={stopOf('after')}>
         {genders.map((group) => (
           <group key={group}>
-            <Chevrons path={exitPaths[group]} spacing={2.1} size={1.1} height={0.22} colorAt={runningLight} />
-            <March path={exitPaths[group]} gender={group} satin={satinOf(profile)} count={24} abreast={2} spacing={2.4} speed={2} size={0.95} />
+            <Chevrons path={exitPaths[group]} spacing={1.65} size={0.68} height={0.22} colorAt={runningLight} />
+            {!reducedMotion && (
+              <March path={exitPaths[group]} gender={group} satin={satinOf(profile)} count={24} abreast={2} spacing={2.2} speed={2.2} size={0.85} />
+            )}
           </group>
         ))}
       </Near>

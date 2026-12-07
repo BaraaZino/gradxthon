@@ -35,12 +35,19 @@ export interface Station {
   links: { label: string; url: string }[];
 }
 
+export interface StadiumGateMeta {
+  id: number;
+  name: string;
+}
+
 export interface JourneyMeta {
   batch: number;
   note: string;
   ceremony: { date: string; start: string; venue: string };
   rehearsal: { date: string; start: string; end: string };
   timezone: string;
+  stadium_gates?: StadiumGateMeta[];
+  stadium_exits?: string[];
 }
 
 export interface Graduate {

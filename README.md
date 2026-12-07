@@ -20,11 +20,11 @@ The site is one page built with Next.js App Router, TypeScript and Three.js thro
 | Path | What it holds |
 |---|---|
 | `src/data/` | Stations, demo graduates, and college counts and colours. Change a date or a college here and the site follows. |
-| `src/lib/` | Logic without UI: today's station, Riyadh time, seating layout, what each card says |
-| `src/components/journey/` | The page: top bar, cards, welcome screen, date control, scrolling |
-| `src/components/world/` | The 3D world: camera, sky, shared models |
+| `src/lib/` | Logic without UI: today's station, Riyadh time, CAD seating layout, shared 3D/2D stadium routes, what each card says |
+| `src/components/journey/` | The page: top bar, cards, welcome screen, date control, scrolling, stadium view tools |
+| `src/components/world/` | The 3D world and lightweight 2D SVG stadium fallback (`StadiumMap2D.tsx`) |
 | `src/components/world/layout.ts` | Where each scene stands and how the camera sees each station |
-| `src/components/world/scenes/` | One file per scene |
+| `src/components/world/scenes/` | One file per scene, including the stadium bowl (`stands.ts`) and surrounding landmarks (`Surroundings.tsx`) |
 | `src/components/world/buildings/` | Real campus buildings, each ready to place anywhere |
 
 ## Team workflow

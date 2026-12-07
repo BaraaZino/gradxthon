@@ -23,10 +23,23 @@ export interface Pose {
 }
 
 export function poseOf(shot: Shot, width: number, height: number): Pose {
+  const target = new Vector3(...shot.target);
+  if (shot.eye) {
+    const dx = shot.eye[0] - target.x;
+    const dy = shot.eye[1] - target.y;
+    const dz = shot.eye[2] - target.z;
+    const distance = Math.max(0.5, Math.hypot(dx, dy, dz));
+    return {
+      target,
+      azimuth: Math.atan2(dx, dz),
+      elevation: Math.asin(MathUtils.clamp(dy / distance, -0.95, 0.95)),
+      distance,
+    };
+  }
   const area = freeArea(width, height);
   const share = Math.min(area.width, area.height) / height;
   return {
-    target: new Vector3(...shot.target),
+    target,
     azimuth: MathUtils.degToRad(shot.azimuth),
     elevation: MathUtils.degToRad(shot.elevation),
     distance: shot.radius / (HALF_VIEW * share),
@@ -39,7 +52,7 @@ export function blendPoses(from: Pose, to: Pose, t: number): Pose {
   const arc = Math.sin(Math.PI * t) ** 2;
   const travel = from.target.distanceTo(to.target);
   const base = MathUtils.lerp(from.distance, to.distance, glide);
-  const pullBack = Math.min(0.9, (travel / base) * 0.55);
+  const pullBack = Math.min(0.9, (travel / Math.max(1, base)) * 0.55);
   return {
     target: from.target.clone().lerp(to.target, glide),
     azimuth: MathUtils.lerp(from.azimuth, to.azimuth, glide),

@@ -1,5 +1,6 @@
 import { CatmullRomCurve3, Vector3 } from 'three';
-import { PROCESSION, type Point } from './layout';
+import { mToWorld, processionLoopMetres } from '@/lib/routes';
+import type { Point } from './layout';
 
 /** Repeatable random numbers, so the world looks the same on every visit. */
 export function seededRandom(seed: number) {
@@ -10,7 +11,7 @@ export function seededRandom(seed: number) {
 /** A route on the ground that can be read by distance, for anything that walks or is laid along it. */
 export class GroundPath {
   readonly length: number;
-  private readonly points: Vector3[];
+  readonly points: Vector3[];
   private readonly distances: number[];
 
   constructor(points: Vector3[]) {
@@ -25,6 +26,49 @@ export class GroundPath {
     return new GroundPath(curve.getPoints((points.length - 1) * samplesPerPoint));
   }
 
+  /**
+   * Follows straight aisle segments with quadratic Bézier fillets at every corner so routes
+   * stay strictly inside walkways without overshooting across seating blocks.
+   */
+  static rounded(points: Point[], cornerRadius = 1.1, arcSamples = 6) {
+    const clean: Point[] = [];
+    for (const pt of points) {
+      const prev = clean[clean.length - 1];
+      if (!prev || Math.hypot(pt[0] - prev[0], pt[1] - prev[1]) > 0.05) clean.push(pt);
+    }
+    if (clean.length < 2) {
+      const [x, z] = clean[0] ?? [0, 0];
+      return new GroundPath([new Vector3(x, 0, z), new Vector3(x + 0.01, 0, z)]);
+    }
+    const out: Vector3[] = [new Vector3(clean[0][0], 0, clean[0][1])];
+    for (let i = 1; i < clean.length - 1; i++) {
+      const [ax, az] = clean[i - 1];
+      const [bx, bz] = clean[i];
+      const [cx, cz] = clean[i + 1];
+      const lenA = Math.hypot(bx - ax, bz - az);
+      const lenB = Math.hypot(cx - bx, cz - bz);
+      const r = Math.min(cornerRadius, lenA * 0.42, lenB * 0.42);
+      if (r < 0.04) {
+        out.push(new Vector3(bx, 0, bz));
+        continue;
+      }
+      const p1x = bx + ((ax - bx) / lenA) * r;
+      const p1z = bz + ((az - bz) / lenA) * r;
+      const p2x = bx + ((cx - bx) / lenB) * r;
+      const p2z = bz + ((cz - bz) / lenB) * r;
+      for (let s = 0; s <= arcSamples; s++) {
+        const t = s / arcSamples;
+        const inv = 1 - t;
+        const x = inv * inv * p1x + 2 * inv * t * bx + t * t * p2x;
+        const z = inv * inv * p1z + 2 * inv * t * bz + t * t * p2z;
+        out.push(new Vector3(x, 0, z));
+      }
+    }
+    const last = clean[clean.length - 1];
+    out.push(new Vector3(last[0], 0, last[1]));
+    return new GroundPath(out);
+  }
+
   /** Position and heading after a distance. Distances past either end stop there. */
   at(distance: number) {
     let low = 0;
@@ -36,7 +80,8 @@ export class GroundPath {
     }
     const a = this.points[low];
     const b = this.points[high];
-    const t = Math.min(1, Math.max(0, (distance - this.distances[low]) / (this.distances[high] - this.distances[low])));
+    const span = this.distances[high] - this.distances[low];
+    const t = span > 0 ? Math.min(1, Math.max(0, (distance - this.distances[low]) / span)) : 0;
     return { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t, heading: Math.atan2(b.x - a.x, b.z - a.z) };
   }
 
@@ -46,22 +91,4 @@ export class GroundPath {
   }
 }
 
-/** The loop around the seats, starting and ending at the south-east corner. */
-function processionPoints() {
-  const { west, east, north, south, corner } = PROCESSION;
-  const points: Vector3[] = [];
-  const turn = (x: number, z: number, from: number) => {
-    for (let i = 0; i <= 8; i++) {
-      const angle = from - (i / 8) * (Math.PI / 2);
-      points.push(new Vector3(x + Math.cos(angle) * corner, 0, z + Math.sin(angle) * corner));
-    }
-  };
-  points.push(new Vector3(east, 0, south - corner));
-  turn(east - corner, north + corner, 0);
-  turn(west + corner, north + corner, -Math.PI / 2);
-  turn(west + corner, south - corner, -Math.PI);
-  turn(east - corner, south - corner, -Math.PI * 1.5);
-  return points;
-}
-
-export const processionPath = new GroundPath(processionPoints());
+export const processionPath = GroundPath.rounded(processionLoopMetres().map(mToWorld), 1.4, 5);
