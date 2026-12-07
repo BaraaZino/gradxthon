@@ -3,10 +3,11 @@ import { useImperativeHandle, useLayoutEffect, useRef, type Ref } from 'react';
 import { BoxGeometry, Color, CylinderGeometry, Group, InstancedMesh, MathUtils, MeshBasicMaterial, MeshLambertMaterial, Object3D, OctahedronGeometry } from 'three';
 import { colleges } from '@/lib/data';
 import type { JourneyMotion } from '@/lib/motion';
-import { bandLabels, facultySeats, seats, vipSeats, zoneOf, type SpecialSeat } from '@/lib/seating';
+import { facultySeats, seats, vipSeats, zoneOf, type SpecialSeat } from '@/lib/seating';
 import type { Profile } from '@/lib/types';
-import { COLORS, paint, Sign } from '../kit';
+import { COLORS, paint } from '../kit';
 import { STADIUM_SCALE } from '../layout';
+import { BlockNames } from './BlockNames';
 import { guestPlaces } from './stands';
 
 const chair = new BoxGeometry(0.17, 0.2, 0.15).translate(0, 0.1, 0);
@@ -61,7 +62,7 @@ interface Props {
  * Every field seat from seating chart V5:
  * - 2,986 graduate seats coloured by college (your college stands out; others step back gently)
  * - 75 VIP armchairs (كبار الشخصيات) and 300 diagonal Faculty chairs (هيئة التدريس) in front of the stage
- * - Ground-mounted Arabic college band labels so colour is never the only cue
+ * - A board with the name of every block
  * - Spectators filling both the main bowl and the elevated North Main Grandstand
  */
 export function Crowd({ ref, motion, profile, arriveBy }: Props) {
@@ -130,44 +131,9 @@ export function Crowd({ ref, motion, profile, arriveBy }: Props) {
       <instancedMesh ref={vipMesh} args={[vipChair, paint(COLORS.gold), vipSeats.length]} position-y={0.12} />
       <instancedMesh ref={facultyMesh} args={[facultyChair, paint(COLORS.cream), facultySeats.length]} position-y={0.12} />
 
-      {/* Ground-mounted Arabic labels for VIP, Faculty, and every college/women band */}
-      <Sign
-        width={4.0}
-        height={0.78}
-        lines={[{ text: 'كبار الشخصيات (75)', size: 0.56, color: COLORS.night }]}
-        background={COLORS.gold}
-        position={[-39.5 * STADIUM_SCALE, 0.15, -19.2 * STADIUM_SCALE]}
-        rotation={[-Math.PI / 2, 0, Math.PI / 2]}
-      />
-      <Sign
-        width={4.2}
-        height={0.78}
-        lines={[{ text: 'هيئة التدريس (300)', size: 0.54, color: COLORS.white }]}
-        background={COLORS.deep}
-        position={[-33.2 * STADIUM_SCALE, 0.15, 33.4 * STADIUM_SCALE]}
-        rotation={[-Math.PI / 2, 0, Math.PI / 2]}
-      />
-      {bandLabels.map((band) => {
-        const isYours =
-          profile &&
-          (band.isWomen
-            ? profile.gender === 'أنثى' && ((band.category === 'FB' && profile.degree === 'بكالوريوس') || (band.category === 'FG' && profile.degree !== 'بكالوريوس'))
-            : profile.gender === 'ذكر' && band.collegeCode === profile.collegeCode);
-        return (
-          <Sign
-            key={band.id}
-            width={band.width * STADIUM_SCALE * 1.15}
-            height={0.74}
-            lines={[{ text: band.text, size: 0.54, color: isYours ? COLORS.night : COLORS.white }]}
-            background={isYours ? COLORS.gold : band.isWomen ? COLORS.purple : band.color}
-            position={[band.x * STADIUM_SCALE, 0.155, band.z * STADIUM_SCALE]}
-            rotation={[-Math.PI / 2, 0, Math.PI / 2]}
-          />
-        );
-      })}
-
-      {/* Seated people appear once graduates and guests arrive on ceremony night */}
+      {/* Seated people and the names of their blocks appear once graduates and guests arrive on ceremony night */}
       <group ref={people}>
+        <BlockNames profile={profile} />
         <instancedMesh ref={bodies} args={[body, collegeTint, seats.length]} position-y={0.12} />
         <instancedMesh ref={heads} args={[head, paint('#ffffff'), seats.length]} position-y={0.12} />
         <instancedMesh ref={specialBodies} args={[body, paint(COLORS.night), specialSeats.length]} position-y={0.12} />

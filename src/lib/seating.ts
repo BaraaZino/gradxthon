@@ -1,4 +1,4 @@
-import { colleges, maxSeatsPerLine, seatsPerRow, shortCollegeName } from './data';
+import { colleges, maxSeatsPerLine, seatsPerRow } from './data';
 import type { Category, College, Profile } from './types';
 
 /**
@@ -26,18 +26,6 @@ export interface ZoneBox {
   z0: number;
   z1: number;
   stripZs: number[];
-}
-
-export interface BandLabel {
-  id: string;
-  text: string;
-  color: string;
-  x: number;
-  z: number;
-  width: number;
-  isWomen: boolean;
-  collegeCode?: string;
-  category?: Category;
 }
 
 export interface SpecialSeat {
@@ -140,7 +128,6 @@ function fillBlock(
 interface SeatingPlan {
   seats: Seat[];
   zones: ZoneBox[];
-  bandLabels: BandLabel[];
   bounds: { west: number; east: number; north: number; south: number };
   eastLaneMenX: number;
   eastLaneWomenX: number;
@@ -150,7 +137,6 @@ interface SeatingPlan {
 function buildSeatingPlan(): SeatingPlan {
   const allSeats: Seat[] = [];
   const zones: ZoneBox[] = [];
-  const bandLabels: BandLabel[] = [];
   let z = NORTH_EDGE_Z;
   let womenEastX = FIRST_COLUMN_X;
 
@@ -208,16 +194,6 @@ function buildSeatingPlan(): SeatingPlan {
       x += colWidth + COLLEGE_COLUMN_GAP;
     });
 
-    bandLabels.push({
-      id: `band-${category}`,
-      text: category === 'FB' ? 'الخريجات · بكالوريوس' : 'الخريجات · دراسات عليا',
-      color: '#ffffff',
-      x: FIRST_COLUMN_X - 2.4,
-      z: z + bandHeight / 2,
-      width: 6.2,
-      isWomen: true,
-      category,
-    });
     z += bandHeight + COLLEGE_GAP;
   }
 
@@ -240,16 +216,6 @@ function buildSeatingPlan(): SeatingPlan {
     const lastX = chairs.length ? chairs[chairs.length - 1].x : FIRST_COLUMN_X;
     if (lastX > menEastX) menEastX = lastX;
 
-    bandLabels.push({
-      id: `band-${college.code}`,
-      text: shortCollegeName(college.name),
-      color: college.color,
-      x: FIRST_COLUMN_X - 2.4,
-      z: z + bandHeight / 2,
-      width: 6.2,
-      isWomen: false,
-      collegeCode: college.code,
-    });
     z += bandHeight + COLLEGE_GAP;
   }
 
@@ -258,7 +224,6 @@ function buildSeatingPlan(): SeatingPlan {
   return {
     seats: allSeats,
     zones,
-    bandLabels,
     bounds: { west: FIRST_COLUMN_X - 0.6, east: maxEast + 0.6, north: NORTH_EDGE_Z - 0.6, south: southEdge + 0.6 },
     eastLaneMenX: Math.min(56, menEastX + 3.2),
     eastLaneWomenX: Math.min(58, Math.max(womenEastX, menEastX) + 4.8),
@@ -269,7 +234,6 @@ function buildSeatingPlan(): SeatingPlan {
 export const seatingPlan = buildSeatingPlan();
 export const seats = seatingPlan.seats;
 export const seatZones = seatingPlan.zones;
-export const bandLabels = seatingPlan.bandLabels;
 
 export const zoneBoxOf = (profile: Profile) => seatZones.find((z) => z.zone === zoneOf(profile)) ?? null;
 

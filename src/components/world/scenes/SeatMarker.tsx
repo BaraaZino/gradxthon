@@ -1,14 +1,15 @@
 import { useFrame } from '@react-three/fiber';
 import { useMemo, useRef } from 'react';
 import { AdditiveBlending, BufferAttribute, Color, CylinderGeometry, DoubleSide, Group, Mesh } from 'three';
-import { collegeByCode, satinOf, shortCollegeName } from '@/lib/data';
+import { satinOf } from '@/lib/data';
 import { gateToSeatMetres, mToWorld } from '@/lib/routes';
 import { seatOf, zoneBoxOf } from '@/lib/seating';
 import type { Profile } from '@/lib/types';
 import { Chevrons } from '../Chevrons';
-import { COLORS, graduateModel, Model, Sign } from '../kit';
+import { COLORS, graduateModel, Model } from '../kit';
 import { STADIUM_SCALE } from '../layout';
 import { GroundPath } from '../paths';
+import { SeatLabel } from './SeatLabel';
 
 const HEIGHT = 9;
 const WALK_SPEED = 4.6;
@@ -39,7 +40,7 @@ interface Props {
 
 /**
  * Station 9 & 10 seat highlight:
- * - Lit golden carpet under your college zone + floating college badge for women's zones
+ * - Lit golden carpet under your college zone
  * - Golden light beam and pulsing ring on your exact seat
  * - Animated golden route + walking guide from East Gate (3) along the real aisles to your seat
  */
@@ -50,7 +51,6 @@ export function SeatMarker({ profile, showArrivalRoute, reducedMotion, lit }: Pr
   const seat = useMemo(() => seatOf(profile), [profile]);
   const zoneBox = useMemo(() => zoneBoxOf(profile), [profile]);
   const route = useMemo(() => GroundPath.rounded(gateToSeatMetres(profile).map(mToWorld), 0.9, 5), [profile]);
-  const college = collegeByCode(profile.collegeCode);
 
   const area = useMemo(() => {
     if (!zoneBox) return null;
@@ -118,7 +118,7 @@ export function SeatMarker({ profile, showArrivalRoute, reducedMotion, lit }: Pr
         </>
       )}
 
-      {/* Your exact seat marker: beam, pulsing ring, figure & clean floating badge */}
+      {/* Your exact seat marker: beam, pulsing ring and figure */}
       <group position={[seat.x * STADIUM_SCALE, 0.14, seat.z * STADIUM_SCALE]}>
         <mesh ref={light} geometry={beam}>
           <meshBasicMaterial vertexColors transparent blending={AdditiveBlending} side={DoubleSide} depthWrite={false} fog={false} />
@@ -128,20 +128,8 @@ export function SeatMarker({ profile, showArrivalRoute, reducedMotion, lit }: Pr
           <meshBasicMaterial color={COLORS.gold} transparent depthTest={false} />
         </mesh>
         {showArrivalRoute && profile.graduate && <Model geometry={graduateModel(profile.gender, satinOf(profile))} rotation-y={-Math.PI / 2} scale={0.62} />}
-        {showArrivalRoute && college && (
-          <Sign
-            width={3.6}
-            height={0.92}
-            lines={[
-              { text: profile.graduate ? 'مقعدك' : 'منطقتك', size: 0.36, color: COLORS.night },
-              { text: shortCollegeName(college.name), size: 0.38, color: COLORS.deep },
-            ]}
-            background={COLORS.gold}
-            position={[1.4, 3.5, 0]}
-            rotation-y={Math.PI / 2 - 0.18}
-          />
-        )}
       </group>
+      {showArrivalRoute && <SeatLabel profile={profile} seat={seat} lightHeight={HEIGHT} onReach={(share) => light.current?.scale.setY(share)} />}
     </>
   );
 }
