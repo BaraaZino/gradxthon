@@ -1,16 +1,24 @@
 import { useFrame } from '@react-three/fiber';
 import { useRef } from 'react';
 import { Group, MathUtils } from 'three';
-import { meta, satinOf } from '@/lib/data';
+import { meta } from '@/lib/data';
+import type { JourneyMotion } from '@/lib/motion';
 import type { Profile } from '@/lib/types';
 import { Building57 } from '../buildings/Building57';
-import { Block, COLORS, graduateModel, Model, Plinth, Sign, Tree } from '../kit';
+import { GraduateAvatar } from '../GraduateAvatar';
+import { Block, COLORS, Plinth, Sign, Tree } from '../kit';
 
 const ROWS = 5;
 const YOUR_ROW = 2;
 
-/** Station 1: building 57, and the list that ticks your name. */
-export function Registry({ profile }: { profile: Profile | null }) {
+interface Props {
+  profile: Profile | null;
+  motion: JourneyMotion;
+  reducedMotion: boolean;
+}
+
+/** Station 1: building 57, the list that ticks your name, and you on the plaza beside it. */
+export function Registry({ profile, motion, reducedMotion }: Props) {
   const tick = useRef<Group>(null);
   useFrame((_, delta) => {
     if (!tick.current) return;
@@ -54,7 +62,9 @@ export function Registry({ profile }: { profile: Profile | null }) {
         </group>
       </group>
 
-      <Model geometry={graduateModel(profile?.gender ?? 'أنثى', satinOf(profile))} position={[5.4, 0.3, 2]} rotation-y={0.6} scale={1.15} />
+      {profile && (
+        <GraduateAvatar key={profile.graduate?.student_id} motion={motion} profile={profile} reducedMotion={reducedMotion} position={[6, 0.34, 2.2]} rotation={0.36} />
+      )}
       <Tree position={[-8.2, 0.3, 6.4]} scale={1.05} />
       <Tree position={[12, 0.3, -6.6]} scale={1.25} rotation-y={1} />
     </group>

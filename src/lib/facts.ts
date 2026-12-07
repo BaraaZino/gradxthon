@@ -47,10 +47,6 @@ function marchFact(profile: Profile): Fact {
 
 /** Facts that need more than the station's own text. Each is used only when its station is shown. */
 const PERSONAL_FACTS: Record<string, (profile: Profile, station: Station) => Fact[]> = {
-  'graduation-status': ({ graduate }) =>
-    graduate
-      ? [{ label: `اسمك ضمن خريجي الدفعة ${meta.batch}`, value: graduate.name, detail: `${graduate.degree}، ${graduate.major}` }]
-      : [],
   'gown-schedule': ({ graduate, gender }, station) => {
     const window = (gender === 'ذكر' ? station.male : station.female)?.window;
     if (!graduate) return [];
@@ -67,6 +63,17 @@ const PERSONAL_FACTS: Record<string, (profile: Profile, station: Station) => Fac
   },
   certificate: (profile) => [marchFact(profile)],
 };
+
+/** The answer to "am I a graduate?", shown on the welcome screen once the student ID is found. */
+export function graduateFacts({ graduate }: Profile): Fact[] {
+  if (!graduate) return [];
+  return [
+    { label: `اسمك ضمن خريجي الدفعة ${meta.batch}`, value: graduate.name },
+    { label: 'الكلية', value: graduate.college },
+    { label: 'الدرجة', value: graduate.degree },
+    { label: 'التخصص', value: graduate.major },
+  ];
+}
 
 function rehearsalFacts(): Fact[] {
   const { date, start, end } = meta.rehearsal;

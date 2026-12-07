@@ -5,7 +5,7 @@ import { colleges } from '@/lib/data';
 import type { JourneyMotion } from '@/lib/motion';
 import { seats, zoneOf } from '@/lib/seating';
 import type { Profile } from '@/lib/types';
-import { paint } from '../kit';
+import { BRAND, paint } from '../kit';
 import { STADIUM_SCALE } from '../layout';
 import { guestPlaces } from './stands';
 
@@ -15,7 +15,7 @@ const head = new OctahedronGeometry(0.08, 0).translate(0, 0.52, 0);
 const guest = new CylinderGeometry(0.1, 0.2, 0.6, 5, 1, true).translate(0, 0.3, 0);
 
 const GUEST_COLORS = ['#ffffff', '#ffffff', '#16181a', '#ffffff', '#ee5a5a'].map((color) => new Color(color));
-const DIMMED = new Color('#1c6a66');
+const DIMMED = new Color(BRAND.turquoise);
 const collegeColors = new Map(colleges.map((college) => [college.code, new Color(college.color)]));
 
 const places = guestPlaces();

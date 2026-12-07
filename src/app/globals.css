@@ -1,40 +1,46 @@
+/*
+ * The KFUPM palette, exactly as the brand guidelines (v1.2, section 6) give it. Every colour on the page comes from here.
+ * Text sits only on the background pairs the guidelines approve (page 54). See docs/COLORS.md.
+ */
 :root {
-  --night: #002a37;
-  --gold: #ffd23f;
+  --turquoise: #115f66;
+  --green: #009767;
+  --beige: #ece0c7;
+  --sand: #aa8c6d;
+  --yellow: #f0ba4f;
+  --blue: #71b8d4;
+  --gray: #adacad;
+  /* From the web palette's feedback colours. */
+  --error: #de5e5e;
+  /* Text on white and beige: KFUPM Turquoise deepened with black, both palette colours. */
+  --deep: color-mix(in srgb, var(--turquoise) 60%, #000);
 }
 
-/* Colours follow the three phases of the journey: bright day, warm afternoon, then ceremony night. See docs/COLORS.md. */
+/* Each phase of the journey uses the palette in its own roles: day, the afternoon on the way, then ceremony night. */
 [data-phase] {
-  --sky: #6fd0ea;
+  --sky: var(--turquoise);
   --card: #fff;
-  --ink: #062f3b;
-  --muted: #36505a;
-  --accent: #008540;
-  --accent-strong: #00573f;
-  --accent-soft: #0b5c6e;
-  --accent-text: #00783a;
-  --tint: #e6f7ee;
-  --edge: #a9d6c0;
-  --chevron-ahead: #c8eff8;
+  --ink: var(--deep);
+  --muted: var(--turquoise);
+  --accent: var(--green);
+  --accent-strong: var(--turquoise);
+  --accent-text: var(--green);
+  --tint: var(--beige);
+  --edge: var(--sand);
+  --chevron-ahead: var(--beige);
+  --chevron-passed: var(--sand);
 }
 
-[data-phase='1'] {
-  --sky: #68cce8;
-  --chevron-ahead: #bdeaf4;
-}
-
+/* The night is KFUPM Turquoise in the dark: a deep shade of it for the sky, and the colour itself for the cards. */
 [data-phase='2'] {
-  --sky: #002c3d;
-  --card: #04384b;
+  --sky: color-mix(in srgb, var(--turquoise) 45%, #000);
+  --card: var(--turquoise);
   --ink: #fff;
-  --muted: #a9d3da;
-  --accent: #008540;
-  --accent-strong: #00a04d;
-  --accent-soft: #14798c;
-  --accent-text: #ffd23f;
-  --tint: #0a4c61;
-  --edge: #1f7386;
-  --chevron-ahead: #0f4a5e;
+  --muted: var(--beige);
+  --accent-strong: var(--blue);
+  --accent-text: var(--yellow);
+  --tint: color-mix(in srgb, var(--turquoise) 70%, #000);
+  --chevron-ahead: var(--turquoise);
 }
 
 * {
@@ -48,12 +54,12 @@ html {
 
 body {
   margin: 0;
-  background: #6fd0ea;
+  background: var(--turquoise);
   font: 400 16px/1.6 var(--font-body);
   -webkit-font-smoothing: antialiased;
 }
 
 :focus-visible {
-  outline: 3px solid var(--gold);
+  outline: 3px solid var(--yellow);
   outline-offset: 2px;
 }

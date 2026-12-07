@@ -5,11 +5,15 @@ import { phases, stations } from '@/lib/data';
 import type { JourneyMotion } from '@/lib/motion';
 import { PLACES } from './layout';
 
-/** One look per phase of the journey. `top` matches --sky in globals.css, so the header blends in. */
+/**
+ * One look per phase of the journey. `top` matches --sky in globals.css, so the header blends in.
+ * Sky and haze come from the KFUPM palette: Turquoise above, Beige haze by day, a Yellow sunset, and a Turquoise glow at night.
+ * Ground and light are natural colours, which the brand guidelines don't cover.
+ */
 const LOOKS = [
-  { top: '#6fd0ea', horizon: '#d3f3f6', ground: '#62bf45', sun: '#fff8e0', sunPower: 1.9, fill: '#ffffff', bounce: '#dcefc4', fillPower: 2, stage: 0 },
-  { top: '#68cce8', horizon: '#ffdf9a', ground: '#6dba3c', sun: '#ffe9b0', sunPower: 2, fill: '#fffaf0', bounce: '#f0e2b0', fillPower: 1.9, stage: 0 },
-  { top: '#002c3d', horizon: '#0b8391', ground: '#1b8a55', sun: '#d6ecff', sunPower: 1.1, fill: '#b4d8f2', bounce: '#2b6f86', fillPower: 1.6, stage: 120 },
+  { top: '#115f66', horizon: '#ece0c7', ground: '#3f9a5c', sun: '#fff1d6', sunPower: 1.9, fill: '#fff8ec', bounce: '#cfe3b5', fillPower: 1.8, stage: 0 },
+  { top: '#115f66', horizon: '#f0ba4f', ground: '#3d9257', sun: '#ffd9a8', sunPower: 2, fill: '#fff1e0', bounce: '#ecd2b0', fillPower: 1.8, stage: 0 },
+  { top: '#082b2e', horizon: '#115f66', ground: '#173a33', sun: '#d8e4ff', sunPower: 1.1, fill: '#b9c8f0', bounce: '#2c3f6a', fillPower: 1.6, stage: 120 },
 ].map((look) => ({
   ...look,
   top: new Color(look.top),

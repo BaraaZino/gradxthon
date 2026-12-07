@@ -4,7 +4,8 @@ import { AdditiveBlending, BufferAttribute, Color, CylinderGeometry, DoubleSide,
 import { satinOf } from '@/lib/data';
 import { seatOf, seats, zoneOf } from '@/lib/seating';
 import type { Profile } from '@/lib/types';
-import { COLORS, graduateModel, Model } from '../kit';
+import { graduateModel } from '../avatar';
+import { COLORS, Model } from '../kit';
 import { STADIUM_SCALE } from '../layout';
 
 const HEIGHT = 9;

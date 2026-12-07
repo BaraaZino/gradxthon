@@ -5,7 +5,7 @@ import { meta, satinOf, stations } from '@/lib/data';
 import type { JourneyMotion } from '@/lib/motion';
 import type { Gender, Profile } from '@/lib/types';
 import { Chevrons } from '../Chevrons';
-import { Block, COLORS, paint, Sign } from '../kit';
+import { Block, BRAND, COLORS, paint, Sign } from '../kit';
 import { EAST_GATE, EXITS, PROCESSION, STADIUM, STADIUM_SCALE, type Point } from '../layout';
 import { March } from '../March';
 import { GroundPath, processionPath } from '../paths';
@@ -77,7 +77,7 @@ function Gateway({ at: [x, z], label, color }: { at: Point; label: string; color
   );
 }
 
-const routeBase = new Color('#35b6c9');
+const routeBase = new Color(BRAND.blue);
 const routeLit = new Color(COLORS.gold);
 const mixed = new Color();
 /** Light runs along the arrows in the direction to walk. */

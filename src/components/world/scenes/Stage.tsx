@@ -2,14 +2,14 @@ import { useFrame } from '@react-three/fiber';
 import { useRef } from 'react';
 import { AdditiveBlending, BufferAttribute, Color, ConeGeometry, DoubleSide, Group } from 'three';
 import type { JourneyMotion } from '@/lib/motion';
-import { Block, COLORS, Sign } from '../kit';
+import { Block, BRAND, COLORS, Sign } from '../kit';
 import { STADIUM_SCALE } from '../layout';
 
 const BEAMS = 7;
 const BEAM_LENGTH = 34;
 
 /** A cone of light, bright where it leaves the lamp. Added light fades by going black. */
-const beams = ['#2fe0ea', '#2bdc6c', COLORS.gold].map((color) => {
+const beams = [BRAND.blue, BRAND.green, BRAND.yellow].map((color) => {
   const geometry = new ConeGeometry(2.1, BEAM_LENGTH, 18, 6, true).rotateX(Math.PI).translate(0, BEAM_LENGTH / 2, 0);
   const light = new Color(color);
   const { position } = geometry.attributes;
@@ -21,7 +21,7 @@ const beams = ['#2fe0ea', '#2bdc6c', COLORS.gold].map((color) => {
   return geometry.setAttribute('color', new BufferAttribute(colors, 3));
 });
 
-const SCREEN = { background: '#0a8fb0', backgroundEnd: '#3fe6d8' };
+const SCREEN = { background: BRAND.turquoise, backgroundEnd: BRAND.green };
 
 interface Props {
   batch: number;

@@ -5,6 +5,8 @@ import type { College, JourneyMeta, Profile, Station } from './types';
 /** The only place the app reads the station and seating files. */
 export const meta: JourneyMeta = stationsJson.meta;
 export const stations: Station[] = [...(stationsJson.stations as Station[])].sort((a, b) => a.order - b.order);
+/** "Am I a graduate?" is answered with the graduate's own record, and it is where their avatar celebrates. */
+export const GRADUATE_STATION = 'graduation-status';
 export const phases: string[] = [...new Set(stations.map((station) => station.phase))];
 
 export const colleges: College[] = seatingJson.colleges;

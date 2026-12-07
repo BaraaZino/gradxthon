@@ -31,20 +31,6 @@ const gownParts: Record<Gender, (satin: string) => Part[]> = {
 const pickup = stations.find((station) => station.id === 'gown-pickup');
 const monthFormat = new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn', { month: 'long', timeZone: 'UTC' });
 
-/** Stands in for any pickup building we haven't modelled. */
-const PlainBuilding = ({ number = '' }: { number?: string }) => (
-  <group position-z={-3.8}>
-    <Block size={[12.5, 4.8, 4]} color={COLORS.lilac} position={[0, 2.7, 0]} />
-    <Block size={[13.1, 0.5, 4.6]} color={COLORS.white} position={[0, 5.2, 0]} />
-    {[-4.7, -2.9, 2.9, 4.7].map((x) => (
-      <Block key={x} size={[1.2, 1.9, 0.15]} radius={0.05} color={COLORS.white} position={[x, 3.1, 2]} />
-    ))}
-    <Block size={[2.6, 3.2, 0.3]} color={COLORS.deep} position={[0, 1.9, 2]} />
-    <Block size={[3.4, 0.3, 1.5]} color={COLORS.gold} position={[0, 3.7, 2.5]} />
-    <Sign width={1.9} height={1} lines={[{ text: number, size: 0.8, color: COLORS.white }]} background={COLORS.purple} position={[0, 4.4, 2.03]} />
-  </group>
-);
-
 /** Stations 2 and 3: your pickup day on a calendar, and the gowns at your building. */
 export function Gowns({ profile }: { profile: Profile | null }) {
   const rack = useRef<Group>(null);
@@ -65,7 +51,8 @@ export function Gowns({ profile }: { profile: Profile | null }) {
   return (
     <group>
       <Plinth radius={11.5} position-z={-4} />
-      {building === '54' ? <Building54 position={[0, 0.3, -6.6]} scale={0.9} /> : <PlainBuilding number={building} />}
+      {/* Men collect from building 54 and women from building 68, which shares its design until it has a model of its own. */}
+      <Building54 sign={building === '54' ? undefined : `مبنى ${building ?? ''}`} position={[0, 0.3, -6.6]} scale={0.9} />
 
       <group position={[6.6, 0.3, 1.5]} rotation={[-0.1, -0.18, 0]}>
         <Block size={[3.7, 3.9, 0.4]} color={COLORS.white} position={[0, 2.15, 0]} />

@@ -1,15 +1,16 @@
 'use client';
 
-import { CalendarDays } from 'lucide-react';
+import { CalendarDays, Lock } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { collegeByCode, phases, shortCollegeName, stations } from '@/lib/data';
+import { collegeByCode, GRADUATE_STATION, phases, shortCollegeName, stations } from '@/lib/data';
 import { currentStationIndex } from '@/lib/journey';
 import { JourneyMotion } from '@/lib/motion';
 import { previewTimeStore, profileStore, useNow, useReducedMotion } from '@/lib/stores';
 import { ceremonyStart, formatShortDay, timeLeft } from '@/lib/time';
 import type { Profile } from '@/lib/types';
 import { DateDialog, StationListDialog } from './Dialogs';
+import { GraduateCard } from './GraduateCard';
 import styles from './Journey.module.css';
 import { RibbonBar } from './RibbonBar';
 import { SceneBoundary } from './SceneBoundary';
@@ -21,17 +22,20 @@ import { Welcome } from './Welcome';
 /** Loaded after the text, so a slow connection can read the page first. */
 const World = dynamic(() => import('@/components/world/World'), { ssr: false });
 
-const GREETING_TIME = 2200;
+/** Where a graduate lands once their ID is found. Stop 0 is the welcome screen, so station i is stop i + 1. */
+const GRADUATE_STOP = stations.findIndex(({ id }) => id === GRADUATE_STATION) + 1;
 
 export function Journey() {
   const [motion] = useState(() => new JourneyMotion());
   const rootRef = useRef<HTMLDivElement>(null);
+  const headerRef = useRef<HTMLElement>(null);
   const listRef = useRef<HTMLDialogElement>(null);
   const dateRef = useRef<HTMLDialogElement>(null);
-  const openedOnToday = useRef(false);
-  const greeting = useRef<ReturnType<typeof setTimeout>>(undefined);
+  /** Counts the IDs found, so each one sends the camera to station 1 for the celebration. */
+  const [arrivals, setArrivals] = useState(0);
 
   const reducedMotion = useReducedMotion();
+  /** Set only once a student ID is found, and forgotten on reload, so every visit starts at the ID check. */
   const profile = profileStore.use();
   const previewTime = previewTimeStore.use();
   const now = useNow();
@@ -42,12 +46,14 @@ export function Journey() {
   // Stop 0 is the welcome screen, so station i is stop i + 1.
   const goToStation = useCallback((index: number) => goTo(index + 1), [goTo]);
 
-  // Someone who has been here before lands on today's station, unless the link names one.
+  // The band's fade continues below the header, behind the cards, so it needs to know where the header ends.
   useEffect(() => {
-    if (openedOnToday.current || today === null) return;
-    openedOnToday.current = true;
-    if (profile && !location.hash) goToStation(today);
-  }, [goToStation, profile, today]);
+    const header = headerRef.current;
+    if (!header) return;
+    const observer = new ResizeObserver(() => rootRef.current?.style.setProperty('--header-height', `${header.offsetHeight}px`));
+    observer.observe(header);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -62,15 +68,15 @@ export function Journey() {
 
   const identify = (next: Profile) => {
     profileStore.set(next);
-    motion.celebrate();
-    clearTimeout(greeting.current);
-    greeting.current = setTimeout(() => goToStation(today ?? 0), reducedMotion ? 0 : GREETING_TIME);
+    // The confetti waits for the camera to reach the building, where the graduate celebrates too.
+    motion.celebrateOnArrival(GRADUATE_STOP);
+    setArrivals((count) => count + 1);
   };
 
-  const start = () => {
-    clearTimeout(greeting.current);
-    goToStation(today ?? 0);
-  };
+  // Once the ID is found the stations are on the page, so the camera can set off for station 1.
+  useEffect(() => {
+    if (arrivals) goTo(GRADUATE_STOP);
+  }, [arrivals, goTo]);
 
   const changeDate = (time: number | null) => {
     previewTimeStore.set(time);
@@ -87,53 +93,59 @@ export function Journey() {
         <SceneBoundary>
           <World motion={motion} profile={profile} reducedMotion={reducedMotion} />
         </SceneBoundary>
+        <div className={styles.fade} />
       </div>
 
-      <header className={styles.header}>
+      <header ref={headerRef} className={styles.header}>
         <RibbonBar
           stations={stations}
           active={active - 1}
           today={today}
+          locked={!profile}
           onSelect={goToStation}
           onOpenList={() => listRef.current?.showModal()}
         />
         <div className={styles.info}>
           <p>
-            {college ? (
+            {profile ? (
               <>
                 {profile.graduate && <strong>{profile.graduate.name}</strong>}
-                <span>{shortCollegeName(college.name)}</span>
+                {college && <span>{shortCollegeName(college.name)}</span>}
               </>
             ) : (
-              <strong>رحلة الخريج</strong>
+              <span className={styles.locked}>
+                <Lock size={14} aria-hidden />
+                المحطات مقفلة
+              </span>
             )}
           </p>
-          <button type="button" data-preview={previewTime !== null || undefined} onClick={() => dateRef.current?.showModal()}>
-            <CalendarDays size={16} aria-hidden />
-            {previewTime !== null && `${formatShortDay(previewTime)}، `}
-            {daysLeft ? `باقي ${daysLeft} على الحفل` : 'تغيير اليوم'}
-          </button>
+          {profile ? (
+            <button type="button" data-preview={previewTime !== null || undefined} onClick={() => dateRef.current?.showModal()}>
+              <CalendarDays size={16} aria-hidden />
+              {previewTime !== null && `${formatShortDay(previewTime)}، `}
+              {daysLeft ? `باقي ${daysLeft} على الحفل` : 'تغيير اليوم'}
+            </button>
+          ) : (
+            daysLeft && <span className={styles.countdown}>باقي {daysLeft} على الحفل</span>
+          )}
         </div>
       </header>
 
       <main ref={mainRef}>
         <section className={styles.stop}>
-          <Welcome
-            profile={profile}
-            todayTitle={today === null ? null : stations[today].title}
-            onIdentify={identify}
-            onStart={start}
-            onForget={() => {
-              clearTimeout(greeting.current);
-              profileStore.set(null);
-            }}
-          />
+          <Welcome profile={profile} onIdentify={identify} />
         </section>
-        {stations.map((station, i) => (
-          <section key={station.id} id={station.id} className={styles.stop}>
-            <StationCard station={station} profile={profile} now={now} isToday={i === today} />
-          </section>
-        ))}
+        {/* The stations are only on the page once a graduate is found, so before that nothing can scroll, swipe, tap or link to one. */}
+        {profile &&
+          stations.map((station, i) => (
+            <section key={station.id} id={station.id} className={styles.stop}>
+              {station.id === GRADUATE_STATION ? (
+                <GraduateCard station={station} profile={profile} now={now} onConfirm={() => motion.celebrate()} />
+              ) : (
+                <StationCard station={station} profile={profile} now={now} isToday={i === today} />
+              )}
+            </section>
+          ))}
       </main>
 
       <StationListDialog dialogRef={listRef} stations={stations} active={active - 1} now={now} onSelect={goToStation} />

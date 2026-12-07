@@ -18,16 +18,17 @@ One 3D world, one line, 11 stations. Scrolling lifts the camera out of one scene
 
 ## Flow
 
-1. Enter a student ID, try a demo graduate, or pick gender, college and degree.
-2. The site flies to today's station in Riyadh time. The rule is in `src/lib/journey.ts`.
-3. Scroll, swipe or tap to move. Drag the scene to rotate it.
-4. The date control previews any day. Without it, no station is open before 21 March 2027.
+1. Enter a student ID. Every station stays locked until the ID is found.
+2. The site flies straight to station 1 at building 57. Confetti falls once the camera arrives, and the graduate's avatar, as tall as everyone else in the world, celebrates beside the list with their name.
+3. Station 1 shows the graduate's own record and asks them to confirm attendance. Confirming celebrates again.
+4. Scroll, swipe or tap to move. Drag the scene to rotate it. Today's station in Riyadh time is gold in the top bar. The rule is in `src/lib/journey.ts`.
+5. The date control previews any day. Without it, no station is open before 21 March 2027.
 
 ## Scenes
 
 | Scene | Stations | What moves | Personal detail |
 |---|---|---|---|
-| Building 57 | 1 | The list ticks your name | Name, college, degree |
+| Building 57 | 1 | The list ticks your name, and your avatar celebrates | Name, college, degree, major, attendance |
 | Gown building | 2, 3 | Gowns sway on the rack | Pickup day, building number |
 | Envelope | 4 | Invitations rise out | Number of invitations |
 | Stadium, rehearsal | 5 | A small group practises the march | |
