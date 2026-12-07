@@ -9,6 +9,8 @@ const PIECES = 190;
 /** Near enough to fall in front of the stage, even in its close-up. */
 const DEPTH = 13;
 const BURST_SECONDS = 5;
+/** The steady fall has smaller pieces, so they don't hide the exit sign. */
+const STEADY = 0.6;
 const COLORS = ['#ffd23f', '#00c060', '#ffffff', '#ff7a1a', '#2fd9e8'].map((color) => new Color(color));
 const lastStop = stations.length;
 
@@ -30,7 +32,7 @@ export function Celebration({ motion }: { motion: JourneyMotion }) {
     if (!group.current || !mesh.current) return;
     const time = clock.elapsedTime;
     if (motion.celebrations !== burst.current.seen) burst.current = { ...burst.current, seen: motion.celebrations, until: time + BURST_SECONDS };
-    const wanted = time < burst.current.until || motion.current > lastStop - 0.4 ? 1 : 0;
+    const wanted = time < burst.current.until ? 1 : motion.current > lastStop - 0.4 ? STEADY : 0;
     burst.current.amount += (wanted - burst.current.amount) * Math.min(1, delta * 2.5);
     group.current.visible = burst.current.amount > 0.02;
     if (!group.current.visible) return;
