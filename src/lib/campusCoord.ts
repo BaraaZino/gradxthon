@@ -147,6 +147,43 @@ export interface PrecinctBuilding {
   isClosedB60: boolean;
 }
 
+export type Building60Role = 'auditorium' | 'neWing' | 'canopy' | 'swColonnade' | 'sawtoothNW' | 'sawtoothSE';
+
+export interface Building60Part {
+  id: number;
+  role: Building60Role;
+  outline: MetrePoint[];
+}
+
+/**
+ * Building 60 (King Fahd Conference Center — closed for the ceremony) local architectural grid in stadium metres:
+ * - `origin`: centre of the central auditorium box
+ * - `spine`: unit axis pointing north-east toward the car park & porte-cochère canopy
+ * - `cross`: unit axis pointing north-west toward Schools Rd & KFUPM Stadium
+ */
+export const BUILDING_60_FRAME = {
+  origin: [104.2, 133.2] as MetrePoint,
+  spine: [0.884, -0.467] as MetrePoint,
+  cross: [-0.467, -0.884] as MetrePoint,
+  rotationY: Math.atan2(0.884, -0.467),
+};
+
+function classifyBuilding60(outline: MetrePoint[]): Building60Role {
+  const cx = outline.reduce((sum, [x]) => sum + x, 0) / outline.length;
+  const cz = outline.reduce((sum, [, z]) => sum + z, 0) / outline.length;
+  const [ox, oz] = BUILDING_60_FRAME.origin;
+  const [sx, sz] = BUILDING_60_FRAME.spine;
+  const [tx, tz] = BUILDING_60_FRAME.cross;
+  const s = (cx - ox) * sx + (cz - oz) * sz;
+  const t = (cx - ox) * tx + (cz - oz) * tz;
+  if (outline.length <= 5 && s > 30) return 'canopy';
+  if (s > 16) return 'neWing';
+  if (t > 16) return 'sawtoothNW';
+  if (t < -16) return 'sawtoothSE';
+  if (s < -14) return 'swColonnade';
+  return 'auditorium';
+}
+
 /**
  * Real surrounding buildings extracted from board.json within sight of the station 8 walk:
  * - Closed Building 60 complex (between Schools Rd and Building 54)
@@ -164,6 +201,13 @@ export const NEIGHBOR_BUILDINGS_M: PrecinctBuilding[] = board.buildings.flatMap(
   const isClosedB60 = cx > 45 && cx < 155 && cz > 100 && cz < 190;
   return [{ id: index, outline, heightM: isClosedB60 ? 11.5 : 8.5, isClosedB60 }];
 });
+
+/** The 6 OSM sub-footprints of Building 60 (King Fahd Conference Center), classified by architectural tier. */
+export const BUILDING_60_PARTS_M: Building60Part[] = NEIGHBOR_BUILDINGS_M.filter((b) => b.isClosedB60).map((b) => ({
+  id: b.id,
+  role: classifyBuilding60(b.outline),
+  outline: b.outline,
+}));
 
 export interface RoadLineM {
   points: MetrePoint[];

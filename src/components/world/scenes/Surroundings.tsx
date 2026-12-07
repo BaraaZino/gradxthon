@@ -9,6 +9,7 @@ import {
 import { transport } from '@/lib/data';
 import { mToWorld, ROADS_M, SCALE, STADIUM_GATES, type MetrePoint } from '@/lib/routes';
 import { Building54 } from '../buildings/Building54';
+import { buildBuilding60Parts } from '../buildings/Building60';
 import { box, BRAND, COLORS, mix, model, Model, Sign, type Part } from '../kit';
 import { STADIUM } from '../layout';
 import { STADIUM_STAND_TOP } from './stands';
@@ -28,8 +29,6 @@ const LOT = mix(COLORS.asphalt, BRAND.gray, 0.25);
 const CURB = mix(BRAND.beige, BRAND.sand, 0.22);
 const NEIGHBOR_WALL = mix(BRAND.beige, BRAND.sand, 0.28);
 const NEIGHBOR_ROOF = mix(BRAND.beige, BRAND.white, 0.45);
-const CLOSED_WALL = mix(BRAND.beige, BRAND.gray, 0.32);
-const CLOSED_ROOF = mix(BRAND.gray, BRAND.white, 0.35);
 
 /** Real materials matching Building54.tsx for its rear depth extension. */
 const B54_PANEL = '#ddb985';
@@ -189,13 +188,13 @@ const surroundingsGeometry = (() => {
     rotation: [0, eastGate.facing, 0],
   });
 
-  // 4. Real surrounding buildings from board.json: closed Building 60 complex + nearby blocks in quiet stone
+  // 4. Real surrounding buildings from board.json: detailed closed Building 60 complex + nearby blocks in quiet stone
+  parts.push(...buildBuilding60Parts());
   for (const bldg of NEIGHBOR_BUILDINGS_M) {
+    if (bldg.isClosedB60) continue;
     const h = bldg.heightM * SCALE;
-    const wallColor = bldg.isClosedB60 ? CLOSED_WALL : NEIGHBOR_WALL;
-    const roofColor = bldg.isClosedB60 ? CLOSED_ROOF : NEIGHBOR_ROOF;
-    parts.push(polygonBlock(bldg.outline, h, wallColor, 0));
-    parts.push(polygonBlock(bldg.outline, 0.22, roofColor, h));
+    parts.push(polygonBlock(bldg.outline, h, NEIGHBOR_WALL, 0));
+    parts.push(polygonBlock(bldg.outline, 0.22, NEIGHBOR_ROOF, h));
   }
 
   // 5. Rear depth extension behind Building 54 so the model fills its real 78 × 67 m footprint cleanly
