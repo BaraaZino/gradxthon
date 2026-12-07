@@ -100,7 +100,7 @@ export function SeatMarker({ profile, showArrivalRoute, reducedMotion }: Props) 
         <meshBasicMaterial color={COLORS.gold} />
       </mesh>
 
-      {/* Route from East Gate (3) → SE tunnel → Procession Start → real aisle → your seat */}
+      {/* Route from East Gate (3) → Procession Start → real aisle → your seat */}
       {showArrivalRoute && (
         <>
           <Chevrons path={route} spacing={1.45} size={0.56} height={0.21} colorAt={goldArrowColor} />

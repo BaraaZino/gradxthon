@@ -82,12 +82,26 @@ function Near({ motion, from, to, children }: { motion: JourneyMotion; from: num
   return <group ref={group}>{children}</group>;
 }
 
-/** A ceremonial frame around a gate or exit opening, with a double-sided Arabic banner on top. */
-function Gateway({ at: [x, z], label, color, facing }: { at: Point; label: string; color: string; facing?: number }) {
-  const side = Math.sign(x) * STADIUM.straight;
-  const ry = facing ?? Math.atan2(x - side, z);
+/** The south-east opening. Graduates come in here, and the women later leave here, so it only ever carries one of its two signs. */
+function EastOpening({ motion, exitStop, entrance, exit }: { motion: JourneyMotion; exitStop: number; entrance: ReactNode; exit: ReactNode }) {
+  const signs = useRef<Group>(null);
+  useFrame(() => {
+    const leaving = motion.current > exitStop - 0.6;
+    signs.current?.children.forEach((sign, i) => (sign.visible = leaving === (i === 1)));
+  });
   return (
-    <group position={[x, 0, z]} rotation-y={ry}>
+    <group ref={signs}>
+      {entrance}
+      {exit}
+    </group>
+  );
+}
+
+/** A ceremonial frame around a gate or exit opening, with a double-sided Arabic banner on top. */
+function Gateway({ at: [x, z], label, color }: { at: Point; label: string; color: string }) {
+  const side = Math.sign(x) * STADIUM.straight;
+  return (
+    <group position={[x, 0, z]} rotation-y={Math.atan2(x - side, z)}>
       {[-2.5, 2.5].map((post) => (
         <Block key={post} size={[0.7, 5.4, 0.9]} color={color} position={[post, 2.7, 0.2]} />
       ))}
@@ -111,7 +125,6 @@ const mixed = new Color();
 const arrivalPath = GroundPath.rounded(gateArrivalMetres().map(mToWorld), 1.4, 5);
 const eastGatePos = mToWorld(STADIUM_GATES[2].at);
 const maleExitPos = mToWorld(STADIUM_EXITS.ذكر.outer);
-const femaleExitPos = mToWorld(STADIUM_EXITS.أنثى.outer);
 const marchGatePos = mToWorld(PROCESSION_GATE_M);
 const studentArchPos = mToWorld(STUDENT_ARCH_M);
 const marchStartPos = mToWorld(PROCESSION_START_M);
@@ -211,12 +224,13 @@ export function Stadium({
         />
       </Near>
 
-      {/* East Gate (3) by Building 60, plus accurate Male (SW) and Female (SE) exits */}
-      <Gateway at={eastGatePos} label={gateLabel} color={COLORS.purple} facing={STADIUM_GATES[2].facing} />
+      <EastOpening
+        motion={motion}
+        exitStop={stopOf('after')}
+        entrance={<Gateway at={eastGatePos} label={gateLabel} color={COLORS.purple} />}
+        exit={<Gateway at={eastGatePos} label={exitLabel('أنثى')} color={COLORS.deep} />}
+      />
       <Gateway at={maleExitPos} label={exitLabel('ذكر')} color={COLORS.deep} />
-      <Near motion={motion} from={stopOf('after')} to={stopOf('after')}>
-        <Gateway at={femaleExitPos} label={exitLabel('أنثى')} color={COLORS.deep} />
-      </Near>
 
       <Stage batch={meta.batch} motion={motion} showFrom={stopOf('gate')} reducedMotion={reducedMotion} />
       <Crowd motion={motion} profile={profile} arriveBy={stopOf('gate')} />
@@ -228,7 +242,7 @@ export function Stadium({
         )}
       </Near>
 
-      {/* Station 8: Arrival through East Gate (3) and the SE tunnel */}
+      {/* Station 8: Arrival through East Gate (3) */}
       <Near motion={motion} from={stopOf('gate')} to={stopOf('gate')}>
         <Chevrons path={arrivalPath} spacing={1.85} size={0.82} height={0.2} colorAt={runningLight} />
         {!reducedMotion && (

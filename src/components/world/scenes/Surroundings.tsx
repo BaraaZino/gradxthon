@@ -77,11 +77,18 @@ const surroundingsGeometry = (() => {
   parts.push(...roadParts(SURROUNDINGS_M.schoolsRoad, 3.2, 0.03));
   parts.push(...roadParts(SURROUNDINGS_M.westRoad, 2.6, 0.03));
 
-  // East pedestrian crosswalk plaza linking East Gate (3) to the SE tunnel
-  const [g3x, g3z] = mToWorld(STADIUM_GATES[2].at);
-  parts.push({ shape: box(5.4, 0.09, 5.4, 0.04), color: '#e9dec7', position: [g3x, 0.04, g3z], rotation: [0, 0.42, 0] });
-  for (let i = -2; i <= 2; i++) {
-    parts.push({ shape: box(0.42, 0.03, 2.4, 0), color: COLORS.white, position: [g3x + i * 0.85, 0.09, g3z + 2.8], rotation: [0, 0.42, 0] });
+  // Paving on both sides of Schools Rd, and the crosswalk between them, in line with East Gate (3)
+  const eastGate = STADIUM_GATES[2];
+  const [gateX, gateZ] = mToWorld(eastGate.at);
+  const inFrontOfGate = (distance: number, y: number): Part['position'] => [
+    gateX + Math.sin(eastGate.facing) * distance,
+    y,
+    gateZ + Math.cos(eastGate.facing) * distance,
+  ];
+  const facing: Part['rotation'] = [0, eastGate.facing, 0];
+  for (const distance of [2.1, 7.2]) parts.push({ shape: box(5, 0.09, 2.2, 0.04), color: '#e9dec7', position: inFrontOfGate(distance, 0.04), rotation: facing });
+  for (const distance of [3.6, 4.35, 5.1, 5.85]) {
+    parts.push({ shape: box(4.2, 0.03, 0.42, 0), color: COLORS.white, position: inFrontOfGate(distance, 0.1), rotation: facing });
   }
 
   // Parking lots 60, 54, and 59

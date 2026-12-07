@@ -42,9 +42,10 @@ export function ovalEdgeM(end: 'east' | 'west', degrees: number, radius = STADIU
 /**
  * Real-life openings in KFUPM Stadium (Building 36), reconciled across Google Maps satellite imagery,
  * seating chart V5, and the stadium gates map:
- * - SE tunnel (+24° E): wide driveway gap ("PRINCE'S ENTRANCE + STUDENT ENTRANCE") and Female Exit
+ * - SE tunnel (+24° E): wide driveway gap ("PRINCE'S ENTRANCE + STUDENT ENTRANCE"). It is East Gate (3) on the way in
+ *   and the women's exit on the way out
  * - SW tunnel (+30° W): wide driveway gap ("مسار خروج الطلاب" / Male Exit)
- * - Gates 1 (NW), 2 (NE), 3 (SE beside B60), 4 (S facing Parking 60)
+ * - Gates 1 (NW), 2 (NE) and 4 (S)
  */
 export const SE_TUNNEL = {
   end: 'east' as const,
@@ -100,10 +101,10 @@ export const STADIUM_GATES: GateSpec[] = [
     id: 3,
     name: gateName(3, 'البوابة الشرقية'),
     role: 'الخريجون والخريجات',
-    // Outer gate approach right beside Building 60, feeding into the SE stadium tunnel.
-    at: ovalEdgeM('east', 46, STADIUM_M.standsOuter + 5),
-    outer: ovalEdgeM('east', 48, STADIUM_M.standsOuter + 18),
-    facing: Math.atan2(Math.cos(46 * DEG), Math.sin(46 * DEG)),
+    // The sign stands at the opening itself. The gates map draws it further south, where the wall is solid.
+    at: SE_TUNNEL.outer,
+    outer: SE_TUNNEL.outside,
+    facing: Math.atan2(Math.cos(SE_TUNNEL.deg * DEG), Math.sin(SE_TUNNEL.deg * DEG)),
     isGraduates: true,
   },
   {
@@ -192,18 +193,13 @@ export function processionLoopMetres(): MetrePoint[] {
   ];
 }
 
-/**
- * Station 8: Arrival walk from outside East Gate (3) by Building 60, through the SE stadium tunnel
- * onto the eastern track at the start of the procession.
- */
+/** Station 8: from the buses, across the road and straight through East Gate (3) to the start of the procession. */
 export function gateArrivalMetres(): MetrePoint[] {
   const gate3 = STADIUM_GATES[2];
   return [
-    [gate3.outer[0] + 10, gate3.outer[1] + 14],
+    [gate3.outer[0] + 2, gate3.outer[1] + 30],
     gate3.outer,
     gate3.at,
-    [SE_TUNNEL.outer[0] + 5, SE_TUNNEL.outer[1] + 8],
-    SE_TUNNEL.outer,
     SE_TUNNEL.mid,
     SE_TUNNEL.inner,
     PROCESSION_START_M,
@@ -212,17 +208,11 @@ export function gateArrivalMetres(): MetrePoint[] {
 }
 
 /**
- * Station 9: Complete walk from East Gate (3) → SE tunnel → Procession Start → real east collector lane
+ * Station 9: Complete walk from East Gate (3) → Procession Start → real east collector lane
  * → exact horizontal aisle beside the graduate's row → the graduate's seat.
  */
 export function gateToSeatMetres(profile: Profile | null): MetrePoint[] {
-  const gate3 = STADIUM_GATES[2];
-  const base: MetrePoint[] = [
-    gate3.at,
-    SE_TUNNEL.outer,
-    SE_TUNNEL.inner,
-    PROCESSION_START_M,
-  ];
+  const base: MetrePoint[] = [STADIUM_GATES[2].at, SE_TUNNEL.inner, PROCESSION_START_M];
   if (!profile) {
     return [...base, [seatingPlan.eastLaneMenX, 18], [seatingPlan.eastLaneMenX, 0], [10, 0]];
   }
