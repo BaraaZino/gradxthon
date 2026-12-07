@@ -27,7 +27,7 @@ One 3D world, one line, 11 stations. Scrolling lifts the camera out of one scene
 
 | Scene | Stations | What moves | Personal detail |
 |---|---|---|---|
-| Registry | 1 | The list ticks your name | Name, college, degree |
+| Building 57 | 1 | The list ticks your name | Name, college, degree |
 | Gown building | 2, 3 | Gowns sway on the rack | Pickup day, building number |
 | Envelope | 4 | Invitations rise out | Number of invitations |
 | Stadium, rehearsal | 5 | A small group practises the march | |

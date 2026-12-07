@@ -3,12 +3,13 @@ import { useRef } from 'react';
 import { Group, MathUtils } from 'three';
 import { meta, satinOf } from '@/lib/data';
 import type { Profile } from '@/lib/types';
+import { Building57 } from '../buildings/Building57';
 import { Block, COLORS, graduateModel, Model, Plinth, Sign, Tree } from '../kit';
 
 const ROWS = 5;
 const YOUR_ROW = 2;
 
-/** Station 1: the university hall, and the list that ticks your name. */
+/** Station 1: building 57, and the list that ticks your name. */
 export function Registry({ profile }: { profile: Profile | null }) {
   const tick = useRef<Group>(null);
   useFrame((_, delta) => {
@@ -18,22 +19,10 @@ export function Registry({ profile }: { profile: Profile | null }) {
 
   return (
     <group>
-      <Plinth radius={9.5} />
-      <Block size={[12, 0.3, 5.4]} color={COLORS.lilac} position={[-1, 0.45, -2.6]} />
-      <Block size={[10.6, 3.6, 3.4]} color={COLORS.cream} position={[-1, 2.3, -3.2]} />
-      {Array.from({ length: 8 }, (_, i) => (
-        <Block key={i} size={[0.4, 3.5, 0.6]} color={COLORS.white} position={[-6 + i * 1.43, 2.3, -1]} />
-      ))}
-      {Array.from({ length: 7 }, (_, i) => (
-        <Block key={i} size={[0.75, 2.2, 0.1]} radius={0.05} color={COLORS.purple} position={[-5.28 + i * 1.43, 1.8, -1.5]} />
-      ))}
-      <Block size={[12, 0.55, 4.8]} color={COLORS.white} position={[-1, 4.3, -2.7]} />
-      <Block size={[1.7, 9, 1.7]} color={COLORS.cream} position={[-4.6, 5, -4.4]} />
-      <Block size={[0.5, 7.6, 0.2]} radius={0.05} color={COLORS.purple} position={[-4.6, 5, -3.5]} />
-      <Block size={[2.1, 0.45, 2.1]} color={COLORS.white} position={[-4.6, 9.6, -4.4]} />
-      <Block size={[0.9, 1.1, 0.9]} color={COLORS.gold} position={[-4.6, 10.3, -4.4]} />
+      <Plinth radius={13} />
+      <Building57 position={[0.8, 0.32, -4.2]} />
 
-      <group position={[2.9, 0.3, 3.1]} rotation-y={0.12}>
+      <group position={[8.2, 0.3, -0.4]} rotation-y={0.55}>
         <Block size={[0.22, 4, 0.22]} color={COLORS.deep} position={[-1.95, 2, -0.1]} />
         <Block size={[0.22, 4, 0.22]} color={COLORS.deep} position={[1.95, 2, -0.1]} />
         <Block size={[4.3, 3.9, 0.22]} color={COLORS.white} position={[0, 2.7, 0]} />
@@ -65,9 +54,9 @@ export function Registry({ profile }: { profile: Profile | null }) {
         </group>
       </group>
 
-      <Model geometry={graduateModel(profile?.gender ?? 'أنثى', satinOf(profile))} position={[-0.9, 0.3, 3.6]} rotation-y={0.5} scale={1.15} />
-      <Tree position={[-6.4, 0.3, 1.6]} scale={1.05} />
-      <Tree position={[6.4, 0.3, -2]} scale={1.25} rotation-y={1} />
+      <Model geometry={graduateModel(profile?.gender ?? 'أنثى', satinOf(profile))} position={[5.4, 0.3, 2]} rotation-y={0.6} scale={1.15} />
+      <Tree position={[-8.2, 0.3, 6.4]} scale={1.05} />
+      <Tree position={[12, 0.3, -6.6]} scale={1.25} rotation-y={1} />
     </group>
   );
 }

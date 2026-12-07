@@ -57,6 +57,7 @@ Never rely on college colour alone:
 ## Using this in the new map
 
 - Take colours from `COLORS` and `CAR_COLORS` in `src/components/world/kit.tsx`. Don't type new hex values into scenes.
+- Real buildings are in `src/components/world/buildings/`, one file each, with their stone and glass colours at the top.
 - `Tree` replaces `Palm`. `Greenery.tsx` scatters trees and keeps them off the places and the line in `layout.ts`.
 - `graduateModel(gender, satinOf(profile))` draws a graduate in their college's gown.
 - Page colours are in `src/app/globals.css`. Sky, light and grass are in `Atmosphere.tsx`. Each phase's `--sky` must match its `top` there.

@@ -58,7 +58,7 @@ const at = ([x, z]: Point, [dx, y, dz]: [number, number, number], azimuth: numbe
 const WELCOME_SHOT = at(PLACES.registry, [-13, 6.5, 2], 68, 14, 14);
 
 const SHOTS: Record<string, Shot> = {
-  'graduation-status': at(PLACES.registry, [-0.4, 4.6, 0], 18, 11, 7.6),
+  'graduation-status': at(PLACES.registry, [1.4, 3.6, -2], 38, 12, 9.4),
   'gown-schedule': at(PLACES.gowns, [3.2, 2.6, 2], -14, 12, 5.6),
   'gown-pickup': at(PLACES.gowns, [-3.6, 2.2, 3], 16, 10, 4.2),
   invitations: at(PLACES.invitations, [0, 3.4, 0], 22, 12, 5.6),
