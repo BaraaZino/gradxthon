@@ -7,12 +7,12 @@ Every colour that carries the brand comes from the **KFUPM Brand Guidelines v1.2
 | Name | Hex | Where we use it |
 |---|---|---|
 | Turquoise | `#115f66` | The menu band, the page behind the world, the sky, signs and gates, stations you've passed in the world |
-| Green | `#009767` | Buttons, the station you're viewing, your parking space |
+| Green | `#009767` | Buttons, the station you're viewing, your car parks and bus lines on the campus map |
 | Beige | `#ece0c7` | Stations ahead in the menu, info boxes, the daytime haze |
 | Sand | `#aa8c6d` | Stations you've passed in the menu, borders |
-| Yellow | `#f0ba4f` | You and today: your name, your seat, today's station, focus rings |
+| Yellow | `#f0ba4f` | You and today: your name, your seat, today's station, where everyone gathers, focus rings |
 | Blue | `#71b8d4` | The stadium stands and route, stage beams |
-| Gray | `#adacad` | Not used yet |
+| Gray | `#adacad` | Car parks on the campus map |
 | White, Black | `#ffffff`, `#000000` | Cards, text, the gown |
 
 From the guide's web palette we also use Error `#de5e5e`, as a border and a dot next to the message. The message text itself stays dark, because the red is too light for small text.
@@ -80,8 +80,9 @@ Never rely on college colour alone:
 ## Using this in code
 
 - Page colours are in `src/app/globals.css`. Use the variables there, never hex values.
-- Colours in the world come from `BRAND` and `COLORS` in `src/components/world/kit.tsx`. Don't type new hex values into scenes. `CAR_COLORS` holds the other cars' real paint colours.
+- Colours in the world come from `BRAND` and `COLORS` in `src/components/world/kit.tsx`. Don't type new hex values into scenes.
+- The campus map's colours are in `INK` in `src/components/world/campusMap.ts`: beige paper and quiet shades of the palette, the same for men and women.
 - Real buildings are in `src/components/world/buildings/`, one file each, with their stone and glass colours at the top.
 - Sky, haze, light and grass are in `Atmosphere.tsx`. Each phase's `--sky` must match its `top` there.
 - `graduateModel(gender, satinOf(profile), diploma)` in `src/components/world/avatar.ts` draws a graduate in their college's stole. It is the avatar at station 1 in fewer triangles, so every graduate in the world looks the same.
-- `purple`, `lilac` and `gold` in `COLORS` are old names. They now hold Turquoise, Sand and Yellow. Rename them once the new map is merged.
+- `purple`, `lilac` and `gold` in `COLORS` are old names. They now hold Turquoise, Sand and Yellow.

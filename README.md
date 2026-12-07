@@ -19,7 +19,8 @@ The site is one page built with Next.js App Router, TypeScript and Three.js thro
 
 | Path | What it holds |
 |---|---|
-| `src/data/` | Stations, demo graduates, and college counts and colours. Change a date or a college here and the site follows. |
+| `src/data/` | Stations, demo graduates, and college counts and colours. Change a date or a college here and the site follows. `transport.json` holds the graduates' car parks, bus stops, gathering building and gate, for both the campus map and the cards. |
+| `scripts/board.py` | Builds `src/data/board.json`, the campus map, from OpenStreetMap and `transport.json`. Run it after moving a car park, stop or bus line; the top of the file says how. |
 | `src/lib/` | Logic without UI: today's station, Riyadh time, CAD seating layout, shared 3D/2D stadium routes, what the flat map shows at each station, what each card says |
 | `src/components/journey/` | The page: top bar, cards, welcome screen, date control, scrolling, stadium view tools |
 | `src/components/world/` | The 3D world and lightweight 2D SVG stadium fallback (`StadiumMap2D.tsx`) |

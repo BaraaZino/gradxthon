@@ -21,6 +21,10 @@ export class JourneyMotion {
   /** How far the visitor has turned and zoomed the scene by hand. */
   turn = 0;
   zoom = 1;
+  /** How far the visitor has dragged the campus map, in screen pixels. */
+  readonly pan = { x: 0, y: 0 };
+  /** True while the camera looks at the campus map, where a drag moves the map instead of turning the scene. */
+  onMap = false;
   /** Goes up by one each time there is something to celebrate. */
   celebrations = 0;
   /** What the camera is looking at, so light and shadows can follow it. */
@@ -82,9 +86,22 @@ export class JourneyMotion {
     this.changed();
   }
 
+  /** Called by the world as the camera reaches or leaves the campus map. Leaving it re-centres the map. */
+  setOnMap(onMap: boolean) {
+    this.onMap = onMap;
+    if (!onMap) this.pan.x = this.pan.y = 0;
+  }
+
+  panBy(dx: number, dy: number) {
+    this.pan.x += dx;
+    this.pan.y += dy;
+    this.changed();
+  }
+
   resetView() {
     this.turn = 0;
     this.zoom = 1;
+    this.pan.x = this.pan.y = 0;
     this.changed();
   }
 

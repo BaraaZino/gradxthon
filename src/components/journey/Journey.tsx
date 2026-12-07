@@ -1,6 +1,6 @@
 'use client';
 
-import { CalendarDays, Eye, Lock, Map as MapIcon, ZoomIn } from 'lucide-react';
+import { CalendarDays, Eye, LocateFixed, Lock, Map as MapIcon, Minus, Plus, ZoomIn } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { StadiumViewMode } from '@/components/world/layout';
@@ -27,6 +27,8 @@ const World = dynamic(() => import('@/components/world/World'), { ssr: false });
 /** Where a graduate lands once their ID is found. Stop 0 is the welcome screen, so station i is stop i + 1. */
 const GRADUATE_STOP = stations.findIndex(({ id }) => id === GRADUATE_STATION) + 1;
 const STADIUM_STATIONS = new Set(['rehearsal', 'gate', 'seating', 'certificate', 'after']);
+/** Stations on the campus map, which can be moved and zoomed. */
+const MAP_STATIONS = new Set(['parking', 'buses']);
 
 export function Journey() {
   const [motion] = useState(() => new JourneyMotion());
@@ -52,6 +54,7 @@ export function Journey() {
   const activeStation = active > 0 ? stations[active - 1] : null;
   const activeStationId = activeStation?.id ?? null;
   const onStadium = activeStationId !== null && STADIUM_STATIONS.has(activeStationId);
+  const onMap = activeStationId !== null && MAP_STATIONS.has(activeStationId) && !sceneFailed;
   const effectiveStadiumView: StadiumViewMode = activeStationId === 'seating' && profile ? stadiumView : 'default';
   const showFlatMap = onStadium && (flatMap || sceneFailed);
 
@@ -187,6 +190,26 @@ export function Journey() {
             <span>مخطط مبسّط</span>
           </button>
         </div>
+      )}
+
+      {onMap && (
+        <div className={styles.mapControls} role="group" aria-label="التحكم في الخريطة">
+          <button type="button" aria-label="تكبير الخريطة" onClick={() => motion.zoomBy(0.75)}>
+            <Plus size={18} aria-hidden />
+          </button>
+          <button type="button" aria-label="تصغير الخريطة" onClick={() => motion.zoomBy(1 / 0.75)}>
+            <Minus size={18} aria-hidden />
+          </button>
+          <button type="button" aria-label="إعادة الخريطة إلى مكانها" onClick={() => motion.resetView()}>
+            <LocateFixed size={18} aria-hidden />
+          </button>
+          <p>اسحب لتحريك الخريطة</p>
+        </div>
+      )}
+      {onMap && (
+        <p className={styles.mapCredit}>
+          <bdi dir="ltr">© OpenStreetMap contributors</bdi>
+        </p>
       )}
 
       <main ref={mainRef}>

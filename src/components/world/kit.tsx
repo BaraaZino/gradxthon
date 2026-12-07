@@ -34,7 +34,7 @@ export const BRAND = {
  * Every shared colour in the world; docs/COLORS.md explains the choices.
  * Buildings, signs, gates, buses and lights take the brand palette. Nature and everyday things (grass, trees, skin,
  * asphalt, the running track) keep their real colours, which the guidelines don't cover.
- * Some names (purple, lilac) are from the first version. They stay until the new map is merged, so it picks up these values by itself.
+ * Some names (purple, lilac) are from the first version.
  */
 export const COLORS = {
   white: BRAND.white,
@@ -60,7 +60,6 @@ export const COLORS = {
   skin: '#d8a987',
   gown: '#1c1b1e',
 };
-export const CAR_COLORS = ['#b9473f', '#3f73a6', '#ffffff', '#cf8148', '#3d8a85', '#aebac2'];
 
 /** A shade between two palette colours, for things that need a light and a dark side. */
 export const mix = (from: string, to: string, share: number) => `#${new Color(from).lerp(new Color(to), share).getHexString()}`;

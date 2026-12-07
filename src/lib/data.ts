@@ -1,13 +1,17 @@
 import seatingJson from '@/data/seating.json';
 import stationsJson from '@/data/stations.json';
+import transport from '@/data/transport.json';
 import type { College, JourneyMeta, Profile, Station } from './types';
 
-/** The only place the app reads the station and seating files. */
+/** The only place the app reads the station, seating and transport files. */
 export const meta: JourneyMeta = stationsJson.meta;
 export const stations: Station[] = [...(stationsJson.stations as Station[])].sort((a, b) => a.order - b.order);
 /** "Am I a graduate?" is answered with the graduate's own record, and it is where their avatar celebrates. */
 export const GRADUATE_STATION = 'graduation-status';
 export const phases: string[] = [...new Set(stations.map((station) => station.phase))];
+
+/** The graduates' car parks and buses, the building everyone gathers at and their gate. Both the campus map and the cards use it. */
+export { transport };
 
 export const colleges: College[] = seatingJson.colleges;
 export const maxSeatsPerLine = seatingJson.max_seats_per_line;

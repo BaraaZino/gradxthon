@@ -15,10 +15,9 @@ import { Greenery } from './Greenery';
 import { BRAND, cloud, Model } from './kit';
 import { LINE, PLACES, type Point, type StadiumViewMode } from './layout';
 import { GroundPath } from './paths';
-import { Buses } from './scenes/Buses';
+import { CampusBoard } from './scenes/CampusBoard';
 import { Gowns } from './scenes/Gowns';
 import { Invitations } from './scenes/Invitations';
-import { Parking } from './scenes/Parking';
 import { Registry } from './scenes/Registry';
 import { Stadium } from './scenes/Stadium';
 
@@ -112,8 +111,7 @@ export default function World({ motion, profile, stadiumView, reducedMotion }: P
       <group position={ground(PLACES.registry)}><Registry profile={profile} motion={motion} reducedMotion={reducedMotion} /></group>
       <group position={ground(PLACES.gowns)}><Gowns profile={profile} /></group>
       <group position={ground(PLACES.invitations)}><Invitations profile={profile} /></group>
-      <group position={ground(PLACES.parking)}><Parking profile={profile} /></group>
-      <group position={ground(PLACES.buses)}><Buses profile={profile} /></group>
+      <CampusBoard motion={motion} gender={profile?.gender ?? 'ذكر'} />
       <group position={ground(PLACES.stadium)}><Stadium motion={motion} profile={profile} reducedMotion={reducedMotion} /></group>
       {!reducedMotion && <Celebration motion={motion} />}
       {!slow && !reducedMotion && <SlowDeviceGuard onSlow={() => setSlow(true)} />}

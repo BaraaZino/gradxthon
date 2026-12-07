@@ -56,6 +56,73 @@
   clip-path: inset(var(--header-height) 0 0);
 }
 
+.mapControls {
+  position: fixed;
+  z-index: 2;
+  inset-inline-end: var(--gutter);
+  top: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  translate: 0 -50%;
+}
+
+.mapControls button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 12px;
+  background: #fff;
+  color: var(--ink);
+  box-shadow: 0 4px 14px rgb(17 95 102 / 20%);
+  cursor: pointer;
+}
+
+.mapControls p {
+  max-width: 64px;
+  margin: 2px 0 0;
+  font-size: 11px;
+  line-height: 1.3;
+  text-align: center;
+  color: #fff;
+}
+
+.mapCredit {
+  position: fixed;
+  z-index: 1;
+  inset-block-end: 8px;
+  inset-inline-end: var(--gutter);
+  margin: 0;
+  padding: 1px 8px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--deep) 70%, transparent);
+  color: #fff;
+  font-size: 11px;
+}
+
+@media (max-width: 899px) {
+  /* A row above the card, where the stadium stations have their buttons, so it covers no car parks or stops. */
+  .mapControls {
+    inset-block: auto calc(50svh + 8px);
+    flex-direction: row;
+    translate: none;
+  }
+
+  /* The card covers the bottom of a phone, so the credit goes under the header. */
+  .mapCredit {
+    inset-block: calc(var(--header-height) + 8px) auto;
+    inset-inline: var(--gutter) auto;
+  }
+
+  /* On a phone the hint would cover the map; dragging and pinching are familiar there. */
+  .mapControls p {
+    display: none;
+  }
+}
+
 .header {
   position: fixed;
   z-index: 2;

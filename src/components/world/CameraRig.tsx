@@ -24,7 +24,7 @@ export function CameraRig({ motion, profile, stadiumView, reducedMotion }: Props
   const flight = useRef<{ to: number; from: Pose; start: number; time: number } | null>(null);
   const last = useRef<Pose | null>(null);
   const smoothed = useRef<Pose | null>(null);
-  const view = useRef({ turn: 0, zoom: 1 });
+  const view = useRef({ turn: 0, zoom: 1, panX: 0, panY: 0 });
 
   useEffect(() => motion.onChange(() => invalidate()), [invalidate, motion]);
   useEffect(() => {
@@ -78,7 +78,17 @@ export function CameraRig({ motion, profile, stadiumView, reducedMotion }: Props
     const ease = reducedMotion ? 1 : 1 - Math.exp(-9 * delta);
     view.current.turn += (motion.turn - view.current.turn) * ease;
     view.current.zoom += (motion.zoom - view.current.zoom) * ease;
+    view.current.panX += (motion.pan.x - view.current.panX) * ease;
+    view.current.panY += (motion.pan.y - view.current.panY) * ease;
     const shown = { ...pose, azimuth: pose.azimuth + view.current.turn, distance: pose.distance * view.current.zoom };
+    if (view.current.panX || view.current.panY) {
+      // Dragged pixels become ground distance at the camera's own scale, so the map follows the finger.
+      const perPixel = (2 * shown.distance * Math.tan(MathUtils.degToRad((camera as PerspectiveCamera).fov / 2))) / height;
+      const [sin, cos] = [Math.sin(shown.azimuth), Math.cos(shown.azimuth)];
+      shown.target = pose.target.clone();
+      shown.target.x -= (cos * view.current.panX + sin * view.current.panY) * perPixel;
+      shown.target.z -= (-sin * view.current.panX + cos * view.current.panY) * perPixel;
+    }
     applyPose(camera as PerspectiveCamera, shown, width, height);
     // The signs that stand where the camera looks read it in this same frame, which can be the only one with reduced motion.
     camera.updateMatrixWorld();

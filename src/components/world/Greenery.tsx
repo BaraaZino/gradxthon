@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef } from 'react';
 import { IcosahedronGeometry, InstancedMesh, Object3D, type BufferGeometry } from 'three';
 import { gateArrivalMetres, mToWorld, ROADS_M } from '@/lib/routes';
 import { COLORS, model, treeGeometry, vertexPaint } from './kit';
-import { inStadium, LINE, PLACES, STADIUM } from './layout';
+import { BOARD, inStadium, LINE, PLACES, STADIUM } from './layout';
 import { GroundPath } from './paths';
 
 const bush = model([
@@ -20,10 +20,11 @@ const random = (seed: number) => {
 const roads = [ROADS_M.schools, ROADS_M.access, gateArrivalMetres()].map((points) => GroundPath.rounded(points.map((point) => inStadium(mToWorld(point)))));
 const ROADSIDE = 4;
 
-/** Keeps trees off the scenes, the stadium, its roads and the line. */
+/** Keeps trees off the scenes, the campus map, the stadium, its roads and the line. */
 const clear = (x: number, z: number) => {
-  const { stadium, ...others } = PLACES;
+  const { stadium, board, ...others } = PLACES;
   if (Math.hypot(Math.max(0, Math.abs(x - stadium[0]) - STADIUM.straight), z - stadium[1]) < STADIUM.outer + 12) return false;
+  if (Math.max(Math.abs(x - board[0]), Math.abs(z - board[1])) < BOARD.size / 2 + 3) return false;
   if (roads.some((road) => road.closestTo([x, z]).gap < ROADSIDE)) return false;
   if (Object.values(others).some(([px, pz]) => Math.hypot(x - px, z - pz) < 14)) return false;
   return LINE.every(({ point: [px, pz] }) => Math.hypot(x - px, z - pz) > 9);

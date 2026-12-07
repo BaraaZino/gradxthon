@@ -33,13 +33,12 @@ One 3D world, one line, 11 stations. Scrolling lifts the camera out of one scene
 | Gown building | 2, 3 | Gowns sway on the rack | Pickup day, building number |
 | Envelope | 4 | Invitations rise out | Number of invitations |
 | Stadium, rehearsal | 5 | A small group practises the march | |
-| Parking | 6 | A car pulls in and parks | Your lot |
-| Bus stop | 7 | The bus arrives and leaves | Your stop |
+| Campus map | 6, 7 | Bus lines run along the real roads. Drag, pinch or use the buttons to move and zoom | Your car parks, your bus stops |
 | Stadium, ceremony | 8 to 11 | Crowd, procession, lights, confetti | Gate, zone, seat, march order, exit |
 
 ## Cut
 
-Full campus map, streets, real photos, voice lines, "game over" screen.
+Real photos, voice lines, "game over" screen.
 
 ## Next, in order
 

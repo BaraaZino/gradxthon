@@ -1,4 +1,4 @@
-import { collegeByCode, meta, shortCollegeName } from './data';
+import { collegeByCode, meta, shortCollegeName, transport } from './data';
 import { categoryOf, marchOrder } from './seating';
 import { formatDay, formatTime, fromRiyadh } from './time';
 import type { GenderDetails, Profile, Station } from './types';
@@ -45,6 +45,8 @@ function marchFact(profile: Profile): Fact {
   };
 }
 
+const gatherFact = (label: string): Fact => ({ label, value: `مبنى ${transport.gather.building}` });
+
 /** Facts that need more than the station's own text. Each is used only when its station is shown. */
 const PERSONAL_FACTS: Record<string, (profile: Profile, station: Station) => Fact[]> = {
   'gown-schedule': ({ graduate, gender }, station) => {
@@ -53,6 +55,14 @@ const PERSONAL_FACTS: Record<string, (profile: Profile, station: Station) => Fac
     const hours = window?.split('، ').at(-1);
     return [{ label: 'يوم استلامك', value: formatDay(fromRiyadh(graduate.gown_pickup_date)), detail: hours }];
   },
+  parking: ({ gender }) => [{ label: 'مواقفك', value: transport[gender].lots.map(({ name }) => name).join('، ') }],
+  buses: ({ gender }, station) => {
+    const stops = transport[gender].lines.flatMap(({ stops }) => stops.map(({ label }) => label));
+    // "محطة مواقف 64، محطة مواقف 63" reads better as "مواقف 64، 63".
+    const value = stops.join('، ').replace('محطة مواقف', 'مواقف').replaceAll('محطة مواقف ', '');
+    return [{ label: 'محطات الركوب', value, detail: station.steps[0] }, gatherFact('التجمع بعد النزول')];
+  },
+  gate: () => [gatherFact('نقطة التجمع')],
   invitations: ({ graduate }) => (graduate ? [{ label: 'عدد دعواتك', value: String(graduate.guest_tickets) }] : []),
   seating: (profile) => {
     const college = collegeByCode(profile.collegeCode);
@@ -63,6 +73,9 @@ const PERSONAL_FACTS: Record<string, (profile: Profile, station: Station) => Fac
   },
   certificate: (profile) => [marchFact(profile)],
 };
+
+/** Here the personal facts stand in for the station's own: your pickup day for the window, and the campus map's lots and stops for the file's. */
+const REPLACES_GENDER_FACTS = new Set(['gown-schedule', 'parking', 'buses']);
 
 /** The answer to "am I a graduate?", shown on the welcome screen once the student ID is found. */
 export function graduateFacts({ graduate }: Profile): Fact[] {
@@ -83,17 +96,20 @@ function rehearsalFacts(): Fact[] {
 
 export function factsFor(station: Station, profile: Profile | null): Fact[] {
   const personal = profile ? (PERSONAL_FACTS[station.id]?.(profile, station) ?? []) : [];
-  const replacesWindow = station.id === 'gown-schedule' && personal.length > 0;
+  const replaced = personal.length > 0 && REPLACES_GENDER_FACTS.has(station.id);
   const byGender = profile
     ? genderFacts(profile.gender === 'ذكر' ? station.male : station.female)
     : [...genderFacts(station.male, 'الخريجون'), ...genderFacts(station.female, 'الخريجات')];
   return [
     ...personal,
-    ...(replacesWindow ? [] : byGender),
+    ...(replaced ? [] : byGender),
     ...(station.id === 'rehearsal' ? rehearsalFacts() : []),
     ...(station.location ? [{ label: 'المكان', value: station.location }] : []),
   ];
 }
 
-/** Drops field names the data mentions in its own text, such as "(gown_pickup_date)". */
-export const cleanCopy = (text: string) => text.replace(/\s*\([^)]*[a-z]+_[a-z_]+[^)]*\)/g, '');
+/**
+ * Drops field names the data mentions in its own text, such as "(gown_pickup_date)", and its sentence on the car parks nearest
+ * the stadium, which aren't the graduates' on the campus map.
+ */
+export const cleanCopy = (text: string) => text.replace(/\s*\([^)]*[a-z]+_[a-z_]+[^)]*\)/g, '').replace(/\s*أقرب المواقف إلى الاستاد[^.]*\./, '');
