@@ -1,6 +1,6 @@
 import { BufferAttribute, BufferGeometry, Color, CylinderGeometry } from 'three';
 import { mToWorld, SE_TUNNEL, STADIUM_GATES, STADIUM_M, SW_TUNNEL } from '@/lib/routes';
-import { box, COLORS, model, type Part } from '../kit';
+import { box, BRAND, COLORS, mix, model, type Part } from '../kit';
 import { STADIUM, type Point } from '../layout';
 import { seededRandom } from '../paths';
 
@@ -10,6 +10,11 @@ const FRONT = STADIUM.inner + 2.5;
 const STEP_DEPTH = (STADIUM.outer - FRONT) / STEPS;
 const STEP_HEIGHT = 0.68;
 const FRONT_WALL_H = 0.72;
+
+const SEAT_ROW = mix(COLORS.stands, COLORS.deep, 0.35);
+const STONE = mix(BRAND.beige, BRAND.sand, 0.12);
+const STONE_DARK = mix(BRAND.beige, BRAND.sand, 0.55);
+const GLASS = mix(BRAND.turquoise, BRAND.black, 0.5);
 
 interface Opening {
   point: Point;
@@ -72,12 +77,12 @@ export function buildStands() {
   const colors: number[] = [];
 
   const seatEven = new Color(COLORS.stands);
-  const seatOdd = new Color('#198899');
-  const riserColor = new Color('#126878');
-  const stairColor = new Color('#e8d9be');
-  const frontWallColor = new Color('#d9c7a7');
-  const outerStone = new Color('#ebd8b7');
-  const copingColor = new Color('#003e51');
+  const seatOdd = new Color(SEAT_ROW);
+  const riserColor = new Color(COLORS.deep);
+  const stairColor = new Color(STONE);
+  const frontWallColor = new Color(STONE_DARK);
+  const outerStone = new Color(STONE);
+  const copingColor = new Color(COLORS.deep);
 
   const quad = (a: number[], b: number[], c: number[], d: number[], col: Color) => {
     positions.push(...a, ...b, ...c, ...a, ...c, ...d);
@@ -147,9 +152,6 @@ export function buildStands() {
   return geometry;
 }
 
-const STONE = '#f3dfc0';
-const STONE_DARK = '#d5b98e';
-const GLASS = '#103c49';
 const STAND_TOP = FRONT_WALL_H + STEPS * STEP_HEIGHT;
 
 /**
@@ -173,7 +175,7 @@ export function buildStadiumArchitecture() {
   for (let tier = 0; tier < 4; tier++) {
     parts.push({
       shape: box(northW + 0.8, 0.62, 1.05, 0.04),
-      color: tier % 2 === 0 ? COLORS.stands : '#198899',
+      color: tier % 2 === 0 ? COLORS.stands : SEAT_ROW,
       position: [0, STAND_TOP + 2.85 + tier * 0.56, baseZ + 0.7 - tier * 0.92],
     });
   }
@@ -208,7 +210,7 @@ export function buildStadiumArchitecture() {
   ];
   for (const [tx, tz, yaw] of towerPositions) {
     parts.push({ shape: box(1.8, 1.8, 1.8, 0.08), color: STONE_DARK, position: [tx, 0.9, tz], rotation: [0, yaw, 0] });
-    parts.push({ shape: new CylinderGeometry(0.24, 0.44, 15.5, 8), color: '#cfd8dc', position: [tx, 9.2, tz] });
+    parts.push({ shape: new CylinderGeometry(0.24, 0.44, 15.5, 8), color: COLORS.gray, position: [tx, 9.2, tz] });
     parts.push({ shape: box(3.4, 1.7, 0.45, 0.06), color: COLORS.deep, position: [tx, 17.2, tz], rotation: [0.35, yaw, 0] });
   }
 
@@ -230,7 +232,7 @@ export function buildPitchMarkings() {
   const hz = 12.1;
   const w = 0.14;
   const h = 0.02;
-  const c = '#e8f7eb';
+  const c = COLORS.white;
 
   parts.push({ shape: box(hx * 2, h, w, 0), color: c, position: [0, 0, -hz] });
   parts.push({ shape: box(hx * 2, h, w, 0), color: c, position: [0, 0, hz] });

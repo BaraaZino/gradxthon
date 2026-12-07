@@ -4,7 +4,7 @@ import { STADIUM } from '../layout';
 import { STADIUM_STAND_TOP } from './stands';
 
 const ROAD = COLORS.asphalt;
-const LINE = '#eef4f0';
+const LINE = COLORS.white;
 
 /** Builds flat road segments following a polyline, in stadium world units. */
 function roadParts(points: MetrePoint[], width: number, y: number): Part[] {
@@ -57,7 +57,7 @@ const surroundingsGeometry = (() => {
     gateZ + Math.cos(eastGate.facing) * distance,
   ];
   const facing: Part['rotation'] = [0, eastGate.facing, 0];
-  for (const distance of [2.1, 7.2]) parts.push({ shape: box(5, 0.09, 2.2, 0.04), color: '#e9dec7', position: inFrontOfGate(distance, 0.04), rotation: facing });
+  for (const distance of [2.1, 7.2]) parts.push({ shape: box(5, 0.09, 2.2, 0.04), color: COLORS.cream, position: inFrontOfGate(distance, 0.04), rotation: facing });
   for (const distance of [3.6, 4.35, 5.1, 5.85]) {
     parts.push({ shape: box(4.2, 0.03, 0.42, 0), color: COLORS.white, position: inFrontOfGate(distance, 0.1), rotation: facing });
   }
@@ -77,8 +77,8 @@ export function Surroundings() {
       <Sign
         width={18}
         height={3.6}
-        lines={[{ text: 'K F U P M', size: 0.62, color: '#e6f5f7' }]}
-        background="#1a8e9f"
+        lines={[{ text: 'K F U P M', size: 0.62, color: COLORS.white }]}
+        background={COLORS.deep}
         position={[0, STADIUM_STAND_TOP * 0.56 + 0.54, (STADIUM.inner + 2.5 + STADIUM.outer) / 2 - 0.1]}
         rotation={[-Math.PI / 2 + 0.58, Math.PI, 0]}
       />

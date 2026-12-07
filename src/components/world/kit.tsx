@@ -5,49 +5,68 @@ import {
   BufferAttribute,
   CanvasTexture,
   Color,
-  ConeGeometry,
   CylinderGeometry,
   IcosahedronGeometry,
   MeshLambertMaterial,
   SRGBColorSpace,
-  SphereGeometry,
   type BufferGeometry,
 } from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import type { Gender } from '@/lib/types';
 
 type Vec3 = [number, number, number];
 type MeshProps = Omit<ThreeElements['mesh'], 'geometry' | 'material'>;
 
+/** The KFUPM palette from the brand guidelines (v1.2, section 6). Branded things in the world use only these. */
+export const BRAND = {
+  turquoise: '#115f66',
+  green: '#009767',
+  beige: '#ece0c7',
+  sand: '#aa8c6d',
+  yellow: '#f0ba4f',
+  blue: '#71b8d4',
+  gray: '#adacad',
+  white: '#ffffff',
+  black: '#000000',
+};
+
 /**
  * Every shared colour in the world; docs/COLORS.md explains the choices.
+ * Buildings, signs, gates, buses and lights take the brand palette. Nature and everyday things (grass, trees, skin,
+ * asphalt, the running track) keep their real colours, which the guidelines don't cover.
  * Some names (purple, lilac) are from the first version. They stay until the new map is merged, so it picks up these values by itself.
  */
 export const COLORS = {
-  white: '#ffffff',
-  cream: '#fff4dc',
-  lilac: '#ffd591',
-  purple: '#2c5e65',
-  deep: '#003e51',
-  night: '#002a37',
-  gold: '#ffd23f',
-  green: '#008540',
-  lawn: '#a5dc58',
-  leaf: '#2fa84f',
-  leafMid: '#48bd4a',
-  leafLight: '#7ed348',
-  trunk: '#9a6238',
+  white: BRAND.white,
+  cream: BRAND.beige,
+  lilac: BRAND.sand,
+  purple: BRAND.turquoise,
+  deep: BRAND.turquoise,
+  night: BRAND.black,
+  gold: BRAND.yellow,
+  green: BRAND.green,
+  gray: BRAND.gray,
+  lawn: '#58ad6c',
+  leaf: '#1e7448',
+  leafMid: '#2b8a52',
+  leafLight: '#4fa457',
+  trunk: '#7a4e2e',
   asphalt: '#4c5a66',
   track: '#ee5a3a',
-  pitch: '#35a648',
-  stands: '#1f9db0',
-  route: '#0a6b80',
-  bus: '#00a352',
+  pitch: '#2a8c4e',
+  stands: BRAND.blue,
+  route: BRAND.turquoise,
+  bus: BRAND.green,
   skin: '#d8a987',
   gown: '#1c1b1e',
 };
 export const CAR_COLORS = ['#b9473f', '#3f73a6', '#ffffff', '#cf8148', '#3d8a85', '#aebac2'];
+
+/** A shade between two palette colours, for things that need a light and a dark side. */
+export const mix = (from: string, to: string, share: number) => `#${new Color(from).lerp(new Color(to), share).getHexString()}`;
+
+/** The arrows of your own walk: a deeper yellow, with a light running along it. */
+export const YOUR_ARROWS = { base: mix(BRAND.yellow, BRAND.sand, 0.45), lit: mix(BRAND.yellow, BRAND.white, 0.65) };
 
 const materials = new Map<string, MeshLambertMaterial>();
 /** One material per colour, shared by every mesh. */
@@ -168,43 +187,6 @@ export const treeGeometry = model([
   { shape: new IcosahedronGeometry(0.72, 1), color: COLORS.leafLight, position: [-0.35, 3.2, 0.1] },
 ]);
 export const Tree = (props: MeshProps) => <Model geometry={treeGeometry} {...props} />;
-
-const SIDES = [-1, 1];
-
-const graduates: Record<Gender, (satin: string) => Part[]> = {
-  ذكر: (satin) => [
-    { shape: new CylinderGeometry(0.2, 0.36, 1.3, 12), color: COLORS.gown, position: [0, 0.68, 0] },
-    { shape: box(0.2, 1.25, 0.12, 0.03), color: COLORS.white, position: [0, 0.66, 0.25], rotation: [-0.12, 0, 0] },
-    ...SIDES.flatMap((side): Part[] => [
-      { shape: box(0.035, 1.2, 0.1, 0.01), color: COLORS.gold, position: [side * 0.12, 0.68, 0.27], rotation: [-0.12, 0, 0] },
-      { shape: new SphereGeometry(0.15, 10, 8), color: satin, position: [side * 0.2, 1.2, 0], scale: [1, 0.85, 1.05] },
-      { shape: box(0.12, 0.85, 0.24, 0.05), color: satin, position: [side * 0.3, 0.82, 0.02], rotation: [0, 0, side * 0.13] },
-    ]),
-    { shape: new SphereGeometry(0.2, 10, 8), color: COLORS.skin, position: [0, 1.5, 0.05] },
-    { shape: new SphereGeometry(0.24, 10, 8), color: COLORS.white, position: [0, 1.55, -0.04] },
-    { shape: new ConeGeometry(0.3, 0.5, 10), color: COLORS.white, position: [0, 1.35, -0.09] },
-    { shape: new CylinderGeometry(0.245, 0.245, 0.07, 14), color: COLORS.gown, position: [0, 1.66, -0.04] },
-  ],
-  أنثى: (satin) => [
-    { shape: new CylinderGeometry(0.18, 0.4, 1.3, 12), color: COLORS.gown, position: [0, 0.68, 0] },
-    { shape: new ConeGeometry(0.3, 0.42, 12), color: satin, position: [0, 1.16, -0.02] },
-    ...SIDES.map((side): Part => ({ shape: box(0.13, 0.5, 0.08, 0.02), color: satin, position: [side * 0.09, 1, 0.22], rotation: [-0.16, 0, side * -0.22] })),
-    { shape: new SphereGeometry(0.19, 10, 8), color: COLORS.skin, position: [0, 1.48, 0.07] },
-    { shape: new SphereGeometry(0.235, 10, 8), color: COLORS.gown, position: [0, 1.49, -0.03] },
-    { shape: new CylinderGeometry(0.2, 0.2, 0.1, 10), color: COLORS.gown, position: [0, 1.69, -0.02] },
-    { shape: box(0.56, 0.04, 0.56, 0.01), color: COLORS.gown, position: [0, 1.76, -0.02], rotation: [0, Math.PI / 4, 0] },
-    { shape: box(0.03, 0.26, 0.03, 0), color: COLORS.gold, position: [0.3, 1.64, 0.05] },
-  ],
-};
-
-const dressed = new Map<string, BufferGeometry>();
-/** A graduate in black with their college's satin: bisht and white ghutra, or robe, cap and hood. Facing +z, 1.8 tall. */
-export function graduateModel(gender: Gender, satin = COLORS.gold) {
-  const key = `${gender} ${satin}`;
-  let geometry = dressed.get(key);
-  if (!geometry) dressed.set(key, (geometry = model(graduates[gender](satin))));
-  return geometry;
-}
 
 export const cloud = model(
   ([[0, 0, 0, 2.2], [2.1, -0.3, 0.3, 1.6], [-2.2, -0.35, 0.1, 1.5], [0.8, 0.5, -0.9, 1.5]] as const).map(([x, y, z, size]) => ({

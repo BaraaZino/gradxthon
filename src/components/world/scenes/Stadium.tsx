@@ -15,7 +15,7 @@ import {
 } from '@/lib/routes';
 import type { Gender, Profile } from '@/lib/types';
 import { Chevrons } from '../Chevrons';
-import { Block, COLORS, Model, paint, Sign, vertexPaint } from '../kit';
+import { Block, BRAND, COLORS, mix, Model, paint, Sign, vertexPaint } from '../kit';
 import { PROCESSION, STADIUM, type Point } from '../layout';
 import { March } from '../March';
 import { GroundPath, processionPath } from '../paths';
@@ -119,7 +119,7 @@ function Gateway({ at: [x, z], label, color }: { at: Point; label: string; color
   );
 }
 
-const routeBase = new Color('#35b6c9');
+const routeBase = new Color(BRAND.blue);
 const routeLit = new Color(COLORS.gold);
 const mixed = new Color();
 const arrivalPath = GroundPath.rounded(gateArrivalMetres().map(mToWorld), 1.4, 5);
@@ -166,8 +166,8 @@ export function Stadium({
       <Surroundings />
 
       {/* Stadium ground layers: outer apron, concrete inner concourse, terracotta track, procession lane, pitch & white lines */}
-      <mesh geometry={ground.apron} material={paint('#e5dac2')} position-y={0.04} receiveShadow />
-      <mesh geometry={ground.concourse} material={paint('#d9ccb1')} position-y={0.06} receiveShadow />
+      <mesh geometry={ground.apron} material={paint(COLORS.cream)} position-y={0.04} receiveShadow />
+      <mesh geometry={ground.concourse} material={paint(mix(BRAND.beige, BRAND.sand, 0.3))} position-y={0.06} receiveShadow />
       <mesh geometry={ground.track} material={paint(COLORS.track)} position-y={0.08} receiveShadow />
       <mesh geometry={ground.route} material={paint(COLORS.route)} position-y={0.11} receiveShadow />
       <mesh geometry={ground.grass} material={paint(COLORS.pitch)} position-y={0.115} receiveShadow />

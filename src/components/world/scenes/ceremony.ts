@@ -65,7 +65,8 @@ export interface Walker {
   home: GroundPath;
   /** The seats that are empty until this walker is back. One walker stands for several graduates. */
   seats: number[];
-  color: string;
+  /** Their college's stole. */
+  satin: string;
   yourCollege: boolean;
   /** True for the college ahead of yours. */
   ahead: boolean;
@@ -73,6 +74,7 @@ export interface Walker {
 
 export interface Flag extends Omit<Walker, 'seats' | 'side'> {
   id: string;
+  color: string;
   /** Graduate students' flags carry a gold strip. */
   isGrad: boolean;
 }
@@ -104,7 +106,7 @@ export function buildCeremony(profile: Profile | null) {
   let yourWalker: Walker | null = null;
   for (const [index, college] of order.entries()) {
     if (Math.abs(index - yours) > 1) continue;
-    const group = { color: college.color, yourCollege: index === yours, ahead: index < yours };
+    const group = { satin: college.satin, yourCollege: index === yours, ahead: index < yours };
     for (const part of parts) {
       const zone = `${college.code}-${part}`;
       const places = seats.flatMap((seat, i) => (seat.zone === zone ? [i] : []));

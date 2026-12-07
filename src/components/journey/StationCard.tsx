@@ -1,4 +1,4 @@
-import { CalendarClock, Check, ChevronDown, MapPin, X } from 'lucide-react';
+import { CalendarClock, ChevronDown, X } from 'lucide-react';
 import { cleanCopy, factsFor } from '@/lib/facts';
 import { stationStatus } from '@/lib/journey';
 import { formatDay, formatShortDay, formatTime, fromRiyadh, timeLeft } from '@/lib/time';
@@ -10,8 +10,6 @@ interface Props {
   profile: Profile | null;
   now: number | null;
   isToday: boolean;
-  /** Set when the station can only answer once we know who is asking. */
-  onChooseCollege?: () => void;
 }
 
 function statusText(station: Station, now: number | null, isToday: boolean) {
@@ -20,8 +18,8 @@ function statusText(station: Station, now: number | null, isToday: boolean) {
   return isToday ? 'محطتك الآن' : `مفتوحة حتى ${formatShortDay(fromRiyadh(station.closes_at))}`;
 }
 
-/** Everything one station says: the answer first, then what to do, then the next date. */
-export function StationCard({ station, profile, now, isToday, onChooseCollege }: Props) {
+/** Everything one station says: the answer first, then the next date, then the details for those who want them. */
+export function StationCard({ station, profile, now, isToday }: Props) {
   const [mainFact, ...otherFacts] = factsFor(station, profile);
   const details = profile && (profile.gender === 'ذكر' ? station.male : station.female);
   const deadline = station.next_deadline && { ...station.next_deadline, time: fromRiyadh(station.next_deadline.at) };
@@ -47,22 +45,6 @@ export function StationCard({ station, profile, now, isToday, onChooseCollege }:
           ))}
         </dl>
       )}
-
-      {onChooseCollege && (
-        <button type="button" className={styles.choose} onClick={onChooseCollege}>
-          <MapPin size={19} aria-hidden />
-          اختر كليتك واعرف مقعدك
-        </button>
-      )}
-
-      <ul className={styles.steps}>
-        {station.steps.map((step) => (
-          <li key={step}>
-            <Check size={17} aria-hidden />
-            {cleanCopy(step)}
-          </li>
-        ))}
-      </ul>
 
       {deadline && (
         <p className={styles.deadline}>

@@ -111,15 +111,18 @@ const hall = mergeGeometries([
   model([...wall(11, false, WIDTH), ...frieze(WIDTH / BAY)]).rotateY(Math.PI).translate(0, 0, -FRONT),
 ]);
 
-/** Building 54, the exhibition hall (مبنى المعارض). Centred on its own origin, with the front facing +z. */
-export function Building54(props: ThreeElements['group']) {
+/**
+ * Building 54, the exhibition hall (مبنى المعارض). Centred on its own origin, with the front facing +z.
+ * Pickup buildings we haven't modelled yet use the same hall under their own `sign`.
+ */
+export function Building54({ sign = 'مبنى المعارض 54', ...props }: ThreeElements['group'] & { sign?: string }) {
   return (
     <group {...props}>
       <Model geometry={hall} />
       <Sign
         width={3.4}
         height={0.64}
-        lines={[{ text: 'مبنى المعارض 54', size: 0.7, color: COLORS.white }]}
+        lines={[{ text: sign, size: 0.7, color: COLORS.white }]}
         background={COLORS.deep}
         position={[entranceX, ENTRANCE.door + 0.69, FRONT + 0.03]}
       />

@@ -37,16 +37,28 @@
   display: none;
 }
 
-.stop:hover .shape {
-  background: var(--accent-soft);
+/* :where keeps this as weak as plain hover, so the current station and today keep their colours. */
+.stop:hover:where(:not(:disabled)) .shape {
+  background: var(--chevron-passed);
+  color: #fff;
+}
+
+/* Locked until the graduate enters their student ID: visible as a preview, but nothing opens. */
+.stop:disabled {
+  cursor: not-allowed;
+}
+
+.stop:disabled .shape {
+  background: var(--chevron-ahead);
+  opacity: 0.55;
 }
 
 .stop[data-state='passed'] .shape {
-  background: var(--accent-soft);
+  background: var(--chevron-passed);
 }
 
 .stop[data-today] .shape {
-  background: var(--gold);
+  background: var(--yellow);
 }
 
 .stop[data-state='active'] .shape {
@@ -58,8 +70,8 @@
 }
 
 .stop[data-state='active'][data-today] .shape {
-  background: var(--gold);
-  color: var(--night);
+  background: var(--yellow);
+  color: var(--turquoise);
 }
 
 .stop[data-state='active'] .number,
@@ -100,7 +112,7 @@
   }
 
   .stop[data-today] .shape {
-    color: var(--night);
+    color: var(--turquoise);
   }
 
   .stop[data-state='active'] .title {

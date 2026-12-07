@@ -30,18 +30,18 @@ const ground = (
       <path d={pathD(ROADS_M.schools)} strokeWidth={11} />
       <path d={pathD(ROADS_M.access)} strokeWidth={8.5} />
     </g>
-    <path d={`${ovalD(STADIUM_M.standsOuter)}${ovalD(STADIUM_M.standsInner)}`} fill="#1a8a9c" fillRule="evenodd" stroke="#ebd8b7" strokeWidth={1.6} />
-    <rect x={-44} y={-STADIUM_M.standsOuter - 12} width={88} height={13} rx={2.5} fill="#ebd8b7" />
+    <path d={`${ovalD(STADIUM_M.standsOuter)}${ovalD(STADIUM_M.standsInner)}`} fill="var(--blue)" fillRule="evenodd" stroke="var(--sand)" strokeWidth={1.6} />
+    <rect x={-44} y={-STADIUM_M.standsOuter - 12} width={88} height={13} rx={2.5} fill="var(--sand)" />
     {/* The two openings people walk through */}
     {[SE_TUNNEL, SW_TUNNEL].map(({ end, inner, outer }) => (
-      <line key={end} x1={inner[0]} y1={inner[1]} x2={outer[0]} y2={outer[1]} stroke="#e5dac2" strokeWidth={13} strokeLinecap="square" />
+      <line key={end} x1={inner[0]} y1={inner[1]} x2={outer[0]} y2={outer[1]} stroke="var(--beige)" strokeWidth={13} strokeLinecap="square" />
     ))}
-    <path d={ovalD(STADIUM_M.standsInner)} fill="#e5dac2" />
+    <path d={ovalD(STADIUM_M.standsInner)} fill="var(--beige)" />
     <path d={ovalD(STADIUM_M.trackOuter)} fill="#e0603f" />
-    <rect x={west} y={north} width={east - west} height={south - north} rx={corner} fill="#2f9a43" stroke="#0a6b80" strokeWidth={5.6} />
-    <path d={pathD(STAGE_METRES.outline, true)} fill="#003e51" />
+    <rect x={west} y={north} width={east - west} height={south - north} rx={corner} fill="#2a8c4e" stroke="var(--turquoise)" strokeWidth={5.6} />
+    <path d={pathD(STAGE_METRES.outline, true)} fill="var(--deep)" />
     {/* VIP and faculty seats */}
-    <path d="M-43.5 -14.5h8v29h-8zM-41 19l8 -8.5l11 10.5l-8 8.5z" fill="#fff4dc" opacity={0.75} />
+    <path d="M-43.5 -14.5h8v29h-8zM-41 19l8 -8.5l11 10.5l-8 8.5z" fill="var(--beige)" opacity={0.75} />
   </>
 );
 

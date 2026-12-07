@@ -12,7 +12,7 @@ import { CameraRig } from './CameraRig';
 import { Celebration } from './Celebration';
 import { Chevrons } from './Chevrons';
 import { Greenery } from './Greenery';
-import { cloud, Model } from './kit';
+import { BRAND, cloud, Model } from './kit';
 import { LINE, PLACES, type Point, type StadiumViewMode } from './layout';
 import { GroundPath } from './paths';
 import { Buses } from './scenes/Buses';
@@ -30,7 +30,7 @@ const stopDistances = [0, ...stations.map(({ id }) => {
   return index === -1 ? linePath.length : linePath.distanceAtSample(index * SAMPLES_PER_POINT);
 })];
 
-const PASSED = new Color('#0b5c6e');
+const PASSED = new Color(BRAND.turquoise);
 const AHEAD = new Color('#ffffff');
 const lineColor = new Color();
 
@@ -109,7 +109,7 @@ export default function World({ motion, profile, stadiumView, reducedMotion }: P
       <Line motion={motion} />
       <Clouds />
       <Greenery />
-      <group position={ground(PLACES.registry)}><Registry profile={profile} /></group>
+      <group position={ground(PLACES.registry)}><Registry profile={profile} motion={motion} reducedMotion={reducedMotion} /></group>
       <group position={ground(PLACES.gowns)}><Gowns profile={profile} /></group>
       <group position={ground(PLACES.invitations)}><Invitations profile={profile} /></group>
       <group position={ground(PLACES.parking)}><Parking profile={profile} /></group>

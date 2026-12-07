@@ -4,14 +4,14 @@ import { AdditiveBlending, BufferAttribute, Color, ConeGeometry, DoubleSide, Ext
 import type { JourneyMotion } from '@/lib/motion';
 import { mToWorld, SCALE } from '@/lib/routes';
 import { FIELD_SCREENS_METRES, STAGE_METRES, STUDIO_METRES } from '@/lib/seating';
-import { box, COLORS, model, Model, paint, Sign, type Part } from '../kit';
+import { box, BRAND, COLORS, model, Model, paint, Sign, type Part } from '../kit';
 import { FLOODLIGHT_HEADS } from './stands';
 
 const BEAMS = 7;
 const BEAM_LENGTH = 34;
 
 /** A cone of light, bright where it leaves the lamp. Added light fades by going black. */
-const beams = ['#2fe0ea', '#2bdc6c', COLORS.gold].map((color) => {
+const beams = [BRAND.blue, BRAND.green, BRAND.yellow].map((color) => {
   const geometry = new ConeGeometry(2.1, BEAM_LENGTH, 18, 6, true).rotateX(Math.PI).translate(0, BEAM_LENGTH / 2, 0);
   const light = new Color(color);
   const { position } = geometry.attributes;
@@ -109,9 +109,9 @@ const stageRigGeometry = (() => {
   return model(parts);
 })();
 
-const SCREEN = { background: '#0a8fb0', backgroundEnd: '#3fe6d8' };
+const SCREEN = { background: BRAND.turquoise, backgroundEnd: BRAND.green };
 const sideScreenGeometry = new PlaneGeometry(1.22, 0.76);
-const sideScreenMaterial = new MeshBasicMaterial({ color: '#28c6d4', toneMapped: false });
+const sideScreenMaterial = new MeshBasicMaterial({ color: BRAND.blue, toneMapped: false });
 const sideScreenTransforms = [-1, 1].flatMap((side) =>
   FIELD_SCREENS_METRES.xs.map((mx) => {
     const [sx, sz] = mToWorld([mx, side * FIELD_SCREENS_METRES.z]);
@@ -210,7 +210,7 @@ export function Stage({ batch, motion, showFrom, reducedMotion = false }: Props)
         {FLOODLIGHT_HEADS.map(([tx, ty, tz, yaw], i) => (
           <mesh key={i} position={[tx, ty, tz]} rotation={[0.35, yaw, 0]}>
             <boxGeometry args={[3.1, 1.35, 0.52]} />
-            <meshBasicMaterial color="#fff6d6" toneMapped={false} />
+            <meshBasicMaterial color={BRAND.white} toneMapped={false} />
           </mesh>
         ))}
       </group>

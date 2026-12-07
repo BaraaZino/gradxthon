@@ -3,7 +3,8 @@ import { useRef } from 'react';
 import { CylinderGeometry, MathUtils, Mesh } from 'three';
 import { satinOf, stations } from '@/lib/data';
 import type { Profile } from '@/lib/types';
-import { Block, box, COLORS, graduateModel, model, Model, Plinth, Sign, Tree } from '../kit';
+import { graduateModel } from '../avatar';
+import { Block, box, COLORS, model, Model, Plinth, Sign, Tree } from '../kit';
 
 const LOOP_SECONDS = 10;
 const wheel = new CylinderGeometry(0.46, 0.46, 0.3, 16).rotateX(Math.PI / 2);

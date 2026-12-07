@@ -1,7 +1,7 @@
 .wrap {
   width: 100%;
   height: 100%;
-  background: #55ab58;
+  background: #3f9a5c;
 }
 
 .map {
@@ -15,7 +15,7 @@
 }
 
 .block[data-yours='true'] {
-  stroke: #ffd23f;
+  stroke: var(--yellow);
   stroke-width: 3px;
   vector-effect: non-scaling-stroke;
 }
@@ -27,53 +27,53 @@
 
 .route path {
   fill: none;
-  stroke: #ffd23f;
+  stroke: var(--yellow);
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 
 /* A dark edge, so the route stands out on every ground. */
 .route path:first-child {
-  stroke: #002a37;
+  stroke: var(--deep);
 }
 
 .route[data-way-back] path:nth-child(2) {
-  stroke: #ffffff;
+  stroke: #fff;
 }
 
 .route polyline {
   fill: none;
-  stroke: #002a37;
+  stroke: var(--deep);
   stroke-width: 1.8px;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 
 .seat {
-  fill: #ffd23f;
-  stroke: #002a37;
+  fill: var(--yellow);
+  stroke: var(--deep);
   stroke-width: 2.5px;
 }
 
 .walker {
-  fill: #ffffff;
-  stroke: #002a37;
+  fill: #fff;
+  stroke: var(--deep);
   stroke-width: 2.5px;
 }
 
 .leader {
-  stroke: #002a37;
+  stroke: var(--deep);
   stroke-width: 2px;
 }
 
 .label rect {
-  fill: #003e51;
-  stroke: #ffffff;
+  fill: var(--turquoise);
+  stroke: #fff;
   stroke-width: 1px;
 }
 
 .label text {
-  fill: #ffffff;
+  fill: #fff;
   font-family: var(--font-body);
   font-weight: 600;
   text-anchor: middle;
@@ -81,10 +81,10 @@
 }
 
 .label[data-yours] rect {
-  fill: #ffd23f;
-  stroke: #002a37;
+  fill: var(--yellow);
+  stroke: var(--deep);
 }
 
 .label[data-yours] text {
-  fill: #002a37;
+  fill: var(--deep);
 }

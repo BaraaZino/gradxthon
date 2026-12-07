@@ -5,8 +5,9 @@ import { satinOf } from '@/lib/data';
 import { gateToSeatMetres, mToWorld } from '@/lib/routes';
 import { seatOf, zoneBoxOf } from '@/lib/seating';
 import type { Profile } from '@/lib/types';
+import { graduateModel } from '../avatar';
 import { Chevrons } from '../Chevrons';
-import { COLORS, graduateModel, Model } from '../kit';
+import { COLORS, Model, YOUR_ARROWS } from '../kit';
 import { STADIUM_SCALE } from '../layout';
 import { GroundPath } from '../paths';
 import { SeatLabel } from './SeatLabel';
@@ -25,8 +26,8 @@ const beam = (() => {
   return geometry.setAttribute('color', new BufferAttribute(colors, 3));
 })();
 
-const goldBase = new Color('#d99b18');
-const goldLit = new Color('#fff3a8');
+const goldBase = new Color(YOUR_ARROWS.base);
+const goldLit = new Color(YOUR_ARROWS.lit);
 const mixed = new Color();
 
 interface Props {

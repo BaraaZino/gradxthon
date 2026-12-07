@@ -1,5 +1,24 @@
 .journey {
   --gutter: 14px;
+  /* Set from the header's real height in Journey.tsx. */
+  --header-height: 108px;
+  /*
+   * The band and its fade, from the top of the screen to 140px below the header. It is solid behind the chevrons, then
+   * fades behind the second row and on into the sky. The stops follow a smoothstep curve, so neither end shows an edge.
+   */
+  --band: linear-gradient(
+    var(--sky) 48px,
+    color-mix(in srgb, var(--sky) 97.2%, transparent) calc(48px + (100% - 48px) * 0.1),
+    color-mix(in srgb, var(--sky) 89.6%, transparent) calc(48px + (100% - 48px) * 0.2),
+    color-mix(in srgb, var(--sky) 78.4%, transparent) calc(48px + (100% - 48px) * 0.3),
+    color-mix(in srgb, var(--sky) 64.8%, transparent) calc(48px + (100% - 48px) * 0.4),
+    color-mix(in srgb, var(--sky) 50.0%, transparent) calc(48px + (100% - 48px) * 0.5),
+    color-mix(in srgb, var(--sky) 35.2%, transparent) calc(48px + (100% - 48px) * 0.6),
+    color-mix(in srgb, var(--sky) 21.6%, transparent) calc(48px + (100% - 48px) * 0.7),
+    color-mix(in srgb, var(--sky) 10.4%, transparent) calc(48px + (100% - 48px) * 0.8),
+    color-mix(in srgb, var(--sky) 2.8%, transparent) calc(48px + (100% - 48px) * 0.9),
+    transparent
+  );
   background: var(--sky);
   color: var(--ink);
   touch-action: pan-y;
@@ -12,12 +31,34 @@
   height: 100lvh;
 }
 
+/*
+ * The band is drawn twice, cut where the header ends. The header's part covers anything that scrolls under it; the part
+ * below sits in the world, behind the cards, so it never fades their text.
+ */
+.header::before,
+.fade {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: calc(var(--header-height) + 140px);
+  background: var(--band);
+  pointer-events: none;
+}
+
+.header::before {
+  z-index: -1;
+  clip-path: inset(0 0 140px);
+}
+
+.fade {
+  clip-path: inset(var(--header-height) 0 0);
+}
+
 .header {
   position: fixed;
   z-index: 2;
   inset: 0 0 auto;
   padding: max(6px, env(safe-area-inset-top)) var(--gutter) 14px;
-  background: linear-gradient(var(--sky) 80%, transparent);
 }
 
 .info {
@@ -31,8 +72,13 @@
 .info p {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   min-width: 0;
+  min-height: 36px;
   margin: 0;
+  padding: 6px 14px;
+  border-radius: 18px;
+  background: var(--card);
   line-height: 1.4;
   column-gap: 8px;
 }
@@ -45,7 +91,8 @@
   color: var(--muted);
 }
 
-.info button {
+.info button,
+.info .countdown {
   display: flex;
   flex: none;
   align-items: center;
@@ -60,9 +107,19 @@
   cursor: pointer;
 }
 
+.info .countdown {
+  cursor: default;
+}
+
+.info .locked {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .info button[data-preview] {
-  background: var(--gold);
-  color: var(--night);
+  background: var(--yellow);
+  color: var(--turquoise);
 }
 
 /*
@@ -114,7 +171,7 @@
   padding-inline: 12px;
   border: 1px solid rgb(255 255 255 / 22%);
   border-radius: 99px;
-  background: rgb(0 42 55 / 88%);
+  background: color-mix(in srgb, var(--deep) 88%, transparent);
   backdrop-filter: blur(8px);
   color: #ffffff;
   font: 600 13px var(--font-body);
@@ -130,14 +187,21 @@
 }
 
 .sceneTools button[aria-pressed='true'] {
-  border-color: var(--gold);
-  background: var(--gold);
-  color: var(--night);
+  border-color: var(--yellow);
+  background: var(--yellow);
+  color: var(--turquoise);
 }
 
 .sceneTools button:focus-visible {
-  outline: 3px solid var(--gold);
+  outline: 3px solid var(--yellow);
   outline-offset: 2px;
+}
+
+/* On short phones the welcome card grows up into the scene rather than off the bottom of the screen. */
+@media (max-width: 899px) {
+  .stop:first-child {
+    padding-top: 110px;
+  }
 }
 
 @media (min-width: 900px) {

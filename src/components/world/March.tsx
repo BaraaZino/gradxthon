@@ -2,7 +2,8 @@ import { useFrame } from '@react-three/fiber';
 import { useRef } from 'react';
 import { InstancedMesh, Object3D } from 'three';
 import type { Gender } from '@/lib/types';
-import { graduateModel, vertexPaint } from './kit';
+import { graduateModel } from './avatar';
+import { vertexPaint } from './kit';
 import type { GroundPath } from './paths';
 
 interface Props {

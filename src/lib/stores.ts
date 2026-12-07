@@ -39,7 +39,10 @@ function createStoredValue<T>(key: string) {
   return { read, set, use: () => useSyncExternalStore(subscribe, read, () => null) };
 }
 
-export const profileStore = createStoredValue<Profile>('graduate-journey:profile');
+/** Who is on the journey. Remembered on this device once their student ID is found, so the next visit opens on today's station. */
+export const profileStore = createStoredValue<Profile>('graduate-journey:graduate');
+/** When each graduate confirmed they will attend, by graduate ID. Kept on this device: the prototype has no server. */
+export const attendanceStore = createStoredValue<Record<string, number>>('graduate-journey:attendance');
 /** A day chosen with the date control, as a timestamp. Null means the real time. */
 export const previewTimeStore = createStoredValue<number>('graduate-journey:preview-time');
 

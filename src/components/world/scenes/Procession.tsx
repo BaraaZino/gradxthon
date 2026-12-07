@@ -1,13 +1,14 @@
 import { useFrame } from '@react-three/fiber';
-import { useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from 'react';
-import { Color, CylinderGeometry, Group, InstancedMesh, MathUtils, MeshLambertMaterial, Object3D, SphereGeometry } from 'three';
+import { useEffect, useMemo, useRef, type RefObject } from 'react';
+import { Color, CylinderGeometry, Group, InstancedMesh, MathUtils, Object3D } from 'three';
 import { satinOf } from '@/lib/data';
 import type { JourneyMotion } from '@/lib/motion';
 import { mToWorld, processionToStageAndBackMetres } from '@/lib/routes';
 import { seats, STAGE_METRES } from '@/lib/seating';
 import type { Profile } from '@/lib/types';
+import { graduateModel } from '../avatar';
 import { Chevrons } from '../Chevrons';
-import { box, COLORS, graduateModel, model, Model, paint } from '../kit';
+import { box, COLORS, model, Model, vertexPaint, YOUR_ARROWS } from '../kit';
 import { inStadium } from '../layout';
 import { GroundPath } from '../paths';
 import { buildCeremony, LEAD_IN, stageRise } from './ceremony';
@@ -16,6 +17,8 @@ import { SeatMarker } from './SeatMarker';
 import { DECK_TOP } from './Stage';
 
 const YOUR_SIZE = 0.86;
+/** Everyone else is about two thirds of your size, so you stand out. */
+const WALKER_SIZE = 0.57;
 const SEATED_SIZE = 0.62;
 const GROUND = 0.14;
 /** How fast the camera catches up with you, per second. It aims this far ahead, so that it doesn't trail behind. */
@@ -23,8 +26,6 @@ const CAMERA_EASE = 1.8;
 /** Your seat lights up this many seconds before you reach it. Any earlier and the light would cross in front of you. */
 const SEAT_LIGHT = 5;
 
-const body = new CylinderGeometry(0.1, 0.19, 0.71, 8).translate(0, 0.37, 0);
-const head = new SphereGeometry(0.15, 8, 6).translate(0, 0.88, 0);
 const certificate = model([
   { shape: new CylinderGeometry(0.075, 0.075, 0.62, 10), color: COLORS.cream, rotation: [0, 0, Math.PI / 2] },
   { shape: new CylinderGeometry(0.085, 0.085, 0.1, 10), color: COLORS.green, rotation: [0, 0, Math.PI / 2] },
@@ -34,13 +35,11 @@ const flagModel = (color: string, isGrad: boolean) =>
     { shape: box(0.08, 2.7, 0.08, 0), color: COLORS.gold, position: [0, 1.35, 0.16] },
     { shape: box(0.05, 0.82, 1.25, 0), color, position: [0, 2.25, -0.48] },
     ...(isGrad ? [{ shape: box(0.07, 0.16, 1.26, 0), color: COLORS.gold, position: [0, 1.92, -0.48] as [number, number, number] }] : []),
-    { shape: body, color },
-    { shape: head, color: COLORS.white },
   ]);
 
 const walker = new Object3D();
-const goldBase = new Color('#d99b18');
-const goldLit = new Color('#fff3a8');
+const goldBase = new Color(YOUR_ARROWS.base);
+const goldLit = new Color(YOUR_ARROWS.lit);
 const mixed = new Color();
 
 const share = (value: number) => MathUtils.clamp(value, 0, 1);
@@ -62,22 +61,25 @@ interface Props {
 export function Procession({ motion, stop, profile, seating, reducedMotion }: Props) {
   const time = useRef(0);
   const view = useRef<{ x: number; y: number; z: number; azimuth: number; elevation: number; radius: number } | null>(null);
-  const bodies = useRef<InstancedMesh>(null);
-  const heads = useRef<InstancedMesh>(null);
+  /** One set of walkers per college, each in its own satin. */
+  const groups = useRef<(InstancedMesh | null)[]>([]);
   const flagsGroup = useRef<Group>(null);
   const you = useRef<Group>(null);
   const yourCertificate = useRef<Group>(null);
-  const tinted = useMemo(() => new MeshLambertMaterial(), []);
-
   const show = useMemo(() => buildCeremony(profile), [profile]);
   const flagModels = useMemo(() => show.flags.map(({ color, isGrad }) => flagModel(color, isGrad)), [show]);
   const route = useMemo(() => GroundPath.rounded(processionToStageAndBackMetres(profile).points.map(mToWorld), 1.1, 5), [profile]);
-  const yourSeatIndex = show.yourSeat ? seats.indexOf(show.yourSeat) : -1;
-
-  useLayoutEffect(() => {
-    show.walkers.forEach(({ color }, i) => bodies.current?.setColorAt(i, mixed.set(color)));
-    if (bodies.current?.instanceColor) bodies.current.instanceColor.needsUpdate = true;
+  const gender = profile?.gender ?? 'ذكر';
+  const { satins, places } = useMemo(() => {
+    const satins = [...new Set(show.walkers.map(({ satin }) => satin))];
+    const counts = satins.map(() => 0);
+    const places = show.walkers.map(({ satin }) => {
+      const group = satins.indexOf(satin);
+      return { group, index: counts[group]++ };
+    });
+    return { satins: satins.map((satin, i) => ({ satin, count: counts[i] })), places };
   }, [show]);
+  const yourSeatIndex = show.yourSeat ? seats.indexOf(show.yourSeat) : -1;
 
   // Another graduate's show starts from the beginning, with everyone in their seats.
   useEffect(() => {
@@ -140,15 +142,15 @@ export function Procession({ motion, stop, profile, seating, reducedMotion }: Pr
       // Three abreast on the route, then one behind the other in the aisles.
       const side = person.side * Math.max(0.1, 0.5 - Math.max(0, past) * 0.15);
       walker.position.set(x + Math.cos(heading) * side, GROUND + (cheering && person.yourCollege ? hop(i, 0.3, 8) : hop(i, 0.05, 5)), z - Math.sin(heading) * side);
-      walker.scale.setScalar(isYou ? 0.001 : Math.max(0.001, formedUp * share(left / 0.5)));
+      walker.rotation.y = heading;
+      walker.scale.setScalar(isYou ? 0.001 : Math.max(0.001, WALKER_SIZE * formedUp * share(left / 0.5)));
       walker.updateMatrix();
-      bodies.current?.setMatrixAt(i, walker.matrix);
-      heads.current?.setMatrixAt(i, walker.matrix);
+      groups.current[places[i].group]?.setMatrixAt(places[i].index, walker.matrix);
 
       const back = isYou ? share((now - atSeat) / 0.4) : share(-left / 1.5);
       for (const seat of person.seats) seating.current?.setPresence(seat, seat === yourSeatIndex ? 0 : Math.max(1 - formedUp, back));
     });
-    for (const mesh of [bodies.current, heads.current]) if (mesh) mesh.instanceMatrix.needsUpdate = true;
+    for (const mesh of groups.current) if (mesh) mesh.instanceMatrix.needsUpdate = true;
 
     flagsGroup.current?.children.forEach((flag, i) => {
       if (!show.flags[i]) return;
@@ -188,12 +190,24 @@ export function Procession({ motion, stop, profile, seating, reducedMotion }: Pr
         </>
       )}
 
-      <instancedMesh key={`bodies-${show.walkers.length}`} ref={bodies} args={[body, tinted, show.walkers.length]} frustumCulled={false} />
-      <instancedMesh key={`heads-${show.walkers.length}`} ref={heads} args={[head, paint('#ffffff'), show.walkers.length]} frustumCulled={false} />
+      {satins.map(({ satin, count }, i) => (
+        <instancedMesh
+          key={`${gender}-${satin}-${count}`}
+          ref={(mesh) => {
+            groups.current[i] = mesh;
+          }}
+          args={[graduateModel(gender, satin), vertexPaint, count]}
+          frustumCulled={false}
+          castShadow
+        />
+      ))}
 
       <group ref={flagsGroup}>
         {show.flags.map((flag, i) => (
-          <Model key={flag.id} geometry={flagModels[i]} />
+          <group key={flag.id}>
+            <Model geometry={flagModels[i]} />
+            <Model geometry={graduateModel(gender, flag.satin)} scale={WALKER_SIZE} />
+          </group>
         ))}
       </group>
 

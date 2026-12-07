@@ -3,6 +3,7 @@ import { useLayoutEffect, useRef } from 'react';
 import { Color, DoubleSide, Group, InstancedMesh, Object3D } from 'three';
 import { stations } from '@/lib/data';
 import type { JourneyMotion } from '@/lib/motion';
+import { BRAND } from './kit';
 import { seededRandom } from './paths';
 
 const PIECES = 190;
@@ -11,7 +12,7 @@ const DEPTH = 13;
 const BURST_SECONDS = 5;
 /** The steady fall has smaller pieces, so they don't hide the exit sign. */
 const STEADY = 0.6;
-const COLORS = ['#ffd23f', '#00c060', '#ffffff', '#ff7a1a', '#2fd9e8'].map((color) => new Color(color));
+const COLORS = [BRAND.yellow, BRAND.green, BRAND.white, BRAND.blue, BRAND.beige].map((color) => new Color(color));
 const lastStop = stations.length;
 
 const random = seededRandom(11);
@@ -39,6 +40,8 @@ export function Celebration({ motion }: { motion: JourneyMotion }) {
 
     group.current.position.copy(camera.position);
     group.current.quaternion.copy(camera.quaternion);
+    // Shrunk towards the camera when it is close to what it looks at, so the confetti falls in front of it and looks the same.
+    group.current.scale.setScalar(Math.min(1, (motion.focus.distance * 0.7) / DEPTH));
     const height = DEPTH * 0.85;
     const width = (height * size.width) / size.height;
     pieces.forEach(({ x, y, z, spin, speed }, i) => {

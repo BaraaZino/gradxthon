@@ -3,11 +3,11 @@
   "max_seats_per_line": 208,
   "seats_per_row": 20,
   "colleges": [
-    { "code": "CEP", "name": "كلية الهندسة والفيزياء", "color": "#fc4d0f", "satin": "#f2762f", "counts": { "MB": 352, "MG": 272, "FB": 71, "FG": 35 } },
-    { "code": "CCM", "name": "كلية الحوسبة والرياضيات", "color": "#97a5b9", "satin": "#cfd5dc", "counts": { "MB": 430, "MG": 176, "FB": 101, "FG": 102 } },
-    { "code": "KBS", "name": "كلية إدارة الأعمال", "color": "#00497a", "satin": "#1f5fa8", "counts": { "MB": 141, "MG": 207, "FB": 27, "FG": 49 } },
-    { "code": "CDB", "name": "كلية التصميم والبيئة المبنية", "color": "#674838", "satin": "#7a5642", "counts": { "MB": 32, "MG": 305, "FB": 3, "FG": 68 } },
-    { "code": "CCH", "name": "كلية الكيمياء والمواد", "color": "#ffb92a", "satin": "#e3cf7a", "counts": { "MB": 146, "MG": 131, "FB": 58, "FG": 72 } },
-    { "code": "CPG", "name": "كلية البترول وعلوم الأرض", "color": "#981b32", "satin": "#a3243c", "counts": { "MB": 96, "MG": 69, "FB": 25, "FG": 18 } }
+    { "code": "CEP", "name": "كلية الهندسة والفيزياء", "color": "#f58220", "satin": "#f58220", "counts": { "MB": 352, "MG": 272, "FB": 71, "FG": 35 } },
+    { "code": "CCM", "name": "كلية الحوسبة والرياضيات", "color": "#6bbdbe", "satin": "#6bbdbe", "counts": { "MB": 430, "MG": 176, "FB": 101, "FG": 102 } },
+    { "code": "KBS", "name": "كلية إدارة الأعمال", "color": "#004a81", "satin": "#004a81", "counts": { "MB": 141, "MG": 207, "FB": 27, "FG": 49 } },
+    { "code": "CDB", "name": "كلية التصميم والبيئة المبنية", "color": "#8d5035", "satin": "#8d5035", "counts": { "MB": 32, "MG": 305, "FB": 3, "FG": 68 } },
+    { "code": "CCH", "name": "كلية الكيمياء والمواد", "color": "#f0ba4f", "satin": "#f0ba4f", "counts": { "MB": 146, "MG": 131, "FB": 58, "FG": 72 } },
+    { "code": "CPG", "name": "كلية البترول وعلوم الأرض", "color": "#a31f34", "satin": "#a31f34", "counts": { "MB": 96, "MG": 69, "FB": 25, "FG": 18 } }
   ]
 }

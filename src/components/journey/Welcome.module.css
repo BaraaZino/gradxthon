@@ -3,7 +3,7 @@
   padding: 22px 20px 10px;
   border-radius: 22px;
   background: var(--card);
-  box-shadow: 0 8px 36px rgb(22 0 63 / 12%);
+  box-shadow: 0 8px 36px rgb(17 95 102 / 14%);
   color: var(--ink);
 }
 
@@ -18,8 +18,7 @@
   font-size: 16px;
 }
 
-.panel label,
-.panel legend {
+.panel label {
   display: block;
   margin-bottom: 6px;
   padding: 0;
@@ -32,8 +31,7 @@
   gap: 8px;
 }
 
-.panel input:not([type='radio']),
-.panel select {
+.panel input {
   width: 100%;
   min-width: 0;
   height: 50px;
@@ -43,6 +41,11 @@
   background: var(--card);
   color: inherit;
   font: 500 16px var(--font-body);
+  letter-spacing: 0.03em;
+}
+
+.panel input[aria-invalid] {
+  border-color: var(--error);
 }
 
 .primary {
@@ -65,11 +68,36 @@
   scale: 0.97;
 }
 
-.error {
-  margin: 10px 0 0;
-  color: #b3261e;
+.primary:disabled {
+  background: var(--accent);
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.error,
+.hint {
+  margin: 10px 0;
   font-size: 14px;
   line-height: 1.7;
+}
+
+.error {
+  color: var(--ink);
+}
+
+/* The brand's error red is too light for small text on white, so it marks the message instead of colouring it. */
+.error::before {
+  content: '';
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-inline-end: 7px;
+  border-radius: 50%;
+  background: var(--error);
+}
+
+.hint {
+  color: var(--muted);
 }
 
 .choices {
@@ -99,58 +127,10 @@
 }
 
 .choices button:hover {
-  background: var(--accent-soft);
+  background: var(--accent);
+  color: #fff;
 }
 
-.college {
-  display: grid;
-}
-
-.college fieldset {
-  display: flex;
-  gap: 8px;
-  margin: 0 0 12px;
-  padding: 0;
-  border: 0;
-}
-
-.college fieldset label {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  gap: 8px;
-  min-height: 46px;
-  margin: 0;
-  padding-inline: 14px;
-  border: 1.5px solid var(--edge);
-  border-radius: 13px;
-  cursor: pointer;
-}
-
-.college fieldset label:has(:checked) {
-  border-color: var(--accent);
-  background: var(--tint);
-}
-
-.college input {
-  accent-color: var(--accent);
-}
-
-.college select {
-  margin-bottom: 12px;
-}
-
-.lead + .primary {
-  width: 100%;
-}
-
-.link {
-  display: block;
-  min-height: 46px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--accent-text);
-  font: 600 14px var(--font-body);
-  cursor: pointer;
+.choices:last-child {
+  margin-bottom: 10px;
 }

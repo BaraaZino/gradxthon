@@ -27,6 +27,8 @@ export class JourneyMotion {
   readonly focus = { x: 0, y: 0, z: 0, radius: 10, distance: 40 };
   /** Set while a scene moves the camera itself at its stop. */
   follow: FollowedView | null = null;
+  /** A stop whose celebration waits for the camera to get there. */
+  private celebrateAt: number | null = null;
   private listeners = new Set<() => void>();
 
   moveTo(position: number) {
@@ -37,6 +39,10 @@ export class JourneyMotion {
   /** Called by the camera with the position it has reached. */
   arrive(position: number) {
     this.current = position;
+    if (this.celebrateAt !== null && Math.abs(position - this.celebrateAt) < 0.05) {
+      this.celebrateAt = null;
+      this.celebrate();
+    }
   }
 
   lookAt(target: { x: number; y: number; z: number }, radius: number, distance: number) {
@@ -59,6 +65,11 @@ export class JourneyMotion {
   celebrate() {
     this.celebrations += 1;
     this.changed();
+  }
+
+  /** Celebrates once the camera reaches the stop, not while it is still on the way. */
+  celebrateOnArrival(stop: number) {
+    this.celebrateAt = stop;
   }
 
   turnBy(radians: number) {

@@ -1,17 +1,18 @@
 'use client';
 
-import { CalendarDays, Eye, Map as MapIcon, ZoomIn } from 'lucide-react';
+import { CalendarDays, Eye, Lock, Map as MapIcon, ZoomIn } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { StadiumViewMode } from '@/components/world/layout';
 import { StadiumMap2D } from '@/components/world/StadiumMap2D';
-import { collegeByCode, phases, shortCollegeName, stations } from '@/lib/data';
+import { collegeByCode, GRADUATE_STATION, phases, shortCollegeName, stations } from '@/lib/data';
 import { currentStationIndex } from '@/lib/journey';
 import { JourneyMotion } from '@/lib/motion';
 import { previewTimeStore, profileStore, useNow, useReducedMotion } from '@/lib/stores';
 import { ceremonyStart, formatShortDay, timeLeft } from '@/lib/time';
 import type { Profile } from '@/lib/types';
 import { DateDialog, StationListDialog } from './Dialogs';
+import { GraduateCard } from './GraduateCard';
 import styles from './Journey.module.css';
 import { RibbonBar } from './RibbonBar';
 import { SceneBoundary } from './SceneBoundary';
@@ -23,7 +24,8 @@ import { Welcome } from './Welcome';
 /** Loaded after the text, so a slow connection can read the page first. */
 const World = dynamic(() => import('@/components/world/World'), { ssr: false });
 
-const GREETING_TIME = 2200;
+/** Where a graduate lands once their ID is found. Stop 0 is the welcome screen, so station i is stop i + 1. */
+const GRADUATE_STOP = stations.findIndex(({ id }) => id === GRADUATE_STATION) + 1;
 const STADIUM_STATIONS = new Set(['rehearsal', 'gate', 'seating', 'certificate', 'after']);
 
 export function Journey() {
@@ -31,13 +33,13 @@ export function Journey() {
   const [stadiumView, setStadiumView] = useState<StadiumViewMode>('default');
   const [flatMap, setFlatMap] = useState(false);
   const [sceneFailed, setSceneFailed] = useState(false);
-  /** The station someone left to say who they are, so they come back to it and not to today's. */
-  const [returnTo, setReturnTo] = useState<number | null>(null);
+  /** Counts the IDs found, so each one sends the camera to station 1 for the celebration. */
+  const [arrivals, setArrivals] = useState(0);
   const rootRef = useRef<HTMLDivElement>(null);
+  const headerRef = useRef<HTMLElement>(null);
   const listRef = useRef<HTMLDialogElement>(null);
   const dateRef = useRef<HTMLDialogElement>(null);
-  const openedOnToday = useRef(false);
-  const greeting = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const opened = useRef(false);
 
   const reducedMotion = useReducedMotion();
   const profile = profileStore.use();
@@ -53,18 +55,25 @@ export function Journey() {
   const effectiveStadiumView: StadiumViewMode = activeStationId === 'seating' && profile ? stadiumView : 'default';
   const showFlatMap = onStadium && (flatMap || sceneFailed);
 
-  // Going anywhere else on the way means they no longer want to come back.
-  if (returnTo !== null && active !== 0 && active !== returnTo + 1) setReturnTo(null);
-
   // Stop 0 is the welcome screen, so station i is stop i + 1.
   const goToStation = useCallback((index: number) => goTo(index + 1), [goTo]);
 
-  // Someone who has been here before lands on today's station, unless the link names one.
+  // Someone who has been here before lands on today's station, or on the one the link names.
   useEffect(() => {
-    if (openedOnToday.current || today === null) return;
-    openedOnToday.current = true;
-    if (profile && !location.hash) goToStation(today);
+    if (opened.current || today === null) return;
+    opened.current = true;
+    const linked = stations.findIndex(({ id }) => `#${id}` === location.hash);
+    if (profile) goToStation(linked === -1 ? today : linked);
   }, [goToStation, profile, today]);
+
+  // The band's fade continues below the header, behind the cards, so it needs to know where the header ends.
+  useEffect(() => {
+    const header = headerRef.current;
+    if (!header) return;
+    const observer = new ResizeObserver(() => rootRef.current?.style.setProperty('--header-height', `${header.offsetHeight}px`));
+    observer.observe(header);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -83,23 +92,17 @@ export function Journey() {
     setStadiumView((prev) => (prev === mode ? 'default' : mode));
   };
 
-  const start = () => {
-    clearTimeout(greeting.current);
-    goToStation(returnTo ?? today ?? 0);
-    setReturnTo(null);
-  };
-
   const identify = (next: Profile) => {
     profileStore.set(next);
-    motion.celebrate();
-    clearTimeout(greeting.current);
-    greeting.current = setTimeout(start, reducedMotion ? 0 : GREETING_TIME);
+    // The confetti waits for the camera to reach the building, where the graduate celebrates too.
+    motion.celebrateOnArrival(GRADUATE_STOP);
+    setArrivals((count) => count + 1);
   };
 
-  const askWhoFrom = (station: number) => {
-    setReturnTo(station);
-    goTo(0);
-  };
+  // Once the ID is found the stations are on the page, so the camera can set off for station 1.
+  useEffect(() => {
+    if (arrivals) goTo(GRADUATE_STOP);
+  }, [arrivals, goTo]);
 
   const changeDate = (time: number | null) => {
     previewTimeStore.set(time);
@@ -109,8 +112,6 @@ export function Journey() {
   const phase = active === 0 ? 0 : phases.indexOf(stations[active - 1].phase);
   const college = profile && collegeByCode(profile.collegeCode);
   const daysLeft = now === null ? null : timeLeft(now, ceremonyStart);
-  const startLabel =
-    returnTo !== null ? `العودة إلى محطة ${stations[returnTo].title}` : today !== null ? `إلى محطتك الآن: ${stations[today].title}` : 'ابدأ الرحلة';
 
   return (
     <div ref={rootRef} className={styles.journey} data-phase={phase} data-flying={flying || undefined}>
@@ -121,32 +122,41 @@ export function Journey() {
             <World motion={motion} profile={profile} stadiumView={effectiveStadiumView} reducedMotion={reducedMotion} />
           </SceneBoundary>
         )}
+        <div className={styles.fade} />
       </div>
 
-      <header className={styles.header}>
+      <header ref={headerRef} className={styles.header}>
         <RibbonBar
           stations={stations}
           active={active - 1}
           today={today}
+          locked={!profile}
           onSelect={goToStation}
           onOpenList={() => listRef.current?.showModal()}
         />
         <div className={styles.info}>
           <p>
-            {college ? (
+            {profile ? (
               <>
                 {profile.graduate && <strong>{profile.graduate.name}</strong>}
-                <span>{shortCollegeName(college.name)}</span>
+                {college && <span>{shortCollegeName(college.name)}</span>}
               </>
             ) : (
-              <strong>رحلة الخريج</strong>
+              <span className={styles.locked}>
+                <Lock size={14} aria-hidden />
+                المحطات مقفلة
+              </span>
             )}
           </p>
-          <button type="button" data-preview={previewTime !== null || undefined} onClick={() => dateRef.current?.showModal()}>
-            <CalendarDays size={16} aria-hidden />
-            {previewTime !== null && `${formatShortDay(previewTime)}، `}
-            {daysLeft ? `باقي ${daysLeft} على الحفل` : 'تغيير اليوم'}
-          </button>
+          {profile ? (
+            <button type="button" data-preview={previewTime !== null || undefined} onClick={() => dateRef.current?.showModal()}>
+              <CalendarDays size={16} aria-hidden />
+              {previewTime !== null && `${formatShortDay(previewTime)}، `}
+              {daysLeft ? `باقي ${daysLeft} على الحفل` : 'تغيير اليوم'}
+            </button>
+          ) : (
+            daysLeft && <span className={styles.countdown}>باقي {daysLeft} على الحفل</span>
+          )}
         </div>
       </header>
 
@@ -181,28 +191,19 @@ export function Journey() {
 
       <main ref={mainRef}>
         <section className={styles.stop}>
-          <Welcome
-            profile={profile}
-            startLabel={startLabel}
-            onIdentify={identify}
-            onStart={start}
-            onForget={() => {
-              clearTimeout(greeting.current);
-              profileStore.set(null);
-            }}
-          />
+          <Welcome profile={profile} onIdentify={identify} />
         </section>
-        {stations.map((station, i) => (
-          <section key={station.id} id={station.id} className={styles.stop}>
-            <StationCard
-              station={station}
-              profile={profile}
-              now={now}
-              isToday={i === today}
-              onChooseCollege={station.id === 'seating' && !profile ? () => askWhoFrom(i) : undefined}
-            />
-          </section>
-        ))}
+        {/* The stations are only on the page once a graduate is found, so before that nothing can scroll, swipe, tap or link to one. */}
+        {profile &&
+          stations.map((station, i) => (
+            <section key={station.id} id={station.id} className={styles.stop}>
+              {station.id === GRADUATE_STATION ? (
+                <GraduateCard station={station} profile={profile} now={now} onConfirm={() => motion.celebrate()} />
+              ) : (
+                <StationCard station={station} profile={profile} now={now} isToday={i === today} />
+              )}
+            </section>
+          ))}
       </main>
 
       <StationListDialog dialogRef={listRef} stations={stations} active={active - 1} now={now} onSelect={goToStation} />
