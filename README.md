@@ -40,6 +40,13 @@ The site is one page built with Next.js App Router, TypeScript and Three.js thro
 - `npm run start` — serve the production build
 - `npm run lint` — ESLint
 
+## GitHub Pages
+
+In the repository's **Settings → Pages**, set **Source** to **GitHub Actions**.
+The deployment workflow publishes a static export on every push to `main`.
+It reads the site's base path from GitHub Pages so Next.js assets load under
+the repository URL.
+
 ## Source brief
 
 The original Arabic hackathon brief is preserved at [`هاكاثون حفل التخرج، رحلة الخريج.pdf`](./هاكاثون%20حفل%20التخرج،%20رحلة%20الخريج.pdf).
