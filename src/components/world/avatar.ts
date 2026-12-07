@@ -202,12 +202,19 @@ const POSES: Record<Pose, (side: number) => ArmPose> = {
   celebrate: (side) => (side < 0 ? { upper: [-0.12, side * 2.75], fore: [0, side * 0.2] } : { upper: [0, side * 0.62], fore: [0, side * 1.85] }),
 };
 
+interface Options {
+  gender: Gender;
+  stole: string;
+  detail?: Detail;
+  diploma?: boolean;
+}
+
 /**
  * A graduate in the dress the station data describes, built from simple shapes so it stays light.
  * Men: white thobe, white ghutra with black agal, black bisht with gold trim. Women: black gown, black hijab and cap.
- * Both wear a stole in their college's satin and hold their diploma; up close they also wear the KFUPM crest.
+ * Both wear a stole in their college's satin, and can hold their diploma; up close they also wear the KFUPM crest.
  */
-export function buildGraduate({ gender, stole, detail = 'hero' }: { gender: Gender; stole: string; detail?: Detail }): Graduate3D {
+export function buildGraduate({ gender, stole, detail = 'hero', diploma: hasDiploma = true }: Options): Graduate3D {
   const male = gender === 'ذكر';
   const quality = QUALITY[detail];
   const { gown: GOWN, shoulder: shoulderX, head: headY, diploma: held } = BODY[gender];
@@ -348,11 +355,13 @@ export function buildGraduate({ gender, stole, detail = 'hero' }: { gender: Gend
   }
 
   // The diploma: a rolled certificate tied with a gold ribbon, in the right hand.
-  const diploma = new Group();
-  diploma.add(mesh(tube(0.13, 0.13, 1.7), m.paper), mesh(tube(0.145, 0.145, 0.2), m.gold));
-  diploma.position.set(...held);
-  diploma.rotation.set(0.677, -0.399, 1.215);
-  arms[0].fore.add(diploma);
+  if (hasDiploma) {
+    const diploma = new Group();
+    diploma.add(mesh(tube(0.13, 0.13, 1.7), m.paper), mesh(tube(0.145, 0.145, 0.2), m.gold));
+    diploma.position.set(...held);
+    diploma.rotation.set(0.677, -0.399, 1.215);
+    arms[0].fore.add(diploma);
+  }
 
   // The head: face, then the ghutra and agal, or the hijab and cap.
   const head = new Group();
@@ -520,12 +529,12 @@ function bake(root: Group) {
 }
 
 const figures = new Map<string, BufferGeometry>();
-/** A graduate for the world, dressed as at station 1 and holding their diploma. Facing +z, 1.8 tall, one draw call. */
-export function graduateModel(gender: Gender, satin = COLORS.gold) {
-  const key = `${gender} ${satin}`;
+/** A graduate for the world, dressed as at station 1. They hold a diploma only once they have been on the stage. Facing +z, 1.8 tall, one draw call. */
+export function graduateModel(gender: Gender, satin = COLORS.gold, diploma = false) {
+  const key = `${gender} ${satin} ${diploma}`;
   let geometry = figures.get(key);
   if (!geometry) {
-    const graduate = buildGraduate({ gender, stole: satin, detail: 'figure' });
+    const graduate = buildGraduate({ gender, stole: satin, detail: 'figure', diploma });
     figures.set(key, (geometry = bake(graduate.group)));
     graduate.dispose();
   }

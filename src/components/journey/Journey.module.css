@@ -2,8 +2,10 @@
   --gutter: 14px;
   /* Set from the header's real height in Journey.tsx. */
   --header-height: 108px;
+  /* How far the band fades into the scene below the header. Short where the scene is small or has labels near the top. */
+  --fade: 70px;
   /*
-   * The band and its fade, from the top of the screen to 140px below the header. It is solid behind the chevrons, then
+   * The band and its fade, from the top of the screen to --fade below the header. It is solid behind the chevrons, then
    * fades behind the second row and on into the sky. The stops follow a smoothstep curve, so neither end shows an edge.
    */
   --band: linear-gradient(
@@ -40,14 +42,14 @@
   content: '';
   position: absolute;
   inset: 0 0 auto;
-  height: calc(var(--header-height) + 140px);
+  height: calc(var(--header-height) + var(--fade));
   background: var(--band);
   pointer-events: none;
 }
 
 .header::before {
   z-index: -1;
-  clip-path: inset(0 0 140px);
+  clip-path: inset(0 0 var(--fade));
 }
 
 .fade {
@@ -207,6 +209,10 @@
 @media (min-width: 900px) {
   .journey {
     --gutter: 28px;
+  }
+
+  .journey:not([data-flat]) {
+    --fade: 140px;
   }
 
   .sceneTools {

@@ -52,7 +52,7 @@ export const COLORS = {
   leafLight: '#4fa457',
   trunk: '#7a4e2e',
   asphalt: '#4c5a66',
-  track: '#ee5a3a',
+  track: '#bf6248',
   pitch: '#2a8c4e',
   stands: BRAND.blue,
   route: BRAND.turquoise,

@@ -270,7 +270,7 @@ export function Stadium({
           <group key={group}>
             <Chevrons path={exitPaths[group]} spacing={1.65} size={0.68} height={0.22} colorAt={runningLight} />
             {!reducedMotion && (
-              <March path={exitPaths[group]} gender={group} satin={satinOf(profile)} count={24} abreast={2} spacing={2.2} speed={2.2} size={0.85} />
+              <March path={exitPaths[group]} gender={group} satin={satinOf(profile)} diploma count={24} abreast={2} spacing={2.2} speed={2.2} size={0.85} />
             )}
           </group>
         ))}

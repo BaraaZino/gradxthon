@@ -11,6 +11,12 @@ interface Place {
   ofTrip: number;
 }
 
+/** The scroll positions where a card starts being read, and where the trip to the next one begins. */
+interface Stop {
+  start: number;
+  end: number;
+}
+
 /**
  * Turns the page's scroll position into a position on the line.
  * While a card is being read the position stays on its stop; the empty space between cards is the trip to the next one.
@@ -21,8 +27,9 @@ export function useJourneyScroll(motion: JourneyMotion, reducedMotion: boolean) 
   const [active, setActive] = useState(0);
   const [flying, setFlying] = useState(false);
   const flightTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const stopsRef = useRef<Stop[]>([]);
 
-  const readStops = useCallback(() => {
+  const readStops = useCallback((): Stop[] => {
     const sections = [...(mainRef.current?.children ?? [])] as HTMLElement[];
     // A card is at least one screen high, not counting a phone's address bar. `innerHeight` would change each time that bar hides.
     const screen = (sections[0] && parseFloat(getComputedStyle(sections[0]).minHeight)) || window.innerHeight;
@@ -34,7 +41,8 @@ export function useJourneyScroll(motion: JourneyMotion, reducedMotion: boolean) 
 
   const goTo = useCallback(
     (stop: number) => {
-      const stops = readStops();
+      // The stations join the page when a graduate is found, so a jump made right then must measure them first.
+      const stops = (stopsRef.current = readStops());
       if (!stops[stop]) return;
       const near = Math.abs(motion.target - stop) <= 1.01;
       if (near && !reducedMotion) {
@@ -57,7 +65,7 @@ export function useJourneyScroll(motion: JourneyMotion, reducedMotion: boolean) 
   );
 
   useEffect(() => {
-    let stops = readStops();
+    stopsRef.current = readStops();
     let touching = false;
     let width = window.innerWidth;
     let lastY = window.scrollY;
@@ -65,12 +73,14 @@ export function useJourneyScroll(motion: JourneyMotion, reducedMotion: boolean) 
     let settleTimer: ReturnType<typeof setTimeout>;
 
     const placeAt = (y: number): Place => {
+      const stops = stopsRef.current;
       const stop = Math.max(0, stops.findLastIndex(({ start }) => y >= start));
       const { start, end } = stops[stop];
       const next = stops[stop + 1];
       return { stop, intoCard: Math.max(0, Math.min(y, end) - start), ofTrip: next && y > end ? (y - end) / (next.start - end) : 0 };
     };
     const scrollOf = ({ stop, intoCard, ofTrip }: Place) => {
+      const stops = stopsRef.current;
       const { start, end } = stops[stop];
       return ofTrip ? end + (stops[stop + 1].start - end) * ofTrip : Math.min(start + intoCard, end);
     };
@@ -83,7 +93,7 @@ export function useJourneyScroll(motion: JourneyMotion, reducedMotion: boolean) 
       const part = at % 1;
       if (touching || part < 0.01 || part > 0.99) return;
       const forward = direction > 0 ? part > 0.12 : part > 0.88;
-      const stop = stops[Math.floor(at) + (forward ? 1 : 0)];
+      const stop = stopsRef.current[Math.floor(at) + (forward ? 1 : 0)];
       window.scrollTo({ top: forward ? stop.start : stop.end, behavior: reducedMotion ? 'instant' : 'smooth' });
     };
     const settleSoon = () => {
@@ -110,9 +120,9 @@ export function useJourneyScroll(motion: JourneyMotion, reducedMotion: boolean) 
     };
     function onResize() {
       width = window.innerWidth;
-      const before = JSON.stringify(stops);
-      stops = readStops();
-      if (JSON.stringify(stops) !== before) {
+      const before = JSON.stringify(stopsRef.current);
+      stopsRef.current = readStops();
+      if (JSON.stringify(stopsRef.current) !== before) {
         const y = scrollOf(place);
         if (Math.abs(y - window.scrollY) > 1) window.scrollTo({ top: y, behavior: 'instant' });
         // This wasn't the visitor scrolling, so it says nothing about which way they are going.

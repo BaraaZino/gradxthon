@@ -28,7 +28,7 @@ const SEAT_LIGHT = 5;
 
 const certificate = model([
   { shape: new CylinderGeometry(0.075, 0.075, 0.62, 10), color: COLORS.cream, rotation: [0, 0, Math.PI / 2] },
-  { shape: new CylinderGeometry(0.085, 0.085, 0.1, 10), color: COLORS.green, rotation: [0, 0, Math.PI / 2] },
+  { shape: new CylinderGeometry(0.085, 0.085, 0.1, 10), color: COLORS.gold, rotation: [0, 0, Math.PI / 2] },
 ]);
 const flagModel = (color: string, isGrad: boolean) =>
   model([
@@ -77,7 +77,9 @@ export function Procession({ motion, stop, profile, seating, reducedMotion }: Pr
       const group = satins.indexOf(satin);
       return { group, index: counts[group]++ };
     });
-    return { satins: satins.map((satin, i) => ({ satin, count: counts[i] })), places };
+    // Someone in the middle of each college says when all of it has its diplomas.
+    const inCollege = (satin: string) => show.walkers.filter((person) => person.satin === satin);
+    return { satins: satins.map((satin, i) => ({ satin, count: counts[i], middle: inCollege(satin)[counts[i] >> 1] })), places };
   }, [show]);
   const yourSeatIndex = show.yourSeat ? seats.indexOf(show.yourSeat) : -1;
 
@@ -150,7 +152,12 @@ export function Procession({ motion, stop, profile, seating, reducedMotion }: Pr
       const back = isYou ? share((now - atSeat) / 0.4) : share(-left / 1.5);
       for (const seat of person.seats) seating.current?.setPresence(seat, seat === yourSeatIndex ? 0 : Math.max(1 - formedUp, back));
     });
-    for (const mesh of groups.current) if (mesh) mesh.instanceMatrix.needsUpdate = true;
+    satins.forEach(({ satin, middle }, i) => {
+      const mesh = groups.current[i];
+      if (!mesh) return;
+      mesh.geometry = graduateModel(gender, satin, show.hasDiploma(middle, now));
+      mesh.instanceMatrix.needsUpdate = true;
+    });
 
     flagsGroup.current?.children.forEach((flag, i) => {
       if (!show.flags[i]) return;

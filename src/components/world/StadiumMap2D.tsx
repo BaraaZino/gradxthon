@@ -37,7 +37,7 @@ const ground = (
       <line key={end} x1={inner[0]} y1={inner[1]} x2={outer[0]} y2={outer[1]} stroke="var(--beige)" strokeWidth={13} strokeLinecap="square" />
     ))}
     <path d={ovalD(STADIUM_M.standsInner)} fill="var(--beige)" />
-    <path d={ovalD(STADIUM_M.trackOuter)} fill="#e0603f" />
+    <path d={ovalD(STADIUM_M.trackOuter)} fill="#bf6248" />
     <rect x={west} y={north} width={east - west} height={south - north} rx={corner} fill="#2a8c4e" stroke="var(--turquoise)" strokeWidth={5.6} />
     <path d={pathD(STAGE_METRES.outline, true)} fill="var(--deep)" />
     {/* VIP and faculty seats */}

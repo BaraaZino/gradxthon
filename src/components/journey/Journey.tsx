@@ -114,7 +114,7 @@ export function Journey() {
   const daysLeft = now === null ? null : timeLeft(now, ceremonyStart);
 
   return (
-    <div ref={rootRef} className={styles.journey} data-phase={phase} data-flying={flying || undefined}>
+    <div ref={rootRef} className={styles.journey} data-phase={phase} data-flying={flying || undefined} data-flat={showFlatMap || undefined}>
       <div className={styles.world} aria-hidden={!showFlatMap}>
         {showFlatMap && <StadiumMap2D stationId={activeStationId} profile={profile} reducedMotion={reducedMotion} />}
         {!showFlatMap && !sceneFailed && (

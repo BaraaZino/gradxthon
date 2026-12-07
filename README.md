@@ -11,7 +11,7 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000 and choose a demo graduate. To see another day, tap the countdown at the top: the stations only open from 21 March 2027.
+Open http://localhost:3000 and enter a demo student ID: `s202077581` (a woman) or `s202220602` (a man). More are in `src/data/mock_graduates.json`. To see another day, tap the countdown at the top: the stations only open from 21 March 2027.
 
 The site is one page built with Next.js App Router, TypeScript and Three.js through React Three Fiber. See `docs/PLAN.md` for the design and what's next, `docs/COLORS.md` for the colours, and `docs/PROJECT_CONTEXT.md` for the translated brief.
 

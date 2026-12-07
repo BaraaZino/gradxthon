@@ -154,6 +154,9 @@ export function buildCeremony(profile: Profile | null) {
     return { ...(past < 0 ? processionPath.at(distance) : own.at(past)), past, left: own.length - past };
   };
 
+  /** Whether someone in the line has been past the stage, where the diplomas are. */
+  const hasDiploma = ({ offset: behind, ahead }: Pick<Walker, 'offset' | 'ahead'>, time: number) => (ahead ? aheadAt(time) : lineAt(time)) - behind > centre;
+
   /** You, with the detour over the stage. */
   const youAt = (time: number) => {
     if (time > atSteps && time < offStage) return stepsUp.at(stepsUp.length * easeOut((time - atSteps) / CLIMB));
@@ -161,7 +164,7 @@ export function buildCeremony(profile: Profile | null) {
     return placeOf({ offset: 0, ahead: false, home }, time);
   };
 
-  return { walkers, flags, yourWalker, yourSeat, placeOf, youAt, times: { atSteps, onStage, offStage, backInLine, atSeat, end: atSeat + REST } };
+  return { walkers, flags, yourWalker, yourSeat, placeOf, hasDiploma, youAt, times: { atSteps, onStage, offStage, backInLine, atSeat, end: atSeat + REST } };
 }
 
 /** The steps rise from the ground to the deck between these two x positions. */
