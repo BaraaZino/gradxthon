@@ -99,26 +99,34 @@
   inset-block-end: calc(50svh + 8px);
   inset-inline: var(--gutter);
   display: flex;
-  flex-wrap: nowrap;
   justify-content: center;
-  gap: 6px;
+  gap: 8px;
+  pointer-events: none;
 }
 
 .sceneTools button {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  min-block-size: 36px;
-  padding-inline: 10px;
+  justify-content: center;
+  gap: 6px;
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  padding-inline: 12px;
   border: 1px solid rgb(255 255 255 / 22%);
   border-radius: 99px;
   background: rgb(0 42 55 / 88%);
   backdrop-filter: blur(8px);
   color: #ffffff;
-  font: 600 12px var(--font-body);
+  font: 600 13px var(--font-body);
   white-space: nowrap;
+  pointer-events: auto;
   cursor: pointer;
   transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+/* On a phone the map button is only its icon, so all three buttons fit. */
+.sceneTools button span {
+  display: none;
 }
 
 .sceneTools button[aria-pressed='true'] {
@@ -141,13 +149,14 @@
     inset-block-end: 24px;
     inset-inline: auto 74px;
     justify-content: flex-end;
-    gap: 8px;
   }
 
   .sceneTools button {
-    min-block-size: 38px;
-    padding-inline: 14px;
-    font-size: 13px;
+    padding-inline: 16px;
+  }
+
+  .sceneTools button span {
+    display: inline;
   }
 
   .stop {

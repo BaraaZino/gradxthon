@@ -159,22 +159,22 @@ export function Journey() {
                 aria-pressed={effectiveStadiumView === 'seat'}
                 onClick={() => toggleStadiumView('seat')}
               >
-                <ZoomIn size={15} aria-hidden />
-                قرّب على مقعدي
+                <ZoomIn size={16} aria-hidden />
+                قرّب مقعدي
               </button>
               <button
                 type="button"
                 aria-pressed={effectiveStadiumView === 'pov'}
                 onClick={() => toggleStadiumView('pov')}
               >
-                <Eye size={15} aria-hidden />
-                شوف المنصة من مقعدك
+                <Eye size={16} aria-hidden />
+                المنصة من مقعدي
               </button>
             </>
           )}
-          <button type="button" aria-pressed={showFlatMap} onClick={() => setFlatMap((prev) => !prev)}>
-            <MapIcon size={15} aria-hidden />
-            مخطط مبسّط
+          <button type="button" aria-label="مخطط مبسّط" aria-pressed={showFlatMap} onClick={() => setFlatMap((prev) => !prev)}>
+            <MapIcon size={18} aria-hidden />
+            <span>مخطط مبسّط</span>
           </button>
         </div>
       )}
