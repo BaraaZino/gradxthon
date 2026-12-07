@@ -4,7 +4,6 @@ import { Color, Group, Shape, ShapeGeometry } from 'three';
 import { meta, satinOf, stations } from '@/lib/data';
 import type { JourneyMotion } from '@/lib/motion';
 import {
-  gateArrivalMetres,
   mToWorld,
   PROCESSION_GATE_M,
   PROCESSION_START_M,
@@ -20,6 +19,7 @@ import { PROCESSION, STADIUM, type Point } from '../layout';
 import { March } from '../March';
 import { GroundPath, processionPath } from '../paths';
 import { Crowd, type Seating } from './Crowd';
+import { GateWalk } from './GateWalk';
 import { Procession } from './Procession';
 import { SeatMarker } from './SeatMarker';
 import { Stage } from './Stage';
@@ -122,7 +122,6 @@ function Gateway({ at: [x, z], label, color }: { at: Point; label: string; color
 const routeBase = new Color(BRAND.blue);
 const routeLit = new Color(COLORS.gold);
 const mixed = new Color();
-const arrivalPath = GroundPath.rounded(gateArrivalMetres().map(mToWorld), 1.4, 5);
 const eastGatePos = mToWorld(STADIUM_GATES[2].at);
 const maleExitPos = mToWorld(STADIUM_EXITS.ذكر.outer);
 const marchGatePos = mToWorld(PROCESSION_GATE_M);
@@ -246,12 +245,9 @@ export function Stadium({
         )}
       </Near>
 
-      {/* Station 8: Arrival through East Gate (3) */}
+      {/* Station 8: Gathering inside Building 54 and walking through its car park & Schools Rd crossing to East Gate (3) */}
       <Near motion={motion} from={stopOf('gate')} to={stopOf('gate')}>
-        <Chevrons path={arrivalPath} spacing={1.85} size={0.82} height={0.2} colorAt={runningLight} />
-        {!reducedMotion && (
-          <March path={arrivalPath} gender={gender} satin={satinOf(profile)} count={26} abreast={2} spacing={2.1} speed={1.9} size={1.0} />
-        )}
+        <GateWalk motion={motion} stop={stopOf('gate')} profile={profile} reducedMotion={reducedMotion} />
       </Near>
 
       {/* Station 9: Gate → Seat golden walk & seat beacon */}
