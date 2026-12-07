@@ -10,9 +10,9 @@ export type Point = [x: number, z: number];
 export const PLACES = {
   registry: [0, 0],
   gowns: [-27, 1],
-  invitations: [-55, -2],
+  invitations: [-56, -28],
   stadium: [-132, 0],
-  board: [48, 118],
+  board: [-162, 86],
 } satisfies Record<string, Point>;
 
 /** The campus map board, where the parking and bus stations are shown. Size is its width in units; its top stands at height. */
@@ -151,7 +151,7 @@ function boardShots(gender: Gender) {
   const { lots, lines } = transport[gender];
   const corners = lots.flatMap(({ outline, pin }) => (outline ?? [pin]).map(([lat, lon]) => onBoard(lat, lon)));
   const stops = [...lines.flatMap(({ stops, dropoff }) => [...stops, dropoff]), transport.gather, transport.gate];
-  return { parking: overBoard(corners, 62), buses: overBoard(stops.map(({ lat, lon }) => onBoard(lat, lon)), 56) };
+  return { parking: overBoard(corners, 76), buses: overBoard(stops.map(({ lat, lon }) => onBoard(lat, lon)), 74) };
 }
 
 /** One view per stop: the welcome screen, then each station in the data's order. */
@@ -167,8 +167,7 @@ export function shotsFor(profile: Profile | null, stadiumView: StadiumViewMode, 
   return [WELCOME_SHOT, ...stations.map(({ id }) => shotFor(id))];
 }
 
-/** The line on the ground. Points with a station name are where that stop sits on it. */
-const gateOutside = inStadium(EAST_GATE.outside);
+/** The line on the ground through the pre-ceremony stations. Stations 6–11 each have their own campus map or stadium routes. */
 export const LINE: { point: Point; station?: string }[] = [
   { point: [34, 16] },
   { point: [16, 10] },
@@ -176,16 +175,8 @@ export const LINE: { point: Point; station?: string }[] = [
   { point: [-13, 10] },
   { point: [-24, 9.5], station: 'gown-schedule' },
   { point: [-31, 9.5], station: 'gown-pickup' },
-  { point: [-43, 7] },
-  { point: [-55, 6.6], station: 'invitations' },
-  { point: [-67, 4] },
-  { point: [-75, 9], station: 'rehearsal' },
-  { point: [-34, 24] },
-  { point: [22, 82], station: 'parking' },
-  { point: [50, 82], station: 'buses' },
-  { point: [14, 54] },
-  { point: [-22, 14] },
-  { point: [-64, 2] },
-  { point: gateOutside, station: 'gate' },
-  { point: inStadium(EAST_GATE.inner), station: 'seating' },
+  { point: [-42, -7] },
+  { point: [-56, -19.5], station: 'invitations' },
+  { point: [-72, -20] },
+  { point: [-84, -8], station: 'rehearsal' },
 ];

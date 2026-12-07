@@ -222,9 +222,9 @@ function derivePrecinctRoads() {
     return entry ? flatToStadium(entry.slice(1)) : [];
   };
 
-  // Schools Rd northbound (R#93) & southbound (R#120) — exact OSM geometry around the stadium
-  const schoolsNorth = clipPolyline(roadAt(93), -125, 225, -5, 115).map(clearStadium);
-  const schoolsSouth = clipPolyline(roadAt(120), -135, 195, 15, 120).map(clearStadium);
+  // Schools Rd northbound (R#93) & southbound (R#120) — trimmed right past University Blvd junction so they stay well clear of Invitations
+  const schoolsNorth = clipPolyline(roadAt(93), -125, 205, 0, 115).map(clearStadium);
+  const schoolsSouth = clipPolyline(roadAt(120), -135, 205, 5, 120).map(clearStadium);
 
   // Stadium Access Rd wrapping the west and north of Building 36 (R#204 -> R#205 -> R#208 -> connector to Schools Rd)
   const accessWest = [
@@ -236,8 +236,8 @@ function derivePrecinctRoads() {
     [199, 1] as MetrePoint,
   ].map(clearStadium);
 
-  // University Blvd (north-east background beyond the car park, R#4)
-  const universityBlvd = clipPolyline(roadAt(4), 90, 275, -135, 115);
+  // University Blvd (north-east background beyond the car park, R#4 — stops just past the Schools Rd junction)
+  const universityBlvd = clipPolyline(roadAt(4), 175, 275, -18, 115);
 
   // Car park access lanes & connector by Building 54 (R#105, R#109, R#114, R#119, R#221, R#222)
   const carParkLanes: RoadLineM[] = [

@@ -60,8 +60,8 @@ const scatter = (count: number, seed: number) =>
     z: -75 + random(seed + i + 0.3) * 175,
     size: 0.8 + random(seed + i + 0.6) * 0.8,
   })).filter(({ x, z }) => clear(x, z));
-const trees = scatter(260, 1);
-const bushes = scatter(260, 1000);
+const trees = scatter(190, 1);
+const bushes = scatter(190, 1000);
 
 function Scatter({ geometry, places, castShadow = false }: { geometry: BufferGeometry; places: typeof trees; castShadow?: boolean }) {
   const mesh = useRef<InstancedMesh>(null);

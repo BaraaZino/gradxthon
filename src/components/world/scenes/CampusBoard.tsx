@@ -26,7 +26,7 @@ import { stations, transport } from '@/lib/data';
 import type { JourneyMotion } from '@/lib/motion';
 import type { Gender } from '@/lib/types';
 import { drawCampusMap, fontFamily } from '../campusMap';
-import { boardExtrasFade } from '../gateTransition';
+import { boardExtrasFade, MAP_CUT } from '../gateTransition';
 import { BRAND, YOUR_ARROWS } from '../kit';
 import { BOARD, fromBoardMetres, onBoard, PLACES, type Point } from '../layout';
 
@@ -352,22 +352,43 @@ const nearness = (position: number, stop: number) => MathUtils.smoothstep(1 - Ma
 /** Stations 6 and 7: the real campus map on the ground, with the graduate's car parks, then their buses, marked on it. */
 export function CampusBoard({ motion, gender, reducedMotion }: { motion: JourneyMotion; gender: Gender; reducedMotion: boolean }) {
   const texture = useMemo(() => drawCampusMap(TEXTURE_SIZE), []);
+  const boardGroup = useRef<Group>(null);
+  const boardMaterial = useRef<MeshBasicMaterial>(null);
   const parking = useRef(0);
   const buses = useRef(0);
   const stadiumPin = useRef(1);
   useFrame(() => {
-    const fade = boardExtrasFade(motion, reducedMotion);
-    parking.current = nearness(motion.current, parkingStop) * fade;
-    buses.current = nearness(motion.current, busesStop) * fade;
+    const pos = motion.current;
+    // Fade the 2D campus map in smoothly for stations 6 & 7, hold solid up through the 7 -> 8 cut, and hide completely elsewhere.
+    let boardAlpha: number;
+    if (reducedMotion) {
+      const stop = Math.round(pos);
+      boardAlpha = stop === parkingStop || stop === busesStop ? 1 : 0;
+    } else if (pos < parkingStop) {
+      boardAlpha = MathUtils.smoothstep(pos, parkingStop - 0.8, parkingStop - 0.25);
+    } else if (pos <= busesStop) {
+      boardAlpha = 1;
+    } else if (motion.flyingTo === null) {
+      boardAlpha = pos < busesStop + MAP_CUT ? 1 : 0;
+    } else {
+      boardAlpha = 1 - MathUtils.smoothstep(pos, busesStop + 0.15, busesStop + 0.55);
+    }
+
+    if (boardGroup.current) boardGroup.current.visible = boardAlpha > 0.005;
+    if (boardMaterial.current) boardMaterial.current.opacity = boardAlpha;
+
+    const fade = boardExtrasFade(motion, reducedMotion) * boardAlpha;
+    parking.current = nearness(pos, parkingStop) * fade;
+    buses.current = nearness(pos, busesStop) * fade;
     stadiumPin.current = fade;
     motion.setOnMap(Math.max(parking.current, buses.current) > 0.5);
   });
 
   return (
-    <group>
+    <group ref={boardGroup}>
       <mesh position={[PLACES.board[0], TOP, PLACES.board[1]]} rotation-x={-Math.PI / 2} renderOrder={1}>
         <planeGeometry args={[BOARD.size, BOARD.size]} />
-        <meshBasicMaterial map={texture} toneMapped={false} transparent depthWrite={false} fog={false} />
+        <meshBasicMaterial ref={boardMaterial} map={texture} toneMapped={false} transparent depthWrite={false} fog={false} />
       </mesh>
       <Shown shown={stadiumPin} above={0.4}>
         <Marker point={onBoard(STADIUM.lat, STADIUM.lon)} icon="stadium" label="الاستاد الرياضي" color={BRAND.turquoise} pixels={28} />
