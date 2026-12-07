@@ -112,8 +112,8 @@ const hall = mergeGeometries([
 ]);
 
 /**
- * Building 54, the exhibition hall (مبنى المعارض). Centred on its own origin, with the front facing +z.
- * Pickup buildings we haven't modelled yet use the same hall under their own `sign`.
+ * Building 54, the exhibition hall (مبنى المعارض), where men collect their gowns. Centred on its own origin, with the front facing +z.
+ * A pickup building we haven't modelled borrows the same hall under its own `sign`.
  */
 export function Building54({ sign = 'مبنى المعارض 54', ...props }: ThreeElements['group'] & { sign?: string }) {
   return (

@@ -5,6 +5,7 @@ import { satinOf, stations } from '@/lib/data';
 import { fromRiyadh, toRiyadhInput } from '@/lib/time';
 import type { Gender, Profile } from '@/lib/types';
 import { Building54 } from '../buildings/Building54';
+import { Building68 } from '../buildings/Building68';
 import { Block, box, COLORS, model, Model, Plinth, Sign, Tree, type Part } from '../kit';
 
 const GOWNS = 5;
@@ -51,8 +52,12 @@ export function Gowns({ profile }: { profile: Profile | null }) {
   return (
     <group>
       <Plinth radius={11.5} position-z={-4} />
-      {/* Men collect from building 54 and women from building 68, which shares its design until it has a model of its own. */}
-      <Building54 sign={building === '54' ? undefined : `مبنى ${building ?? ''}`} position={[0, 0.3, -6.6]} scale={0.9} />
+      {/* Men collect from building 54 and women from building 68. A building we haven't modelled borrows 54's hall under its own number. */}
+      {building === '68' ? (
+        <Building68 position={[0, 0.3, -6.4]} scale={0.9} />
+      ) : (
+        <Building54 sign={building === '54' ? undefined : `مبنى ${building ?? ''}`} position={[0, 0.3, -6.6]} scale={0.9} />
+      )}
 
       <group position={[6.6, 0.3, 1.5]} rotation={[-0.1, -0.18, 0]}>
         <Block size={[3.7, 3.9, 0.4]} color={COLORS.white} position={[0, 2.15, 0]} />
