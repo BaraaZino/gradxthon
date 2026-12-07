@@ -2,7 +2,7 @@
 
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { collegeByCode } from '@/lib/data';
-import { PROCESSION_M, SE_TUNNEL, STADIUM_M, SURROUNDINGS_M, SW_TUNNEL, type MetrePoint } from '@/lib/routes';
+import { PROCESSION_M, ROADS_M, SE_TUNNEL, STADIUM_M, SW_TUNNEL, type MetrePoint } from '@/lib/routes';
 import { seatZones, STAGE_METRES, zoneOf } from '@/lib/seating';
 import { stadiumMapView } from '@/lib/stadiumMap';
 import type { Profile } from '@/lib/types';
@@ -27,8 +27,8 @@ const { west, east, north, south, corner } = PROCESSION_M;
 const ground = (
   <>
     <g fill="none" stroke="#4c5a66" strokeLinecap="round" strokeLinejoin="round">
-      <path d={pathD(SURROUNDINGS_M.schoolsRoad)} strokeWidth={11} />
-      <path d={pathD(SURROUNDINGS_M.westRoad)} strokeWidth={8.5} />
+      <path d={pathD(ROADS_M.schools)} strokeWidth={11} />
+      <path d={pathD(ROADS_M.access)} strokeWidth={8.5} />
     </g>
     <path d={`${ovalD(STADIUM_M.standsOuter)}${ovalD(STADIUM_M.standsInner)}`} fill="#1a8a9c" fillRule="evenodd" stroke="#ebd8b7" strokeWidth={1.6} />
     <rect x={-44} y={-STADIUM_M.standsOuter - 12} width={88} height={13} rx={2.5} fill="#ebd8b7" />

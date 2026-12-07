@@ -133,13 +133,10 @@ export const STADIUM_EXITS: Record<Gender, { name: string; inner: MetrePoint; ou
   },
 };
 
-/** Immediate campus landmarks around Building 36, in stadium-local metres (from Google Maps & gates map). */
-export const SURROUNDINGS_M = {
-  parking60: { x: -24, z: 120, width: 88, depth: 28, rotationY: -0.05, label: 'موقف 60' },
-  parking54: { x: 158, z: 18, width: 26, depth: 28, rotationY: 0.28, label: 'موقف 54' },
-  parking59: { x: -146, z: -70, width: 34, depth: 46, rotationY: 0.14, label: 'موقف 59' },
-  /** Schools Rd running along the south & east sides between the stadium and the parking lots. */
-  schoolsRoad: [
+/** The two roads around Building 36, in stadium-local metres (from Google Maps and the gates map). */
+export const ROADS_M: { schools: MetrePoint[]; access: MetrePoint[] } = {
+  /** Schools Rd, along the south and east sides. */
+  schools: [
     [-125, 114],
     [-60, 100],
     [15, 97],
@@ -148,9 +145,9 @@ export const SURROUNDINGS_M = {
     [129, 36],
     [134, -22],
     [118, -76],
-  ] as MetrePoint[],
-  /** Stadium Access Rd looping behind the west/SW side from Male Exit toward Parking 59 and north. */
-  westRoad: [
+  ],
+  /** Stadium Access Rd, from the men's exit around the west and north sides. */
+  access: [
     [-60, 100],
     [-112, 82],
     [-136, 44],
@@ -159,7 +156,7 @@ export const SURROUNDINGS_M = {
     [-70, -100],
     [40, -102],
     [118, -76],
-  ] as MetrePoint[],
+  ],
 };
 
 export const mToWorld = ([x, z]: MetrePoint): [number, number] => [x * SCALE, z * SCALE];

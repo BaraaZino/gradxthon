@@ -27,7 +27,7 @@ const stepsUp = GroundPath.rounded(STAGE_STEPS_UP_M.map(mToWorld), 0.8);
 const stepsDown = GroundPath.rounded(STAGE_STEPS_DOWN_M.map(mToWorld), 0.8);
 /** Where the steps leave the route, where the line waits, and where the steps join the route again. */
 const [leave, centre, rejoin] = [STAGE_STEPS_UP_M[0], [PROCESSION_M.west, 0] as const, STAGE_STEPS_DOWN_M[STAGE_STEPS_DOWN_M.length - 1]].map(
-  ([x, z]) => processionPath.distanceTo(mToWorld([x, z])),
+  ([x, z]) => processionPath.closestTo(mToWorld([x, z])).distance,
 );
 const start = leave - APPROACH;
 
@@ -142,7 +142,7 @@ export function buildCeremony(profile: Profile | null) {
   const yourOffset = yourWalker?.offset ?? 0;
   for (const person of [...walkers, ...flags]) person.offset -= yourOffset;
   const home = yourSeat ? homeOf(yourSeat) : (yourWalker?.home ?? processionPath);
-  const turnIn = processionPath.distanceTo([home.points[0].x, home.points[0].z]);
+  const turnIn = processionPath.closestTo([home.points[0].x, home.points[0].z]).distance;
   const atSeat = backInLine + (turnIn - rejoin + home.length + ((HOME_SPEED - MARCH_SPEED) * SPEED_UP) / 2) / HOME_SPEED;
 
   /** Where someone in the line is, how far past the turn off the route, and how far from their seat. */

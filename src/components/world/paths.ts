@@ -85,8 +85,8 @@ export class GroundPath {
     return { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t, heading: Math.atan2(b.x - a.x, b.z - a.z) };
   }
 
-  /** How far along the path its closest point to a place is. */
-  distanceTo([x, z]: Point) {
+  /** The path's closest point to a place: how far along the path it is, and how far it is from the place. */
+  closestTo([x, z]: Point) {
     let best = { gap: Infinity, distance: 0 };
     for (let i = 1; i < this.points.length; i++) {
       const a = this.points[i - 1];
@@ -96,7 +96,7 @@ export class GroundPath {
       const gap = Math.hypot(a.x + (b.x - a.x) * t - x, a.z + (b.z - a.z) * t - z);
       if (gap < best.gap) best = { gap, distance: this.distances[i - 1] + span * t };
     }
-    return best.distance;
+    return best;
   }
 
   /** Distance to a sample made by `smooth`, which places `samplesPerPoint` samples between given points. */

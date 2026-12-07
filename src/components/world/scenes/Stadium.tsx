@@ -162,7 +162,7 @@ export function Stadium({
 
   return (
     <group>
-      {/* Surrounding roads (Schools Rd, Stadium Access Rd), Parking 60/54/59, KFUPM stand sign & Guest Gates */}
+      {/* Surrounding roads (Schools Rd, Stadium Access Rd), KFUPM stand sign & Guest Gates */}
       <Surroundings />
 
       {/* Stadium ground layers: outer apron, concrete inner concourse, terracotta track, procession lane, pitch & white lines */}

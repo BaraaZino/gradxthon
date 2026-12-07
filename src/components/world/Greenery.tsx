@@ -1,7 +1,9 @@
 import { useLayoutEffect, useRef } from 'react';
 import { IcosahedronGeometry, InstancedMesh, Object3D, type BufferGeometry } from 'three';
+import { gateArrivalMetres, mToWorld, ROADS_M } from '@/lib/routes';
 import { COLORS, model, treeGeometry, vertexPaint } from './kit';
-import { LINE, PLACES, STADIUM } from './layout';
+import { inStadium, LINE, PLACES, STADIUM } from './layout';
+import { GroundPath } from './paths';
 
 const bush = model([
   { shape: new IcosahedronGeometry(0.7, 1), color: COLORS.leafMid, position: [0, 0.35, 0], scale: [1, 0.75, 1] },
@@ -14,16 +16,15 @@ const random = (seed: number) => {
   return value - Math.floor(value);
 };
 
-/** Keeps trees off the scenes, the stadium precinct (roads and parking lots) and the line. */
+/** The roads around the stadium and the graduates' way in, as lines on the ground. */
+const roads = [ROADS_M.schools, ROADS_M.access, gateArrivalMetres()].map((points) => GroundPath.rounded(points.map((point) => inStadium(mToWorld(point)))));
+const ROADSIDE = 4;
+
+/** Keeps trees off the scenes, the stadium, its roads and the line. */
 const clear = (x: number, z: number) => {
   const { stadium, ...others } = PLACES;
-  const sx = x - stadium[0];
-  const sz = z - stadium[1];
-  if (Math.hypot(Math.max(0, Math.abs(sx) - STADIUM.straight), sz) < STADIUM.outer + 12) return false;
-  // Keep Parking 60, East Gate, Parking 54 and Parking 59 clear of random lawn trees.
-  if (sx > -30 && sx < 14 && sz > 35 && sz < 51) return false;
-  if (sx > 28 && sx < 62 && sz > 4 && sz < 43) return false;
-  if (sx > -62 && sx < -40 && sz > -38 && sz < -10) return false;
+  if (Math.hypot(Math.max(0, Math.abs(x - stadium[0]) - STADIUM.straight), z - stadium[1]) < STADIUM.outer + 12) return false;
+  if (roads.some((road) => road.closestTo([x, z]).gap < ROADSIDE)) return false;
   if (Object.values(others).some(([px, pz]) => Math.hypot(x - px, z - pz) < 14)) return false;
   return LINE.every(({ point: [px, pz] }) => Math.hypot(x - px, z - pz) > 9);
 };
