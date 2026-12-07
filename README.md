@@ -25,6 +25,7 @@ The site is one page built with Next.js App Router, TypeScript and Three.js thro
 | `src/components/world/` | The 3D world: camera, sky, shared models |
 | `src/components/world/layout.ts` | Where each scene stands and how the camera sees each station |
 | `src/components/world/scenes/` | One file per scene |
+| `src/components/world/buildings/` | Real campus buildings, each ready to place anywhere |
 
 ## Team workflow
 

@@ -59,8 +59,8 @@ const WELCOME_SHOT = at(PLACES.registry, [-13, 6.5, 2], 68, 14, 14);
 
 const SHOTS: Record<string, Shot> = {
   'graduation-status': at(PLACES.registry, [1.4, 3.6, -2], 38, 12, 9.4),
-  'gown-schedule': at(PLACES.gowns, [3.2, 2.6, 2], -14, 12, 5.6),
-  'gown-pickup': at(PLACES.gowns, [-3.6, 2.2, 3], 16, 10, 4.2),
+  'gown-schedule': at(PLACES.gowns, [2.8, 3, 0], -20, 11, 5.6),
+  'gown-pickup': at(PLACES.gowns, [-2.4, 2, 1], 12, 10, 5),
   invitations: at(PLACES.invitations, [0, 3.4, 0], 22, 12, 5.6),
   rehearsal: at(PLACES.stadium, [6, 0, 2], 52, 34, 25),
   parking: at(PLACES.parking, [0, 1, 0], 34, 30, 8.6),

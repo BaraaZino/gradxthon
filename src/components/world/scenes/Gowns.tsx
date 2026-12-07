@@ -4,6 +4,7 @@ import { CylinderGeometry, Group } from 'three';
 import { satinOf, stations } from '@/lib/data';
 import { fromRiyadh, toRiyadhInput } from '@/lib/time';
 import type { Gender, Profile } from '@/lib/types';
+import { Building54 } from '../buildings/Building54';
 import { Block, box, COLORS, model, Model, Plinth, Sign, Tree, type Part } from '../kit';
 
 const GOWNS = 5;
@@ -30,6 +31,20 @@ const gownParts: Record<Gender, (satin: string) => Part[]> = {
 const pickup = stations.find((station) => station.id === 'gown-pickup');
 const monthFormat = new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn', { month: 'long', timeZone: 'UTC' });
 
+/** Stands in for any pickup building we haven't modelled. */
+const PlainBuilding = ({ number = '' }: { number?: string }) => (
+  <group position-z={-3.8}>
+    <Block size={[12.5, 4.8, 4]} color={COLORS.lilac} position={[0, 2.7, 0]} />
+    <Block size={[13.1, 0.5, 4.6]} color={COLORS.white} position={[0, 5.2, 0]} />
+    {[-4.7, -2.9, 2.9, 4.7].map((x) => (
+      <Block key={x} size={[1.2, 1.9, 0.15]} radius={0.05} color={COLORS.white} position={[x, 3.1, 2]} />
+    ))}
+    <Block size={[2.6, 3.2, 0.3]} color={COLORS.deep} position={[0, 1.9, 2]} />
+    <Block size={[3.4, 0.3, 1.5]} color={COLORS.gold} position={[0, 3.7, 2.5]} />
+    <Sign width={1.9} height={1} lines={[{ text: number, size: 0.8, color: COLORS.white }]} background={COLORS.purple} position={[0, 4.4, 2.03]} />
+  </group>
+);
+
 /** Stations 2 and 3: your pickup day on a calendar, and the gowns at your building. */
 export function Gowns({ profile }: { profile: Profile | null }) {
   const rack = useRef<Group>(null);
@@ -42,26 +57,17 @@ export function Gowns({ profile }: { profile: Profile | null }) {
   const gender = profile?.gender ?? 'ذكر';
   const satin = satinOf(profile) ?? COLORS.gold;
   const gown = useMemo(() => model(gownParts[gender](satin)), [gender, satin]);
-  const location = profile && (profile.gender === 'ذكر' ? pickup?.male : pickup?.female)?.location;
+  const location = (gender === 'ذكر' ? pickup?.male : pickup?.female)?.location;
   const building = location?.match(/\d+/)?.[0];
   const day = profile?.graduate?.gown_pickup_date ?? (pickup ? toRiyadhInput(fromRiyadh(pickup.opens_at)).slice(0, 10) : '');
   const month = day && monthFormat.format(new Date(day));
 
   return (
     <group>
-      <Plinth radius={9.5} />
-      <Block size={[12.5, 4.8, 4]} color={COLORS.lilac} position={[0, 2.7, -3.8]} />
-      <Block size={[13.1, 0.5, 4.6]} color={COLORS.white} position={[0, 5.2, -3.8]} />
-      {[-4.7, -2.9, 2.9, 4.7].map((x) => (
-        <Block key={x} size={[1.2, 1.9, 0.15]} radius={0.05} color={COLORS.white} position={[x, 3.1, -1.8]} />
-      ))}
-      <Block size={[2.6, 3.2, 0.3]} color={COLORS.deep} position={[0, 1.9, -1.8]} />
-      <Block size={[3.4, 0.3, 1.5]} color={COLORS.gold} position={[0, 3.7, -1.3]} />
-      {building && (
-        <Sign width={1.9} height={1} lines={[{ text: building, size: 0.8, color: COLORS.white }]} background={COLORS.purple} position={[0, 4.4, -1.77]} />
-      )}
+      <Plinth radius={11.5} position-z={-4} />
+      {building === '54' ? <Building54 position={[0, 0.3, -6.6]} scale={0.9} /> : <PlainBuilding number={building} />}
 
-      <group position={[3.8, 0.3, 2.4]} rotation={[-0.1, -0.18, 0]}>
+      <group position={[6.6, 0.3, 1.5]} rotation={[-0.1, -0.18, 0]}>
         <Block size={[3.7, 3.9, 0.4]} color={COLORS.white} position={[0, 2.15, 0]} />
         <Sign width={3.3} height={2.35} lines={[{ text: String(Number(day.slice(-2))), size: 0.78, color: COLORS.purple }]} position={[0, 1.6, 0.22]} />
         <Sign width={3.7} height={0.95} lines={[{ text: month, size: 0.6, color: COLORS.white }]} background={COLORS.purple} position={[0, 3.45, 0.22]} />
@@ -70,7 +76,7 @@ export function Gowns({ profile }: { profile: Profile | null }) {
         ))}
       </group>
 
-      <group position={[-3.7, 0.3, 2.6]} rotation-y={0.12}>
+      <group position={[-5, 0.3, 2.6]} rotation-y={0.12}>
         {[-2.6, 2.6].map((x) => (
           <group key={x}>
             <Block size={[0.16, 3.5, 0.16]} radius={0.05} color={COLORS.gold} position={[x, 1.75, 0]} />
@@ -84,8 +90,8 @@ export function Gowns({ profile }: { profile: Profile | null }) {
           ))}
         </group>
       </group>
-      <Tree position={[7.6, 0.3, -1.4]} scale={1.2} />
-      <Tree position={[-7.7, 0.3, -0.6]} rotation-y={2} />
+      <Tree position={[9.6, 0.3, -2.4]} scale={1.2} />
+      <Tree position={[-9.6, 0.3, -2]} rotation-y={2} />
     </group>
   );
 }
