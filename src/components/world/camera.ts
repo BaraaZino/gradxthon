@@ -1,19 +1,9 @@
 import { MathUtils, Vector3, type PerspectiveCamera } from 'three';
+import { freeArea } from '@/lib/freeArea';
 import type { Shot } from './layout';
 
 export const FIELD_OF_VIEW = 32;
 const HALF_VIEW = Math.tan(MathUtils.degToRad(FIELD_OF_VIEW / 2));
-
-/** These match the header, card width and phone breakpoint in Journey.module.css. */
-const HEADER = 96;
-const CARD_COLUMN = 460;
-const WIDE = 900;
-
-/** The part of the screen no card covers. The camera centres and fits its subject there. */
-export function freeArea(width: number, height: number) {
-  if (width >= WIDE) return { left: 0, top: HEADER, width: width - CARD_COLUMN, height: height - HEADER };
-  return { left: 0, top: HEADER, width, height: height * 0.5 - HEADER };
-}
 
 export interface Pose {
   target: Vector3;

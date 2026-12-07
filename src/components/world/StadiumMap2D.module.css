@@ -1,77 +1,90 @@
 .wrap {
-  display: grid;
-  place-items: center;
   width: 100%;
   height: 100%;
-  padding: 96px 14px 50svh;
-  background: radial-gradient(circle at 50% 42%, #185e6c 0%, #002a37 82%);
+  background: #55ab58;
 }
 
-.svg {
+.map {
+  display: block;
   width: 100%;
   height: 100%;
-  max-width: 780px;
-  max-height: 100%;
-  overflow: visible;
 }
 
-.lotLabel {
-  fill: #ffffff;
-  font: 600 6.2px var(--font-body);
+.block {
+  fill: var(--college);
 }
 
-.bldgLabel {
-  fill: #002a37;
-  font: 700 6.5px var(--font-display);
+.block[data-yours='true'] {
+  stroke: #ffd23f;
+  stroke-width: 3px;
+  vector-effect: non-scaling-stroke;
 }
 
-.stageLabel {
-  fill: #ffd23f;
-  font: 700 5.6px var(--font-display);
+/* The other colleges turn pale, so yours stands out. */
+.block[data-yours='false'] {
+  fill: color-mix(in srgb, var(--college) 40%, #cfe8d0);
 }
 
-.smallTag {
-  fill: #fff4dc;
-  font: 700 5.6px var(--font-display);
-}
-
-.bandLabel {
-  fill: #ffffff;
-  font: 700 4.6px var(--font-body);
-  paint-order: stroke;
-  stroke: #002a37;
-  stroke-width: 1.5px;
+.route path {
+  fill: none;
+  stroke: #ffd23f;
+  stroke-linecap: round;
   stroke-linejoin: round;
 }
 
-.gateNum {
-  fill: #ffffff;
-  font: 700 7.4px var(--font-display);
+/* A dark edge, so the route stands out on every ground. */
+.route path:first-child {
+  stroke: #002a37;
 }
 
-.exitTag {
+.route[data-way-back] path:nth-child(2) {
+  stroke: #ffffff;
+}
+
+.route polyline {
+  fill: none;
+  stroke: #002a37;
+  stroke-width: 1.8px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.seat {
   fill: #ffd23f;
-  font: 700 6.4px var(--font-display);
+  stroke: #002a37;
+  stroke-width: 2.5px;
 }
 
-.animatedRoute {
-  @media (prefers-reduced-motion: no-preference) {
-    animation: march 1.4s linear infinite;
-  }
+.walker {
+  fill: #ffffff;
+  stroke: #002a37;
+  stroke-width: 2.5px;
 }
 
-@keyframes march {
-  from {
-    stroke-dashoffset: 16;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
+.leader {
+  stroke: #002a37;
+  stroke-width: 2px;
 }
 
-@media (min-width: 900px) {
-  .wrap {
-    padding-block: 106px 28px;
-    padding-inline: 468px 28px;
-  }
+.label rect {
+  fill: #003e51;
+  stroke: #ffffff;
+  stroke-width: 1px;
+}
+
+.label text {
+  fill: #ffffff;
+  font-family: var(--font-body);
+  font-weight: 600;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+.label[data-yours] rect {
+  fill: #ffd23f;
+  stroke: #002a37;
+}
+
+.label[data-yours] text {
+  fill: #002a37;
 }

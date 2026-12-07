@@ -30,6 +30,7 @@ export function Journey() {
   const [motion] = useState(() => new JourneyMotion());
   const [stadiumView, setStadiumView] = useState<StadiumViewMode>('default');
   const [flatMap, setFlatMap] = useState(false);
+  const [sceneFailed, setSceneFailed] = useState(false);
   /** The station someone left to say who they are, so they come back to it and not to today's. */
   const [returnTo, setReturnTo] = useState<number | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -50,7 +51,7 @@ export function Journey() {
   const activeStationId = activeStation?.id ?? null;
   const onStadium = activeStationId !== null && STADIUM_STATIONS.has(activeStationId);
   const effectiveStadiumView: StadiumViewMode = activeStationId === 'seating' && profile ? stadiumView : 'default';
-  const showFlatMap = flatMap && onStadium;
+  const showFlatMap = onStadium && (flatMap || sceneFailed);
 
   // Going anywhere else on the way means they no longer want to come back.
   if (returnTo !== null && active !== 0 && active !== returnTo + 1) setReturnTo(null);
@@ -114,10 +115,9 @@ export function Journey() {
   return (
     <div ref={rootRef} className={styles.journey} data-phase={phase} data-flying={flying || undefined}>
       <div className={styles.world} aria-hidden={!showFlatMap}>
-        {showFlatMap ? (
-          <StadiumMap2D stationId={activeStationId} profile={profile} reducedMotion={reducedMotion} />
-        ) : (
-          <SceneBoundary fallback={<StadiumMap2D stationId={activeStationId} profile={profile} reducedMotion={reducedMotion} />}>
+        {showFlatMap && <StadiumMap2D stationId={activeStationId} profile={profile} reducedMotion={reducedMotion} />}
+        {!showFlatMap && !sceneFailed && (
+          <SceneBoundary onFail={() => setSceneFailed(true)}>
             <World motion={motion} profile={profile} stadiumView={effectiveStadiumView} reducedMotion={reducedMotion} />
           </SceneBoundary>
         )}
@@ -150,7 +150,7 @@ export function Journey() {
         </div>
       </header>
 
-      {onStadium && !flying && (
+      {onStadium && !flying && !sceneFailed && (
         <div className={styles.sceneTools} data-card>
           {activeStationId === 'seating' && profile && !showFlatMap && (
             <>

@@ -214,7 +214,7 @@ export function gateArrivalMetres(): MetrePoint[] {
 export function gateToSeatMetres(profile: Profile | null): MetrePoint[] {
   const base: MetrePoint[] = [STADIUM_GATES[2].at, SE_TUNNEL.inner, PROCESSION_START_M];
   if (!profile) {
-    return [...base, [seatingPlan.eastLaneMenX, 18], [seatingPlan.eastLaneMenX, 0], [10, 0]];
+    return [...base, [seatingPlan.eastLaneMenX, 18], [seatingPlan.eastLaneMenX, 0]];
   }
   const seat = seatOf(profile);
   if (!seat) return base;
@@ -275,7 +275,7 @@ export function processionToStageAndBackMetres(profile: Profile | null): { point
     ...STAGE_STEPS_DOWN_M.slice(1),
     [W, S - R],
     ...arcM(W + R, S - R, R, Math.PI, Math.PI / 2).slice(1),
-    ...(seat ? southSideToSeatMetres(gender, seat) : [[laneX, S] as MetrePoint, PROCESSION_START_M]),
+    ...(seat ? southSideToSeatMetres(gender, seat) : [...arcM(E - R, S - R, R, Math.PI / 2, 0), PROCESSION_START_M]),
   ];
   return { points: [...toStage, ...back], stageIndex: toStage.length - 1 };
 }
