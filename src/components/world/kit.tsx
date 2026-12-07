@@ -20,19 +20,34 @@ import type { Gender } from '@/lib/types';
 type Vec3 = [number, number, number];
 type MeshProps = Omit<ThreeElements['mesh'], 'geometry' | 'material'>;
 
+/**
+ * Every shared colour in the world; docs/COLORS.md explains the choices.
+ * Some names (purple, lilac) are from the first version. They stay until the new map is merged, so it picks up these values by itself.
+ */
 export const COLORS = {
   white: '#ffffff',
-  cream: '#f4ecdf',
-  lilac: '#cbbcf0',
-  purple: '#5b31c9',
-  deep: '#2b1264',
-  night: '#16003f',
-  gold: '#f4c94a',
-  leaf: '#4f9d7c',
-  trunk: '#a5805c',
+  cream: '#fff4dc',
+  lilac: '#ffd591',
+  purple: '#2c5e65',
+  deep: '#003e51',
+  night: '#002a37',
+  gold: '#ffd23f',
+  green: '#008540',
+  lawn: '#a5dc58',
+  leaf: '#2fa84f',
+  leafMid: '#48bd4a',
+  leafLight: '#7ed348',
+  trunk: '#9a6238',
+  asphalt: '#4c5a66',
+  track: '#ee5a3a',
+  pitch: '#35a648',
+  stands: '#1f9db0',
+  route: '#0a6b80',
+  bus: '#00a352',
   skin: '#d8a987',
-  asphalt: '#5c5180',
+  gown: '#1c1b1e',
 };
+export const CAR_COLORS = ['#e8323f', '#1f7bf0', '#ffffff', '#ff7a1a', '#12b8a6', '#7a4df0'];
 
 const materials = new Map<string, MeshLambertMaterial>();
 /** One material per colour, shared by every mesh. */
@@ -45,7 +60,7 @@ export function paint(color: string) {
 /** For models merged into one mesh, which keep their colours per vertex. */
 export const vertexPaint = new MeshLambertMaterial({ vertexColors: true });
 
-interface Part {
+export interface Part {
   shape: BufferGeometry;
   color: string;
   position?: Vec3;
@@ -83,7 +98,7 @@ export function Model({ geometry, ...props }: MeshProps & { geometry: BufferGeom
 /** The round base each scene stands on. */
 export function Plinth({ radius, ...props }: MeshProps & { radius: number }) {
   const geometry = useMemo(() => new CylinderGeometry(radius, radius + 0.35, 0.4, 64), [radius]);
-  return <mesh geometry={geometry} material={paint('#e6dcfa')} position-y={0.1} receiveShadow {...props} />;
+  return <mesh geometry={geometry} material={paint(COLORS.lawn)} position-y={0.1} receiveShadow {...props} />;
 }
 
 export interface SignLine {
@@ -145,45 +160,51 @@ export function Sign({ width, height, lines, background = COLORS.white, backgrou
   );
 }
 
-const palm = model([
-  { shape: new CylinderGeometry(0.13, 0.2, 3, 7), color: COLORS.trunk, position: [0, 1.5, 0] },
-  ...Array.from({ length: 8 }, (_, i): Part => {
-    const angle = (i / 8) * Math.PI * 2;
-    return {
-      shape: new ConeGeometry(0.24, 1.7, 4).translate(0, 0.85, 0),
-      color: i % 2 ? COLORS.leaf : '#63b491',
-      scale: [1, 1, 0.35],
-      rotation: [1.85, angle, 0],
-      position: [0, 3, 0],
-    };
-  }),
+/** A round, leafy tree: three tones, light at the top. */
+export const treeGeometry = model([
+  { shape: new CylinderGeometry(0.16, 0.24, 1.6, 8), color: COLORS.trunk, position: [0, 0.8, 0] },
+  { shape: new IcosahedronGeometry(1.15, 1), color: COLORS.leaf, position: [0, 2.3, 0] },
+  { shape: new IcosahedronGeometry(0.8, 1), color: COLORS.leafMid, position: [0.6, 2.75, 0.25] },
+  { shape: new IcosahedronGeometry(0.72, 1), color: COLORS.leafLight, position: [-0.35, 3.2, 0.1] },
 ]);
-export const Palm = (props: MeshProps) => <Model geometry={palm} {...props} />;
+export const Tree = (props: MeshProps) => <Model geometry={treeGeometry} {...props} />;
 
-/** Graduates in the dress the data describes: bisht and white ghutra, or robe, cap and stole. Facing +z, 1.8 tall. */
-export const graduateModels: Record<Gender, BufferGeometry> = {
-  ذكر: model([
-    { shape: new CylinderGeometry(0.2, 0.36, 1.3, 10), color: '#5a3f68', position: [0, 0.68, 0] },
+const SIDES = [-1, 1];
+
+const graduates: Record<Gender, (satin: string) => Part[]> = {
+  ذكر: (satin) => [
+    { shape: new CylinderGeometry(0.2, 0.36, 1.3, 12), color: COLORS.gown, position: [0, 0.68, 0] },
     { shape: box(0.2, 1.25, 0.12, 0.03), color: COLORS.white, position: [0, 0.66, 0.25], rotation: [-0.12, 0, 0] },
-    { shape: box(0.04, 1.2, 0.1, 0.01), color: COLORS.gold, position: [0.12, 0.68, 0.27], rotation: [-0.12, 0, 0] },
-    { shape: box(0.04, 1.2, 0.1, 0.01), color: COLORS.gold, position: [-0.12, 0.68, 0.27], rotation: [-0.12, 0, 0] },
+    ...SIDES.flatMap((side): Part[] => [
+      { shape: box(0.035, 1.2, 0.1, 0.01), color: COLORS.gold, position: [side * 0.12, 0.68, 0.27], rotation: [-0.12, 0, 0] },
+      { shape: new SphereGeometry(0.15, 10, 8), color: satin, position: [side * 0.2, 1.2, 0], scale: [1, 0.85, 1.05] },
+      { shape: box(0.12, 0.85, 0.24, 0.05), color: satin, position: [side * 0.3, 0.82, 0.02], rotation: [0, 0, side * 0.13] },
+    ]),
     { shape: new SphereGeometry(0.2, 10, 8), color: COLORS.skin, position: [0, 1.5, 0.05] },
     { shape: new SphereGeometry(0.24, 10, 8), color: COLORS.white, position: [0, 1.55, -0.04] },
-    { shape: new ConeGeometry(0.32, 0.55, 10), color: COLORS.white, position: [0, 1.33, -0.09] },
-    { shape: new CylinderGeometry(0.235, 0.235, 0.06, 12), color: COLORS.night, position: [0, 1.66, -0.04] },
-  ]),
-  أنثى: model([
-    { shape: new CylinderGeometry(0.18, 0.4, 1.3, 10), color: '#6846c7', position: [0, 0.68, 0] },
-    { shape: new ConeGeometry(0.27, 0.6, 10), color: COLORS.gold, position: [0, 1.06, -0.05] },
-    { shape: box(0.1, 0.8, 0.1, 0.02), color: COLORS.gold, position: [0.09, 0.92, 0.23], rotation: [-0.16, 0, 0] },
-    { shape: box(0.1, 0.8, 0.1, 0.02), color: COLORS.gold, position: [-0.09, 0.92, 0.23], rotation: [-0.16, 0, 0] },
+    { shape: new ConeGeometry(0.3, 0.5, 10), color: COLORS.white, position: [0, 1.35, -0.09] },
+    { shape: new CylinderGeometry(0.245, 0.245, 0.07, 14), color: COLORS.gown, position: [0, 1.66, -0.04] },
+  ],
+  أنثى: (satin) => [
+    { shape: new CylinderGeometry(0.18, 0.4, 1.3, 12), color: COLORS.gown, position: [0, 0.68, 0] },
+    { shape: new ConeGeometry(0.3, 0.42, 12), color: satin, position: [0, 1.16, -0.02] },
+    ...SIDES.map((side): Part => ({ shape: box(0.13, 0.5, 0.08, 0.02), color: satin, position: [side * 0.09, 1, 0.22], rotation: [-0.16, 0, side * -0.22] })),
     { shape: new SphereGeometry(0.19, 10, 8), color: COLORS.skin, position: [0, 1.48, 0.07] },
-    { shape: new SphereGeometry(0.235, 10, 8), color: '#2a1d47', position: [0, 1.49, -0.03] },
-    { shape: new CylinderGeometry(0.2, 0.2, 0.1, 10), color: '#6846c7', position: [0, 1.69, -0.02] },
-    { shape: box(0.56, 0.04, 0.56, 0.01), color: '#6846c7', position: [0, 1.76, -0.02], rotation: [0, Math.PI / 4, 0] },
+    { shape: new SphereGeometry(0.235, 10, 8), color: COLORS.gown, position: [0, 1.49, -0.03] },
+    { shape: new CylinderGeometry(0.2, 0.2, 0.1, 10), color: COLORS.gown, position: [0, 1.69, -0.02] },
+    { shape: box(0.56, 0.04, 0.56, 0.01), color: COLORS.gown, position: [0, 1.76, -0.02], rotation: [0, Math.PI / 4, 0] },
     { shape: box(0.03, 0.26, 0.03, 0), color: COLORS.gold, position: [0.3, 1.64, 0.05] },
-  ]),
+  ],
 };
+
+const dressed = new Map<string, BufferGeometry>();
+/** A graduate in black with their college's satin: bisht and white ghutra, or robe, cap and hood. Facing +z, 1.8 tall. */
+export function graduateModel(gender: Gender, satin = COLORS.gold) {
+  const key = `${gender} ${satin}`;
+  let geometry = dressed.get(key);
+  if (!geometry) dressed.set(key, (geometry = model(graduates[gender](satin))));
+  return geometry;
+}
 
 export const cloud = model(
   ([[0, 0, 0, 2.2], [2.1, -0.3, 0.3, 1.6], [-2.2, -0.35, 0.1, 1.5], [0.8, 0.5, -0.9, 1.5]] as const).map(([x, y, z, size]) => ({

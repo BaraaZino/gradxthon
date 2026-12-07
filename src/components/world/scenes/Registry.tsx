@@ -1,9 +1,9 @@
 import { useFrame } from '@react-three/fiber';
 import { useRef } from 'react';
 import { Group, MathUtils } from 'three';
-import { meta } from '@/lib/data';
+import { meta, satinOf } from '@/lib/data';
 import type { Profile } from '@/lib/types';
-import { Block, COLORS, graduateModels, Model, Palm, Plinth, Sign } from '../kit';
+import { Block, COLORS, graduateModel, Model, Plinth, Sign, Tree } from '../kit';
 
 const ROWS = 5;
 const YOUR_ROW = 2;
@@ -65,9 +65,9 @@ export function Registry({ profile }: { profile: Profile | null }) {
         </group>
       </group>
 
-      <Model geometry={graduateModels[profile?.gender ?? 'أنثى']} position={[-0.9, 0.3, 3.6]} rotation-y={0.5} scale={1.15} />
-      <Palm position={[-6.4, 0.3, 1.6]} scale={1.05} />
-      <Palm position={[6.4, 0.3, -2]} scale={1.25} rotation-y={1} />
+      <Model geometry={graduateModel(profile?.gender ?? 'أنثى', satinOf(profile))} position={[-0.9, 0.3, 3.6]} rotation-y={0.5} scale={1.15} />
+      <Tree position={[-6.4, 0.3, 1.6]} scale={1.05} />
+      <Tree position={[6.4, 0.3, -2]} scale={1.25} rotation-y={1} />
     </group>
   );
 }

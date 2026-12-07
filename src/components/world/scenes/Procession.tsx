@@ -1,10 +1,11 @@
 import { useFrame } from '@react-three/fiber';
 import { useLayoutEffect, useMemo, useRef } from 'react';
 import { Color, CylinderGeometry, Group, InstancedMesh, MeshLambertMaterial, Object3D, SphereGeometry } from 'three';
+import { satinOf } from '@/lib/data';
 import type { JourneyMotion } from '@/lib/motion';
 import { categoryOf, marchOrder, menTotal } from '@/lib/seating';
 import type { Category, Profile } from '@/lib/types';
-import { Block, COLORS, graduateModels, Model, paint } from '../kit';
+import { Block, COLORS, graduateModel, Model, paint } from '../kit';
 import { processionPath } from '../paths';
 
 const WALKERS = 210;
@@ -102,7 +103,7 @@ export function Procession({ motion, stop, profile }: { motion: JourneyMotion; s
       </group>
       {profile && (
         <group ref={you}>
-          <Model geometry={graduateModels[profile.gender]} scale={SIZE * 1.35} />
+          <Model geometry={graduateModel(profile.gender, satinOf(profile))} scale={SIZE * 1.35} />
           <mesh rotation-x={-Math.PI / 2} position-y={0.06}>
             <ringGeometry args={[0.45, 0.62, 32]} />
             <meshBasicMaterial color={COLORS.gold} />

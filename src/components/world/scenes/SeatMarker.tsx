@@ -1,9 +1,10 @@
 import { useFrame } from '@react-three/fiber';
 import { useMemo, useRef } from 'react';
 import { AdditiveBlending, BufferAttribute, Color, CylinderGeometry, DoubleSide, Mesh } from 'three';
+import { satinOf } from '@/lib/data';
 import { seatOf, seats, zoneOf } from '@/lib/seating';
 import type { Profile } from '@/lib/types';
-import { COLORS, graduateModels, Model } from '../kit';
+import { COLORS, graduateModel, Model } from '../kit';
 import { STADIUM_SCALE } from '../layout';
 
 const HEIGHT = 9;
@@ -55,7 +56,7 @@ export function SeatMarker({ profile }: { profile: Profile }) {
           <ringGeometry args={[0.55, 0.7, 40]} />
           <meshBasicMaterial color={COLORS.gold} transparent depthTest={false} />
         </mesh>
-        {profile.graduate && <Model geometry={graduateModels[profile.gender]} rotation-y={-Math.PI / 2} scale={0.62} />}
+        {profile.graduate && <Model geometry={graduateModel(profile.gender, satinOf(profile))} rotation-y={-Math.PI / 2} scale={0.62} />}
       </group>
     </>
   );

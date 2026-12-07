@@ -8,7 +8,7 @@ import { seededRandom } from './paths';
 const PIECES = 150;
 const DEPTH = 22;
 const BURST_SECONDS = 5;
-const COLORS = ['#f4c94a', '#5b31c9', '#ffffff', '#8c66f2', '#35d0e0'].map((color) => new Color(color));
+const COLORS = ['#ffd23f', '#00c060', '#ffffff', '#ff7a1a', '#2fd9e8'].map((color) => new Color(color));
 const certificateStop = stations.findIndex(({ id }) => id === 'certificate') + 1;
 
 const random = seededRandom(11);

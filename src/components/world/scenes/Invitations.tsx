@@ -34,8 +34,8 @@ export function Invitations({ profile }: { profile: Profile | null }) {
     <group>
       <Plinth radius={8} />
       <group position={[0, 0.45, 0]} rotation-x={-0.1}>
-        <Block size={[7, 4.4, 0.25]} color={COLORS.lilac} position={[0, 2.2, -0.5]} />
-        <mesh geometry={flap} material={paint(COLORS.lilac)} position={[0, 4.3, -0.65]} castShadow />
+        <Block size={[7, 4.4, 0.25]} color={COLORS.bus} position={[0, 2.2, -0.5]} />
+        <mesh geometry={flap} material={paint(COLORS.bus)} position={[0, 4.3, -0.65]} castShadow />
         <group ref={cards}>
           {Array.from({ length: count }, (_, i) => {
             const spread = i - (count - 1) / 2;

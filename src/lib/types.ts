@@ -67,7 +67,10 @@ export interface Graduate {
 export interface College {
   code: string;
   name: string;
+  /** From KFUPM's identity guideline. */
   color: string;
+  /** The colour as it looks on the gowns. */
+  satin: string;
   counts: Record<Category, number>;
 }
 

@@ -1,26 +1,30 @@
 import { useFrame } from '@react-three/fiber';
-import { useRef } from 'react';
+import { useMemo, useRef } from 'react';
 import { CylinderGeometry, Group } from 'three';
-import { stations } from '@/lib/data';
+import { satinOf, stations } from '@/lib/data';
 import { fromRiyadh, toRiyadhInput } from '@/lib/time';
 import type { Gender, Profile } from '@/lib/types';
-import { Block, box, COLORS, model, Model, Palm, Plinth, Sign } from '../kit';
+import { Block, box, COLORS, model, Model, Plinth, Sign, Tree, type Part } from '../kit';
 
 const GOWNS = 5;
 
-const gowns: Record<Gender, ReturnType<typeof model>> = {
-  ذكر: model([
-    { shape: new CylinderGeometry(0.22, 0.6, 2.2, 12), color: '#5a3f68', position: [0, -1.25, 0], scale: [1, 1, 0.5] },
-    { shape: box(0.06, 2.1, 0.06, 0.02), color: COLORS.gold, position: [0.11, -1.27, 0.23], rotation: [-0.07, 0, 0.05] },
-    { shape: box(0.06, 2.1, 0.06, 0.02), color: COLORS.gold, position: [-0.11, -1.27, 0.23], rotation: [-0.07, 0, -0.05] },
-    { shape: box(0.95, 0.12, 0.3, 0.05), color: COLORS.gold, position: [0, -0.15, 0] },
-  ]),
-  أنثى: model([
-    { shape: new CylinderGeometry(0.22, 0.62, 2.2, 12), color: '#6846c7', position: [0, -1.25, 0], scale: [1, 1, 0.5] },
-    { shape: box(0.16, 1.3, 0.06, 0.02), color: COLORS.gold, position: [0.17, -0.85, 0.2], rotation: [-0.07, 0, 0.04] },
-    { shape: box(0.16, 1.3, 0.06, 0.02), color: COLORS.gold, position: [-0.17, -0.85, 0.2], rotation: [-0.07, 0, -0.04] },
-    { shape: box(0.95, 0.12, 0.3, 0.05), color: '#6846c7', position: [0, -0.15, 0] },
-  ]),
+const SIDES = [-1, 1];
+
+/** Black cloth with the college's satin: sleeves and shoulders on a bisht, the hood on a robe. */
+const gownParts: Record<Gender, (satin: string) => Part[]> = {
+  ذكر: (satin) => [
+    { shape: new CylinderGeometry(0.22, 0.6, 2.2, 12), color: COLORS.gown, position: [0, -1.25, 0], scale: [1, 1, 0.5] },
+    { shape: box(0.95, 0.16, 0.34, 0.05), color: satin, position: [0, -0.15, 0] },
+    ...SIDES.flatMap((side): Part[] => [
+      { shape: box(0.06, 2.1, 0.06, 0.02), color: COLORS.gold, position: [side * 0.11, -1.27, 0.23], rotation: [-0.07, 0, side * 0.05] },
+      { shape: box(0.2, 1.5, 0.3, 0.05), color: satin, position: [side * 0.36, -0.95, 0.04], rotation: [0, 0, side * 0.08] },
+    ]),
+  ],
+  أنثى: (satin) => [
+    { shape: new CylinderGeometry(0.22, 0.62, 2.2, 12), color: COLORS.gown, position: [0, -1.25, 0], scale: [1, 1, 0.5] },
+    { shape: box(0.95, 0.12, 0.3, 0.05), color: satin, position: [0, -0.15, 0] },
+    ...SIDES.map((side): Part => ({ shape: box(0.22, 1.1, 0.08, 0.02), color: satin, position: [side * 0.17, -0.85, 0.2], rotation: [-0.07, 0, side * 0.04] })),
+  ],
 };
 
 const pickup = stations.find((station) => station.id === 'gown-pickup');
@@ -36,6 +40,8 @@ export function Gowns({ profile }: { profile: Profile | null }) {
   });
 
   const gender = profile?.gender ?? 'ذكر';
+  const satin = satinOf(profile) ?? COLORS.gold;
+  const gown = useMemo(() => model(gownParts[gender](satin)), [gender, satin]);
   const location = profile && (profile.gender === 'ذكر' ? pickup?.male : pickup?.female)?.location;
   const building = location?.match(/\d+/)?.[0];
   const day = profile?.graduate?.gown_pickup_date ?? (pickup ? toRiyadhInput(fromRiyadh(pickup.opens_at)).slice(0, 10) : '');
@@ -74,12 +80,12 @@ export function Gowns({ profile }: { profile: Profile | null }) {
         <Block size={[5.4, 0.16, 0.16]} radius={0.05} color={COLORS.gold} position={[0, 3.5, 0]} />
         <group ref={rack} position-y={3.45}>
           {Array.from({ length: GOWNS }, (_, i) => (
-            <Model key={i} geometry={gowns[gender]} position={[-2 + i, 0, 0]} rotation-y={0.35} />
+            <Model key={i} geometry={gown} position={[-2 + i, 0, 0]} rotation-y={0.35} />
           ))}
         </group>
       </group>
-      <Palm position={[7.6, 0.3, -1.4]} scale={1.2} />
-      <Palm position={[-7.7, 0.3, -0.6]} rotation-y={2} />
+      <Tree position={[7.6, 0.3, -1.4]} scale={1.2} />
+      <Tree position={[-7.7, 0.3, -0.6]} rotation-y={2} />
     </group>
   );
 }

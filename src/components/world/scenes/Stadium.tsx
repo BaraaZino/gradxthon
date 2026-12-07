@@ -1,7 +1,7 @@
 import { useFrame } from '@react-three/fiber';
 import { useRef, type ReactNode } from 'react';
 import { Color, Group, Shape, ShapeGeometry } from 'three';
-import { meta, stations } from '@/lib/data';
+import { meta, satinOf, stations } from '@/lib/data';
 import type { JourneyMotion } from '@/lib/motion';
 import type { Gender, Profile } from '@/lib/types';
 import { Chevrons } from '../Chevrons';
@@ -77,7 +77,7 @@ function Gateway({ at: [x, z], label, color }: { at: Point; label: string; color
   );
 }
 
-const routeBase = new Color('#8c66f2');
+const routeBase = new Color('#35b6c9');
 const routeLit = new Color(COLORS.gold);
 const mixed = new Color();
 /** Light runs along the arrows in the direction to walk. */
@@ -101,11 +101,11 @@ export function Stadium({ motion, profile }: { motion: JourneyMotion; profile: P
 
   return (
     <group>
-      <mesh geometry={ground.apron} material={paint('#d9cdf2')} position-y={0.04} receiveShadow />
-      <mesh geometry={ground.track} material={paint('#c9785f')} position-y={0.08} receiveShadow />
-      <mesh geometry={ground.route} material={paint(COLORS.purple)} position-y={0.12} receiveShadow />
-      <mesh geometry={ground.grass} material={paint('#5fa583')} position-y={0.12} receiveShadow />
-      <mesh geometry={stands} material={paint('#b9a7e6')} castShadow receiveShadow />
+      <mesh geometry={ground.apron} material={paint(COLORS.lawn)} position-y={0.04} receiveShadow />
+      <mesh geometry={ground.track} material={paint(COLORS.track)} position-y={0.08} receiveShadow />
+      <mesh geometry={ground.route} material={paint(COLORS.route)} position-y={0.12} receiveShadow />
+      <mesh geometry={ground.grass} material={paint(COLORS.pitch)} position-y={0.12} receiveShadow />
+      <mesh geometry={stands} material={paint(COLORS.stands)} castShadow receiveShadow />
       <Chevrons path={processionPath} spacing={2.4} size={0.62} height={0.16} colorAt={runningLight} />
 
       <group position={[16 * STADIUM_SCALE, 0, PROCESSION.north]}>
@@ -124,10 +124,10 @@ export function Stadium({ motion, profile }: { motion: JourneyMotion; profile: P
       <Crowd motion={motion} profile={profile} arriveBy={stopOf('gate')} />
 
       <Near motion={motion} from={stopOf('rehearsal')} to={stopOf('rehearsal')}>
-        <March path={processionPath} gender={gender} count={36} abreast={2} spacing={0.95} speed={2.4} size={0.62} />
+        <March path={processionPath} gender={gender} satin={satinOf(profile)} count={36} abreast={2} spacing={0.95} speed={2.4} size={0.62} />
       </Near>
       <Near motion={motion} from={stopOf('gate')} to={stopOf('gate')}>
-        <March path={arrivalPath} gender={gender} count={26} abreast={2} spacing={2.3} speed={1.7} size={1.05} />
+        <March path={arrivalPath} gender={gender} satin={satinOf(profile)} count={26} abreast={2} spacing={2.3} speed={1.7} size={1.05} />
       </Near>
       <Near motion={motion} from={stopOf('seating')} to={stopOf('certificate')}>
         {profile && <SeatMarker profile={profile} />}
@@ -139,7 +139,7 @@ export function Stadium({ motion, profile }: { motion: JourneyMotion; profile: P
         {genders.map((group) => (
           <group key={group}>
             <Chevrons path={exitPaths[group]} spacing={2.1} size={1.1} height={0.22} colorAt={runningLight} />
-            <March path={exitPaths[group]} gender={group} count={24} abreast={2} spacing={2.4} speed={2} size={0.95} />
+            <March path={exitPaths[group]} gender={group} satin={satinOf(profile)} count={24} abreast={2} spacing={2.4} speed={2} size={0.95} />
           </group>
         ))}
       </Near>

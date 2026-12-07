@@ -9,9 +9,9 @@ const BEAMS = 7;
 const BEAM_LENGTH = 34;
 
 /** A cone of light, bright where it leaves the lamp. Added light fades by going black. */
-const beam = (() => {
+const beams = ['#2fe0ea', '#2bdc6c', COLORS.gold].map((color) => {
   const geometry = new ConeGeometry(2.1, BEAM_LENGTH, 18, 6, true).rotateX(Math.PI).translate(0, BEAM_LENGTH / 2, 0);
-  const light = new Color('#7d5cff');
+  const light = new Color(color);
   const { position } = geometry.attributes;
   const colors = new Float32Array(position.count * 3);
   for (let i = 0; i < position.count; i++) {
@@ -19,9 +19,9 @@ const beam = (() => {
     colors.set([light.r * strength, light.g * strength, light.b * strength], i * 3);
   }
   return geometry.setAttribute('color', new BufferAttribute(colors, 3));
-})();
+});
 
-const SCREEN = { background: '#1667d9', backgroundEnd: '#35d0e0' };
+const SCREEN = { background: '#0a8fb0', backgroundEnd: '#3fe6d8' };
 
 interface Props {
   batch: number;
@@ -32,11 +32,11 @@ interface Props {
 
 /** The stage at the west end, after the class 55 ceremony: three screens, two towers and beams fanning up. */
 export function Stage({ batch, motion, showFrom }: Props) {
-  const beams = useRef<Group>(null);
+  const lights = useRef<Group>(null);
   useFrame(({ clock }) => {
-    if (!beams.current) return;
-    beams.current.visible = motion.current > showFrom - 0.3;
-    beams.current.children.forEach((light, i) => {
+    if (!lights.current) return;
+    lights.current.visible = motion.current > showFrom - 0.3;
+    lights.current.children.forEach((light, i) => {
       const spread = i - (BEAMS - 1) / 2;
       light.rotation.x = spread * 0.3 + Math.sin(clock.elapsedTime * 0.5 + i) * 0.1;
     });
@@ -84,9 +84,9 @@ export function Stage({ batch, motion, showFrom }: Props) {
           />
         )),
       )}
-      <group ref={beams} position={[-24.8, 6.8, 0]}>
+      <group ref={lights} position={[-24.8, 6.8, 0]}>
         {Array.from({ length: BEAMS }, (_, i) => (
-          <mesh key={i} geometry={beam} rotation-z={-0.12}>
+          <mesh key={i} geometry={beams[i % beams.length]} rotation-z={-0.12}>
             <meshBasicMaterial vertexColors transparent blending={AdditiveBlending} side={DoubleSide} depthWrite={false} fog={false} />
           </mesh>
         ))}

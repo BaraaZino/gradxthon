@@ -1,6 +1,6 @@
 import seatingJson from '@/data/seating.json';
 import stationsJson from '@/data/stations.json';
-import type { College, JourneyMeta, Station } from './types';
+import type { College, JourneyMeta, Profile, Station } from './types';
 
 /** The only place the app reads the station and seating files. */
 export const meta: JourneyMeta = stationsJson.meta;
@@ -12,4 +12,6 @@ export const maxSeatsPerLine = seatingJson.max_seats_per_line;
 export const seatsPerRow = seatingJson.seats_per_row;
 
 export const collegeByCode = (code: string) => colleges.find((college) => college.code === code);
+/** The satin on this person's gown. Undefined until we know their college. */
+export const satinOf = (profile: Profile | null) => (profile ? collegeByCode(profile.collegeCode)?.satin : undefined);
 export const shortCollegeName = (name: string) => name.replace(/^كلية /, '');

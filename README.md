@@ -13,7 +13,7 @@ npm run dev
 
 Open http://localhost:3000 and choose a demo graduate. To see another day, tap the countdown at the top: the stations only open from 21 March 2027.
 
-The site is one page built with Next.js App Router, TypeScript and Three.js through React Three Fiber. See `docs/PLAN.md` for the design and what's next, and `docs/PROJECT_CONTEXT.md` for the translated brief.
+The site is one page built with Next.js App Router, TypeScript and Three.js through React Three Fiber. See `docs/PLAN.md` for the design and what's next, `docs/COLORS.md` for the colours, and `docs/PROJECT_CONTEXT.md` for the translated brief.
 
 ## Where things are
 

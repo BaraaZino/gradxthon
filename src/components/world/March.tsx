@@ -2,12 +2,13 @@ import { useFrame } from '@react-three/fiber';
 import { useRef } from 'react';
 import { InstancedMesh, Object3D } from 'three';
 import type { Gender } from '@/lib/types';
-import { graduateModels, vertexPaint } from './kit';
+import { graduateModel, vertexPaint } from './kit';
 import type { GroundPath } from './paths';
 
 interface Props {
   path: GroundPath;
   gender: Gender;
+  satin?: string;
   count: number;
   /** Units between one row of walkers and the next. */
   spacing: number;
@@ -19,7 +20,7 @@ interface Props {
 const walker = new Object3D();
 
 /** Graduates walking a path in rows, starting again when they reach its end. */
-export function March({ path, gender, count, spacing, speed, size, abreast = 1 }: Props) {
+export function March({ path, gender, satin, count, spacing, speed, size, abreast = 1 }: Props) {
   const mesh = useRef<InstancedMesh>(null);
   useFrame(({ clock }) => {
     if (!mesh.current) return;
@@ -39,5 +40,5 @@ export function March({ path, gender, count, spacing, speed, size, abreast = 1 }
     }
     mesh.current.instanceMatrix.needsUpdate = true;
   });
-  return <instancedMesh ref={mesh} args={[graduateModels[gender], vertexPaint, count]} frustumCulled={false} castShadow />;
+  return <instancedMesh ref={mesh} args={[graduateModel(gender, satin), vertexPaint, count]} frustumCulled={false} castShadow />;
 }

@@ -1,16 +1,16 @@
 import { useFrame } from '@react-three/fiber';
 import { useRef } from 'react';
 import { CylinderGeometry, MathUtils, Mesh } from 'three';
-import { stations } from '@/lib/data';
+import { satinOf, stations } from '@/lib/data';
 import type { Profile } from '@/lib/types';
-import { Block, box, COLORS, graduateModels, model, Model, Palm, Plinth, Sign } from '../kit';
+import { Block, box, COLORS, graduateModel, model, Model, Plinth, Sign, Tree } from '../kit';
 
 const LOOP_SECONDS = 10;
 const wheel = new CylinderGeometry(0.46, 0.46, 0.3, 16).rotateX(Math.PI / 2);
 
 /** Drives towards -x, the direction of the journey. */
 const bus = model([
-  { shape: box(7.4, 2.3, 2.1, 0.3), color: COLORS.purple, position: [0, 1.75, 0] },
+  { shape: box(7.4, 2.3, 2.1, 0.3), color: COLORS.bus, position: [0, 1.75, 0] },
   { shape: box(7.45, 0.24, 2.14, 0.08), color: COLORS.gold, position: [0, 1.15, 0] },
   { shape: box(7, 0.22, 1.8, 0.08), color: COLORS.white, position: [0, 2.95, 0] },
   ...Array.from({ length: 5 }, (_, i) => ({
@@ -55,11 +55,11 @@ export function Buses({ profile }: { profile: Profile | null }) {
           <Sign width={5.4} height={0.95} lines={[{ text: pickup, size: 0.62, color: COLORS.white }]} background={COLORS.purple} position={[0, 4.4, 1.1]} />
         )}
       </group>
-      <Model geometry={graduateModels[profile?.gender ?? 'ذكر']} position={[-1.1, 0.45, -1.5]} rotation-y={0.4} />
-      <Model geometry={graduateModels[profile?.gender ?? 'أنثى']} position={[0.2, 0.45, -1.3]} rotation-y={-0.3} scale={0.95} />
+      <Model geometry={graduateModel(profile?.gender ?? 'ذكر', satinOf(profile))} position={[-1.1, 0.45, -1.5]} rotation-y={0.4} />
+      <Model geometry={graduateModel(profile?.gender ?? 'أنثى', satinOf(profile))} position={[0.2, 0.45, -1.3]} rotation-y={-0.3} scale={0.95} />
       <Model ref={moving} geometry={bus} position-z={2} />
-      <Palm position={[-6.3, 0.3, -2.6]} scale={1.15} />
-      <Palm position={[6.3, 0.3, -3]} rotation-y={1.4} />
+      <Tree position={[-6.3, 0.3, -2.6]} scale={1.15} />
+      <Tree position={[6.3, 0.3, -3]} rotation-y={1.4} />
     </group>
   );
 }

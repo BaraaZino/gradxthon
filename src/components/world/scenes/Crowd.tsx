@@ -14,8 +14,8 @@ const body = new CylinderGeometry(0.06, 0.11, 0.32, 5, 1, true).translate(0, 0.3
 const head = new OctahedronGeometry(0.08, 0).translate(0, 0.52, 0);
 const guest = new CylinderGeometry(0.1, 0.2, 0.6, 5, 1, true).translate(0, 0.3, 0);
 
-const GUEST_COLORS = ['#ffffff', '#ffffff', '#2a2140', '#e9dcc9', '#8c76c9'].map((color) => new Color(color));
-const DIMMED = new Color('#4b3590');
+const GUEST_COLORS = ['#ffffff', '#ffffff', '#16181a', '#ffffff', '#ee5a5a'].map((color) => new Color(color));
+const DIMMED = new Color('#1c6a66');
 const collegeColors = new Map(colleges.map((college) => [college.code, new Color(college.color)]));
 
 const places = guestPlaces();
@@ -62,7 +62,7 @@ export function Crowd({ motion, profile, arriveBy }: Props) {
     const color = new Color();
     seats.forEach(({ zone }, i) => {
       color.copy(collegeColors.get(zone.split('-')[0]) ?? DIMMED);
-      if (yourZone && zone !== yourZone) color.lerp(DIMMED, zone.startsWith(`${profile.collegeCode}-`) ? 0.45 : 0.7);
+      if (yourZone && zone !== yourZone) color.lerp(DIMMED, zone.startsWith(`${profile.collegeCode}-`) ? 0.15 : 0.35);
       bodies.current?.setColorAt(i, color);
     });
     if (bodies.current.instanceColor) bodies.current.instanceColor.needsUpdate = true;
@@ -77,7 +77,7 @@ export function Crowd({ motion, profile, arriveBy }: Props) {
 
   return (
     <group>
-      <instancedMesh ref={chairs} args={[chair, paint('#efe9fb'), seats.length]} position-y={0.12} />
+      <instancedMesh ref={chairs} args={[chair, paint('#ffffff'), seats.length]} position-y={0.12} />
       <group ref={people}>
         <instancedMesh ref={bodies} args={[body, collegeTint, seats.length]} position-y={0.12} />
         <instancedMesh ref={heads} args={[head, paint('#ffffff'), seats.length]} position-y={0.12} />

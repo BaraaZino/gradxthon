@@ -7,9 +7,9 @@ import { PLACES } from './layout';
 
 /** One look per phase of the journey. `top` matches --sky in globals.css, so the header blends in. */
 const LOOKS = [
-  { top: '#f5f1fd', horizon: '#ffffff', ground: '#ddd3fa', sun: '#fffaf2', sunPower: 1.8, fill: '#ffffff', bounce: '#cfc0f5', fillPower: 1.6, stage: 0 },
-  { top: '#dccff6', horizon: '#ffe9dc', ground: '#c6b4f4', sun: '#ffe8cf', sunPower: 1.9, fill: '#efe6ff', bounce: '#a88fe6', fillPower: 1.6, stage: 0 },
-  { top: '#16003f', horizon: '#43209a', ground: '#2a0f6b', sun: '#a893ff', sunPower: 1.1, fill: '#8f78f0', bounce: '#3a1a8c', fillPower: 1.5, stage: 260 },
+  { top: '#6fd0ea', horizon: '#d3f3f6', ground: '#62bf45', sun: '#fff8e0', sunPower: 1.9, fill: '#ffffff', bounce: '#dcefc4', fillPower: 2, stage: 0 },
+  { top: '#68cce8', horizon: '#ffdf9a', ground: '#6dba3c', sun: '#ffe9b0', sunPower: 2, fill: '#fffaf0', bounce: '#f0e2b0', fillPower: 1.9, stage: 0 },
+  { top: '#002c3d', horizon: '#0b8391', ground: '#1b8a55', sun: '#d6ecff', sunPower: 1.1, fill: '#b4d8f2', bounce: '#2b6f86', fillPower: 1.6, stage: 120 },
 ].map((look) => ({
   ...look,
   top: new Color(look.top),
@@ -102,7 +102,7 @@ export function Atmosphere({ motion, shadows }: Props) {
       </mesh>
       <hemisphereLight ref={fill} />
       <directionalLight ref={sun} castShadow={shadows} shadow-mapSize={[2048, 2048]} shadow-bias={-0.0006} shadow-normalBias={0.04} />
-      <pointLight ref={stage} color="#b9b4ff" position={[PLACES.stadium[0] - 15, 9, 0]} distance={60} decay={1.7} />
+      <pointLight ref={stage} color="#d8f4ff" position={[PLACES.stadium[0] - 15, 9, 0]} distance={60} decay={1.7} />
     </>
   );
 }

@@ -46,7 +46,7 @@
 
 .content h3 {
   margin: 14px 0 4px;
-  color: #5b31c9;
+  color: #00783a;
   font-size: 14px;
 }
 
@@ -80,25 +80,25 @@
 
 .station:hover,
 .station[aria-current] {
-  background: #f1ebfc;
+  background: #e6f7ee;
 }
 
 .station b {
   width: 24px;
-  color: #5b31c9;
+  color: #00783a;
   font: 700 18px var(--font-display);
   text-align: center;
 }
 
 .station small {
   margin-inline-start: auto;
-  color: #655b7c;
+  color: #4b6068;
   font-size: 13px;
 }
 
 .hint {
   margin: 0 0 14px;
-  color: #655b7c;
+  color: #4b6068;
   font-size: 15px;
 }
 
@@ -112,7 +112,7 @@
   min-width: 0;
   height: 48px;
   padding-inline: 12px;
-  border: 1.5px solid #cdbff0;
+  border: 1.5px solid #a9d6c0;
   border-radius: 13px;
   background: #fff;
   color: inherit;
@@ -125,7 +125,7 @@
   padding-inline: 22px;
   border: 0;
   border-radius: 13px;
-  background: #5b31c9;
+  background: #00783a;
   color: #fff;
   font: 600 16px var(--font-body);
   cursor: pointer;

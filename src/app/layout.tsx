@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   description: 'كل ما يحتاجه الخريج لحفل تخرجه، محطة بعد محطة.',
 };
 
-export const viewport: Viewport = { themeColor: '#f5f1fd', viewportFit: 'cover' };
+export const viewport: Viewport = { themeColor: '#6fd0ea', viewportFit: 'cover' };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (

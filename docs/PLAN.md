@@ -4,7 +4,7 @@ Deadline: 8 December 2026. One plan for phone and desktop, because it is one pag
 
 ## The idea
 
-One 3D world, one line, 11 stations. Scrolling lifts the camera out of one scene, glides along the line and drops into the next. The sky goes from white, to lavender, to the purple and gold of ceremony night.
+One 3D world, one line, 11 stations. Scrolling lifts the camera out of one scene, glides along the line and drops into the next. The sky goes from bright day, to warm afternoon, to the petrol and gold of ceremony night. Colour choices are in `docs/COLORS.md`.
 
 ## Screen layout
 

@@ -42,7 +42,7 @@
 }
 
 .stop[data-state='passed'] .shape {
-  background: var(--accent);
+  background: var(--accent-soft);
 }
 
 .stop[data-today] .shape {

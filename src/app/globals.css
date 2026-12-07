@@ -1,40 +1,40 @@
 :root {
-  --night: #16003f;
-  --gold: #f4c94a;
+  --night: #002a37;
+  --gold: #ffd23f;
 }
 
-/* Colours follow the three phases of the journey: white, lavender, then ceremony night. */
+/* Colours follow the three phases of the journey: bright day, warm afternoon, then ceremony night. See docs/COLORS.md. */
 [data-phase] {
-  --sky: #f5f1fd;
+  --sky: #6fd0ea;
   --card: #fff;
-  --ink: #16003f;
-  --muted: #655b7c;
-  --accent: #5b31c9;
-  --accent-strong: #4722ac;
-  --accent-soft: #bfa9ee;
-  --accent-text: #5b31c9;
-  --tint: #f1ebfc;
-  --edge: #cdbff0;
-  --chevron-ahead: #d6caf1;
+  --ink: #062f3b;
+  --muted: #36505a;
+  --accent: #008540;
+  --accent-strong: #00573f;
+  --accent-soft: #0b5c6e;
+  --accent-text: #00783a;
+  --tint: #e6f7ee;
+  --edge: #a9d6c0;
+  --chevron-ahead: #c8eff8;
 }
 
 [data-phase='1'] {
-  --sky: #dccff6;
-  --chevron-ahead: #bba6e9;
+  --sky: #68cce8;
+  --chevron-ahead: #bdeaf4;
 }
 
 [data-phase='2'] {
-  --sky: #16003f;
-  --card: #270a5e;
+  --sky: #002c3d;
+  --card: #04384b;
   --ink: #fff;
-  --muted: #c6b7ec;
-  --accent: #8c66f2;
-  --accent-strong: #7a51e6;
-  --accent-soft: #6a45c4;
-  --accent-text: #f4c94a;
-  --tint: #371579;
-  --edge: #5c3cab;
-  --chevron-ahead: #45258d;
+  --muted: #a9d3da;
+  --accent: #008540;
+  --accent-strong: #00a04d;
+  --accent-soft: #14798c;
+  --accent-text: #ffd23f;
+  --tint: #0a4c61;
+  --edge: #1f7386;
+  --chevron-ahead: #0f4a5e;
 }
 
 * {
@@ -48,7 +48,7 @@ html {
 
 body {
   margin: 0;
-  background: #f5f1fd;
+  background: #6fd0ea;
   font: 400 16px/1.6 var(--font-body);
   -webkit-font-smoothing: antialiased;
 }
