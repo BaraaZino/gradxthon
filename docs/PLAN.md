@@ -30,7 +30,7 @@ One 3D world, one line, 11 stations. Scrolling lifts the camera out of one scene
 | Scene | Stations | What moves | Personal detail |
 |---|---|---|---|
 | Building 57 | 1 | The list ticks your name, and your avatar celebrates | Name, college, degree, major, attendance |
-| Gown building | 2, 3 | Gowns sway on the rack | Pickup day, building number |
+| Buildings 54 and 68 | 2, 3 | | Pickup day, and your pickup building: 54 for men, 68 for women |
 | Envelope | 4 | Invitations rise out | Number of invitations |
 | Stadium, rehearsal | 5 | A small group practises the march | |
 | Campus map | 6, 7 | Bus lines run along the real roads. Drag, pinch or use the buttons to move and zoom | Your car parks, your bus stops |

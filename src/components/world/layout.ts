@@ -90,7 +90,7 @@ const WELCOME_SHOT = at(PLACES.registry, [-13, 6.5, 2], 68, 14, 14);
 const SHOTS: Record<string, Shot> = {
   'graduation-status': at(PLACES.registry, [6.9, 2.1, 1], 38, 10, 3.8),
   'gown-schedule': at(PLACES.gowns, [2.8, 3, 0], -20, 11, 5.6),
-  'gown-pickup': at(PLACES.gowns, [-2.4, 2, 1], 12, 10, 5),
+  'gown-pickup': at(PLACES.gowns, [0, 2.5, -1], 4, 10, 4.6),
   invitations: at(PLACES.invitations, [0, 3.4, 0], 22, 12, 5.6),
   rehearsal: at(PLACES.stadium, [2, 1, 0], 44, 34, 29),
   gate: at(inStadium(EAST_GATE.outer), [0, 1.2, 0], 62, 20, 9.5),
