@@ -1,3 +1,5 @@
+import board from '@/data/board.json';
+import transport from '@/data/transport.json';
 import { stations } from '@/lib/data';
 import type { Gender } from '@/lib/types';
 
@@ -9,9 +11,23 @@ export const PLACES = {
   gowns: [-27, 1],
   invitations: [-55, -2],
   stadium: [-132, 0],
-  parking: [-64, 40],
-  buses: [-94, 54],
+  board: [-78, 76],
 } satisfies Record<string, Point>;
+
+/** The campus map board, where the parking and bus stations are shown. Size is its width in units; its top stands at height. */
+export const BOARD = { size: 60, height: 0.03 };
+/** Units per metre on the board. */
+export const BOARD_SCALE = BOARD.size / 2 / board.half;
+const [BOARD_LAT, BOARD_LON] = board.origin;
+
+/** From metres on the board's map (x east, z south of its centre) to world units. */
+export const fromBoardMetres = (x: number, z: number): Point => [PLACES.board[0] + x * BOARD_SCALE, PLACES.board[1] + z * BOARD_SCALE];
+/** Where a latitude and longitude falls on the board. */
+export const onBoard = (lat: number, lon: number): Point =>
+  fromBoardMetres((lon - BOARD_LON) * Math.cos(BOARD_LAT * DEG) * 111320, (BOARD_LAT - lat) * 110540);
+
+/** The groups whose parking and buses the board shows: the visitor's own, or both before anyone signs in. */
+export const boardGroups = (gender: Gender | null): Gender[] => (gender ? [gender] : ['ذكر', 'أنثى']);
 
 /** Units per metre inside the stadium. */
 export const STADIUM_SCALE = 0.36;
@@ -63,8 +79,6 @@ const SHOTS: Record<string, Shot> = {
   'gown-pickup': at(PLACES.gowns, [-3.6, 2.2, 3], 16, 10, 4.2),
   invitations: at(PLACES.invitations, [0, 3.4, 0], 22, 12, 5.6),
   rehearsal: at(PLACES.stadium, [6, 0, 2], 52, 34, 25),
-  parking: at(PLACES.parking, [0, 1, 0], 34, 30, 8.6),
-  buses: at(PLACES.buses, [0, 1.8, 0], 24, 14, 7),
   gate: at(inStadium(EAST_GATE.outer), [0, 2, 0], 66, 18, 8),
   seating: at(PLACES.stadium, [-2, 0, 0], 84, 38, 17),
   certificate: at(PLACES.stadium, [-15, 1.5, 0], 72, 26, 11.5),
@@ -77,11 +91,28 @@ const EXIT_SHOTS: Record<Gender, Shot> = {
   أنثى: at(inStadium(EXITS.أنثى.outer), [-1, 4.5, 0], 64, 20, 12),
 };
 
+/** Looks down at the board, north up, so that every given point fits on screen. */
+function overBoard(points: Point[], elevation: number): Shot {
+  const xs = points.map(([x]) => x);
+  const zs = points.map(([, z]) => z);
+  const centre: Point = [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...zs) + Math.max(...zs)) / 2];
+  const radius = Math.max(...points.map(([x, z]) => Math.hypot(x - centre[0], z - centre[1]))) + 3.5;
+  return at(centre, [0, BOARD.height, 0], 0, elevation, radius);
+}
+
+/** The board views: every lot a visitor may park in, then every bus stop, drop-off, gathering building and the gate. */
+function boardShots(gender: Gender | null) {
+  const groups = boardGroups(gender).map((group) => transport[group]);
+  const lots = groups.flatMap(({ lots }) => lots.flatMap(({ outline, pin }) => (outline ?? [pin]).map(([lat, lon]) => onBoard(lat, lon))));
+  const stops = groups.flatMap(({ lines, gather }) => [...lines.flatMap(({ stops, dropoff }) => [...stops, dropoff]), gather, transport.gate]);
+  return { parking: overBoard(lots, 62), buses: overBoard(stops.map(({ lat, lon }) => onBoard(lat, lon)), 56) };
+}
+
 /** One view per stop: the welcome screen, then each station in the data's order. */
-export const shotsFor = (gender: Gender | null): Shot[] => [
-  WELCOME_SHOT,
-  ...stations.map(({ id }) => (id === 'after' && gender ? EXIT_SHOTS[gender] : (SHOTS[id] ?? WELCOME_SHOT))),
-];
+export const shotsFor = (gender: Gender | null): Shot[] => {
+  const shots: Record<string, Shot> = { ...SHOTS, ...boardShots(gender) };
+  return [WELCOME_SHOT, ...stations.map(({ id }) => (id === 'after' && gender ? EXIT_SHOTS[gender] : (shots[id] ?? WELCOME_SHOT)))];
+};
 
 /** The line on the ground. Points with a station name are where that stop sits on it. */
 const gateOutside = inStadium(EAST_GATE.outside);
@@ -96,11 +127,11 @@ export const LINE: { point: Point; station?: string }[] = [
   { point: [-55, 6.6], station: 'invitations' },
   { point: [-70, 4] },
   { point: [-82, 10], station: 'rehearsal' },
-  { point: [-79, 22] },
-  { point: [-76, 36], station: 'parking' },
-  { point: [-80, 47] },
-  { point: [-94, 48], station: 'buses' },
-  { point: [-99, 38] },
+  { point: [-79, 24] },
+  { point: [-70, 41], station: 'parking' },
+  { point: [-80, 43] },
+  { point: [-90, 41], station: 'buses' },
+  { point: [-99, 34] },
   { point: [-94, 24] },
   { point: gateOutside, station: 'gate' },
   { point: inStadium(EAST_GATE.inner), station: 'seating' },

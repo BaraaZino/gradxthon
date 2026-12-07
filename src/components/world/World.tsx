@@ -14,10 +14,9 @@ import { Chevrons } from './Chevrons';
 import { cloud, Model } from './kit';
 import { LINE, PLACES, type Point } from './layout';
 import { GroundPath } from './paths';
-import { Buses } from './scenes/Buses';
+import { CampusBoard } from './scenes/CampusBoard';
 import { Gowns } from './scenes/Gowns';
 import { Invitations } from './scenes/Invitations';
-import { Parking } from './scenes/Parking';
 import { Registry } from './scenes/Registry';
 import { Stadium } from './scenes/Stadium';
 
@@ -109,8 +108,7 @@ export default function World({ motion, profile, reducedMotion }: Props) {
       <group position={ground(PLACES.registry)}><Registry profile={profile} /></group>
       <group position={ground(PLACES.gowns)}><Gowns profile={profile} /></group>
       <group position={ground(PLACES.invitations)}><Invitations profile={profile} /></group>
-      <group position={ground(PLACES.parking)}><Parking profile={profile} /></group>
-      <group position={ground(PLACES.buses)}><Buses profile={profile} /></group>
+      <CampusBoard motion={motion} gender={profile?.gender ?? null} />
       <group position={ground(PLACES.stadium)}><Stadium motion={motion} profile={profile} /></group>
       {!reducedMotion && <Celebration motion={motion} />}
       {!slow && !reducedMotion && <SlowDeviceGuard onSlow={() => setSlow(true)} />}

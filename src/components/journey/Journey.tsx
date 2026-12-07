@@ -1,6 +1,6 @@
 'use client';
 
-import { CalendarDays } from 'lucide-react';
+import { CalendarDays, LocateFixed, Minus, Plus } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { collegeByCode, phases, shortCollegeName, stations } from '@/lib/data';
@@ -22,6 +22,7 @@ import { Welcome } from './Welcome';
 const World = dynamic(() => import('@/components/world/World'), { ssr: false });
 
 const GREETING_TIME = 2200;
+const MAP_STATIONS = new Set(['parking', 'buses']);
 
 export function Journey() {
   const [motion] = useState(() => new JourneyMotion());
@@ -78,6 +79,8 @@ export function Journey() {
   };
 
   const phase = active === 0 ? 0 : phases.indexOf(stations[active - 1].phase);
+  // The parking and bus stations show the campus map, which can be moved and zoomed.
+  const onMap = active > 0 && MAP_STATIONS.has(stations[active - 1].id);
   const college = profile && collegeByCode(profile.collegeCode);
   const daysLeft = now === null ? null : timeLeft(now, ceremonyStart);
 
@@ -115,6 +118,21 @@ export function Journey() {
           </button>
         </div>
       </header>
+
+      {onMap && (
+        <div className={styles.mapControls} role="group" aria-label="التحكم في الخريطة">
+          <button type="button" aria-label="تكبير الخريطة" onClick={() => motion.zoomBy(0.75)}>
+            <Plus size={18} aria-hidden />
+          </button>
+          <button type="button" aria-label="تصغير الخريطة" onClick={() => motion.zoomBy(1 / 0.75)}>
+            <Minus size={18} aria-hidden />
+          </button>
+          <button type="button" aria-label="إعادة الخريطة إلى مكانها" onClick={() => motion.resetView()}>
+            <LocateFixed size={18} aria-hidden />
+          </button>
+          <p>اسحب لتحريك الخريطة</p>
+        </div>
+      )}
 
       <main ref={mainRef}>
         <section className={styles.stop}>
