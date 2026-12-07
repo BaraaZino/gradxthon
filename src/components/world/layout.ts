@@ -137,19 +137,20 @@ const EXIT_SHOTS: Record<Gender, Shot> = {
 const GATE_STILL = at(inStadium(mToWorld([158, 106])), [0, 1.5, 0], 112, 28, 23.5);
 const CERTIFICATE_STILL = at(PLACES.stadium, [-4, 1, 0], 76, 34, 16);
 
-/** Looks down at the floating map slab, north up, keeping the framing centred inside the slab with no wasted margin past its edges. */
+/** Looks down at the floating map slab, north up, framing the graduate's actual lots/stops tightly without wasting grass past the slab's edges. */
 function overBoard(points: Point[], elevation: number): Shot {
   const xs = points.map(([x]) => x);
   const zs = points.map(([, z]) => z);
   const halfSpanX = (Math.max(...xs) - Math.min(...xs)) / 2;
   const halfSpanZ = (Math.max(...zs) - Math.min(...zs)) / 2;
-  const radius = Math.min(BOARD.size / 2 + 2.0, Math.max(halfSpanX, halfSpanZ) * 1.2 + 5.2);
-  const maxOffset = Math.max(0, BOARD.size / 2 - radius + 1.0);
+  const radius = Math.min(BOARD.size / 2 + 1.5, Math.max(halfSpanX * 0.92, halfSpanZ) + 4.8);
   const rawX = (Math.min(...xs) + Math.max(...xs)) / 2 - PLACES.board[0];
   const rawZ = (Math.min(...zs) + Math.max(...zs)) / 2 - PLACES.board[1];
+  // Only clamp if the view would reach far past an outer edge of the slab, keeping the important routes big and centred.
+  const limit = Math.max(0, BOARD.size / 2 + 2.0 - radius);
   const centre: Point = [
-    PLACES.board[0] + Math.max(-maxOffset, Math.min(maxOffset, rawX)),
-    PLACES.board[1] + Math.max(-maxOffset, Math.min(maxOffset, rawZ)),
+    PLACES.board[0] + Math.max(-limit, Math.min(limit, rawX)),
+    PLACES.board[1] + Math.max(-limit, Math.min(limit, rawZ)),
   ];
   return at(centre, [0, BOARD.height, 0], 0, elevation, radius);
 }

@@ -13,6 +13,7 @@ import {
   MathUtils,
   Mesh,
   MeshBasicMaterial,
+  MeshLambertMaterial,
   type PerspectiveCamera,
   ShaderMaterial,
   Shape,
@@ -28,7 +29,7 @@ import type { JourneyMotion } from '@/lib/motion';
 import type { Gender } from '@/lib/types';
 import { drawCampusMap, fontFamily } from '../campusMap';
 import { boardExtrasFade, MAP_CUT } from '../gateTransition';
-import { BRAND, mix, model, Model, YOUR_ARROWS } from '../kit';
+import { BRAND, mix, model, YOUR_ARROWS } from '../kit';
 import { BOARD, fromBoardMetres, onBoard, PLACES, type Point } from '../layout';
 
 /** Your places are KFUPM Green and where everyone gathers is yellow. Every marker also carries an icon, so colour is never the only cue. */
@@ -409,34 +410,58 @@ export function CampusBoard({ motion, gender, reducedMotion }: { motion: Journey
   const texture = useMemo(() => drawCampusMap(TEXTURE_SIZE), []);
   const boardGroup = useRef<Group>(null);
   const slabHolder = useRef<Group>(null);
+  const slabMaterial = useRef<MeshLambertMaterial>(null);
   const boardMaterial = useRef<MeshBasicMaterial>(null);
   const shadowMaterial = useRef<MeshBasicMaterial>(null);
+  const smoothAlpha = useRef(0);
+  const wasCutHidden = useRef(false);
   const parking = useRef(0);
   const buses = useRef(0);
   const stadiumPin = useRef(1);
-  useFrame(() => {
+
+  useFrame((_, frameTime) => {
+    const delta = Math.min(frameTime, 0.05);
     const pos = motion.current;
-    // Smoothly raise the floating 3D map slab for stations 6 & 7, hold solid up through the 7 -> 8 cut, and hide elsewhere.
-    let boardAlpha: number;
+
+    // Solid on stations 6-7 (and through the 7->8 cut), smoothly fading and settling in/out in both directions elsewhere.
+    const inGateScroll = !reducedMotion && motion.flyingTo === null && pos > busesStop && pos < busesStop + 1;
+    const cutHidden = inGateScroll && pos >= busesStop + MAP_CUT;
+    let targetAlpha: number;
     if (reducedMotion) {
       const stop = Math.round(pos);
-      boardAlpha = stop === parkingStop || stop === busesStop ? 1 : 0;
+      targetAlpha = stop === parkingStop || stop === busesStop ? 1 : 0;
     } else if (pos < parkingStop) {
-      boardAlpha = MathUtils.smoothstep(pos, parkingStop - 0.8, parkingStop - 0.25);
+      targetAlpha = MathUtils.smoothstep(pos, parkingStop - 0.85, parkingStop - 0.15);
     } else if (pos <= busesStop) {
-      boardAlpha = 1;
-    } else if (motion.flyingTo === null) {
-      boardAlpha = pos < busesStop + MAP_CUT ? 1 : 0;
+      targetAlpha = 1;
+    } else if (inGateScroll) {
+      targetAlpha = cutHidden ? 0 : 1;
     } else {
-      boardAlpha = 1 - MathUtils.smoothstep(pos, busesStop + 0.15, busesStop + 0.55);
+      targetAlpha = 1 - MathUtils.smoothstep(pos, busesStop + 0.1, busesStop + 0.85);
     }
 
-    if (boardGroup.current) boardGroup.current.visible = boardAlpha > 0.005;
-    if (slabHolder.current) slabHolder.current.position.y = (1 - boardAlpha) * -1.1;
-    if (boardMaterial.current) boardMaterial.current.opacity = boardAlpha;
-    if (shadowMaterial.current) shadowMaterial.current.opacity = 0.24 * boardAlpha;
+    // Snap only at the invisible 7<->8 scale cut (or reduced motion); everywhere else glide smoothly so it never pops.
+    if (reducedMotion || cutHidden !== wasCutHidden.current) {
+      smoothAlpha.current = targetAlpha;
+    } else {
+      const rate = targetAlpha > smoothAlpha.current ? 4.0 : 2.8;
+      smoothAlpha.current = MathUtils.damp(smoothAlpha.current, targetAlpha, rate, delta);
+      if (Math.abs(smoothAlpha.current - targetAlpha) < 0.002) smoothAlpha.current = targetAlpha;
+    }
+    wasCutHidden.current = cutHidden;
 
-    const fade = boardExtrasFade(motion, reducedMotion) * boardAlpha;
+    const alpha = smoothAlpha.current;
+    const eased = alpha * alpha * (3 - 2 * alpha);
+    if (boardGroup.current) boardGroup.current.visible = alpha > 0.005;
+    if (slabHolder.current) slabHolder.current.position.y = (1 - eased) * -1.45;
+    if (slabMaterial.current) {
+      slabMaterial.current.opacity = eased;
+      slabMaterial.current.depthWrite = eased > 0.94;
+    }
+    if (boardMaterial.current) boardMaterial.current.opacity = eased;
+    if (shadowMaterial.current) shadowMaterial.current.opacity = 0.24 * eased;
+
+    const fade = boardExtrasFade(motion, reducedMotion) * eased;
     parking.current = nearness(pos, parkingStop) * fade;
     buses.current = nearness(pos, busesStop) * fade;
     stadiumPin.current = fade;
@@ -454,8 +479,10 @@ export function CampusBoard({ motion, gender, reducedMotion }: { motion: Journey
         <meshBasicMaterial ref={shadowMaterial} color="#0b2c22" transparent opacity={0.24} depthWrite={false} fog={false} />
       </mesh>
       <group ref={slabHolder}>
-        {/* Tactile floating 3D architectural slab (dark turquoise chassis + beveled cream bezel) */}
-        <Model geometry={boardSlabGeometry} position={[PLACES.board[0], 0, PLACES.board[1]]} />
+        {/* Tactile floating 3D architectural slab with its own fadeable material (dark turquoise chassis + beveled cream bezel) */}
+        <mesh geometry={boardSlabGeometry} position={[PLACES.board[0], 0, PLACES.board[1]]} castShadow receiveShadow>
+          <meshLambertMaterial ref={slabMaterial} vertexColors transparent opacity={0} />
+        </mesh>
         {/* Crisp printed campus map inset flush on top of the tabletop */}
         <mesh position={[PLACES.board[0], TOP, PLACES.board[1]]} rotation-x={-Math.PI / 2} renderOrder={1}>
           <planeGeometry args={[BOARD.size, BOARD.size]} />
