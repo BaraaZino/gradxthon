@@ -143,7 +143,7 @@ function overBoard(points: Point[], elevation: number): Shot {
   const zs = points.map(([, z]) => z);
   const halfSpanX = (Math.max(...xs) - Math.min(...xs)) / 2;
   const halfSpanZ = (Math.max(...zs) - Math.min(...zs)) / 2;
-  const radius = Math.min(24.5, Math.max(halfSpanX * 0.88, halfSpanZ * 0.88) + 3.4);
+  const radius = Math.min(24.5, Math.max(halfSpanX * 0.88, halfSpanZ * 0.94) + 3.8);
   const rawX = (Math.min(...xs) + Math.max(...xs)) / 2 - PLACES.board[0];
   const rawZ = (Math.min(...zs) + Math.max(...zs)) / 2 - PLACES.board[1];
   // Only clamp if the view would reach past an outer edge of the slab, keeping the important routes large and centred.
