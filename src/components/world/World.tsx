@@ -122,13 +122,13 @@ export default function World({ motion, profile, stadiumView, reducedMotion }: P
       <Atmosphere motion={motion} shadows={!slow} />
       <Line motion={motion} />
       <Clouds />
-      <Greenery />
+      <Greenery motion={motion} reducedMotion={reducedMotion} />
       <PreCeremonyScenes motion={motion}>
         <group position={ground(PLACES.registry)}><Registry profile={profile} motion={motion} reducedMotion={reducedMotion} /></group>
         <group position={ground(PLACES.gowns)}><Gowns profile={profile} /></group>
         <group position={ground(PLACES.invitations)}><Invitations profile={profile} /></group>
       </PreCeremonyScenes>
-      <CampusBoard motion={motion} gender={profile?.gender ?? 'ذكر'} />
+      <CampusBoard motion={motion} gender={profile?.gender ?? 'ذكر'} reducedMotion={reducedMotion} />
       <group position={ground(PLACES.stadium)}><Stadium motion={motion} profile={profile} reducedMotion={reducedMotion} /></group>
       {!reducedMotion && <Celebration motion={motion} />}
       {!slow && !reducedMotion && <SlowDeviceGuard onSlow={() => setSlow(true)} />}

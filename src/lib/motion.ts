@@ -98,6 +98,14 @@ export class JourneyMotion {
     this.changed();
   }
 
+  /** Smoothly returns hand pan, turn and zoom to neutral (used before seamless camera cuts). */
+  settleView(rate: number) {
+    this.turn += (0 - this.turn) * rate;
+    this.zoom += (1 - this.zoom) * rate;
+    this.pan.x += (0 - this.pan.x) * rate;
+    this.pan.y += (0 - this.pan.y) * rate;
+  }
+
   resetView() {
     this.turn = 0;
     this.zoom = 1;

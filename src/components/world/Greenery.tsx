@@ -1,7 +1,10 @@
+import { useFrame } from '@react-three/fiber';
 import { useLayoutEffect, useRef } from 'react';
-import { IcosahedronGeometry, InstancedMesh, Object3D, type BufferGeometry } from 'three';
+import { Group, IcosahedronGeometry, InstancedMesh, Object3D, type BufferGeometry } from 'three';
 import { BUILDING_54_M, CAR_PARK_54_POLY_M, NEIGHBOR_BUILDINGS_M, REAL_ROADS_M } from '@/lib/campusCoord';
+import type { JourneyMotion } from '@/lib/motion';
 import { gateArrivalMetres, mToWorld, ROADS_M, type MetrePoint } from '@/lib/routes';
+import { precinctRise } from './gateTransition';
 import { COLORS, model, treeGeometry, vertexPaint } from './kit';
 import { BOARD, inStadium, LINE, PLACES, STADIUM, type Point } from './layout';
 import { GroundPath } from './paths';
@@ -77,12 +80,19 @@ function Scatter({ geometry, places, castShadow = false }: { geometry: BufferGeo
   return <instancedMesh ref={mesh} args={[geometry, vertexPaint, places.length]} castShadow={castShadow} receiveShadow />;
 }
 
-/** Trees and bushes across the lawn. They move out of the way when a place in layout.ts moves. */
-export function Greenery() {
+/** Trees and bushes across the lawn. They move out of the way when a place in layout.ts moves, and rise cleanly on station 7 -> 8. */
+export function Greenery({ motion, reducedMotion }: { motion: JourneyMotion; reducedMotion: boolean }) {
+  const group = useRef<Group>(null);
+  useFrame(() => {
+    if (!group.current) return;
+    const scaleY = precinctRise(motion, reducedMotion);
+    group.current.scale.y = scaleY;
+    group.current.visible = scaleY > 0.005;
+  });
   return (
-    <>
+    <group ref={group}>
       <Scatter geometry={treeGeometry} places={trees} castShadow />
       <Scatter geometry={bush} places={bushes} />
-    </>
+    </group>
   );
 }

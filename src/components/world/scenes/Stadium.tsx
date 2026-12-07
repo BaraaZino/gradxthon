@@ -1,6 +1,7 @@
 import { useFrame } from '@react-three/fiber';
 import { useMemo, useRef, type ReactNode } from 'react';
-import { Color, Group, Shape, ShapeGeometry } from 'three';
+import { Color, Group, Mesh, MeshBasicMaterial, Shape, ShapeGeometry } from 'three';
+import { BOARD_TO_STADIUM } from '@/lib/campusCoord';
 import { meta, satinOf, stations } from '@/lib/data';
 import type { JourneyMotion } from '@/lib/motion';
 import {
@@ -13,9 +14,17 @@ import {
   STUDENT_ARCH_M,
 } from '@/lib/routes';
 import type { Gender, Profile } from '@/lib/types';
+import { drawPrecinctMap } from '../campusMap';
 import { Chevrons } from '../Chevrons';
+import {
+  CUT_BOARD_M,
+  CUT_STADIUM_LOCAL,
+  PRECINCT_MAP_HALF_M,
+  precinctMapOpacity,
+  precinctRise,
+} from '../gateTransition';
 import { Block, BRAND, COLORS, mix, Model, paint, Sign, vertexPaint } from '../kit';
-import { PROCESSION, STADIUM, type Point } from '../layout';
+import { PROCESSION, STADIUM, STADIUM_SCALE, type Point } from '../layout';
 import { March } from '../March';
 import { GroundPath, processionPath } from '../paths';
 import { Crowd, type Seating } from './Crowd';
@@ -128,6 +137,35 @@ const marchGatePos = mToWorld(PROCESSION_GATE_M);
 const studentArchPos = mToWorld(STUDENT_ARCH_M);
 const marchStartPos = mToWorld(PROCESSION_START_M);
 
+const PRECINCT_MAP_SIZE_U = 2 * PRECINCT_MAP_HALF_M * STADIUM_SCALE;
+const PRECINCT_MAP_RY = (-BOARD_TO_STADIUM.angleDeg * Math.PI) / 180;
+
+/**
+ * High-resolution flat campus map laid over the stadium precinct only during the station 7 <-> 8 transition,
+ * kept out of fog so it matches the flat board seamlessly at the cut and fades completely away at rest.
+ */
+function PrecinctMapOverlay({ motion, reducedMotion }: { motion: JourneyMotion; reducedMotion: boolean }) {
+  const texture = useMemo(() => (reducedMotion ? null : drawPrecinctMap(1536, CUT_BOARD_M, PRECINCT_MAP_HALF_M)), [reducedMotion]);
+  const mesh = useRef<Mesh>(null);
+  const material = useRef<MeshBasicMaterial>(null);
+
+  useFrame(() => {
+    const opacity = precinctMapOpacity(motion, reducedMotion);
+    if (mesh.current) mesh.current.visible = opacity > 0.005;
+    if (material.current) material.current.opacity = opacity;
+  });
+
+  if (!texture) return null;
+  return (
+    <group position={[CUT_STADIUM_LOCAL[0], 0.22, CUT_STADIUM_LOCAL[1]]} rotation-y={PRECINCT_MAP_RY}>
+      <mesh ref={mesh} rotation-x={-Math.PI / 2} visible={false} renderOrder={10}>
+        <planeGeometry args={[PRECINCT_MAP_SIZE_U, PRECINCT_MAP_SIZE_U]} />
+        <meshBasicMaterial ref={material} map={texture} toneMapped={false} transparent depthWrite={false} fog={false} />
+      </mesh>
+    </group>
+  );
+}
+
 /** Stations 5 and 8 to 11: real-life KFUPM Stadium (Building 36), surroundings, CAD seating, and routes. */
 export function Stadium({
   motion,
@@ -139,6 +177,7 @@ export function Stadium({
   reducedMotion: boolean;
 }) {
   const seating = useRef<Seating>(null);
+  const rising = useRef<Group>(null);
   const gender = profile?.gender ?? 'ذكر';
   const genders: Gender[] = profile ? [profile.gender] : ['ذكر', 'أنثى'];
   const exitLabel = (group: Gender) => (group === 'ذكر' ? exitStation?.male : exitStation?.female)?.exit ?? STADIUM_EXITS[group].name;
@@ -152,6 +191,13 @@ export function Stadium({
     [profile],
   );
 
+  useFrame(() => {
+    if (!rising.current) return;
+    const scaleY = precinctRise(motion, reducedMotion);
+    rising.current.scale.y = scaleY;
+    rising.current.visible = scaleY > 0.005;
+  });
+
   /** Light runs along the arrows in the direction to walk (static under reduced motion). */
   const runningLight = (distance: number, time: number) => {
     if (reducedMotion) return routeLit;
@@ -161,6 +207,8 @@ export function Stadium({
 
   return (
     <group>
+      <PrecinctMapOverlay motion={motion} reducedMotion={reducedMotion} />
+      <group ref={rising}>
       {/* Surrounding roads (Schools Rd, Stadium Access Rd), KFUPM stand sign & Guest Gates */}
       <Surroundings />
 
@@ -271,6 +319,7 @@ export function Stadium({
           </group>
         ))}
       </Near>
+      </group>
     </group>
   );
 }

@@ -26,6 +26,7 @@ import { stations, transport } from '@/lib/data';
 import type { JourneyMotion } from '@/lib/motion';
 import type { Gender } from '@/lib/types';
 import { drawCampusMap, fontFamily } from '../campusMap';
+import { boardExtrasFade } from '../gateTransition';
 import { BRAND, YOUR_ARROWS } from '../kit';
 import { BOARD, fromBoardMetres, onBoard, PLACES, type Point } from '../layout';
 
@@ -331,6 +332,8 @@ function Buses({ gender, shown }: { gender: Gender; shown: RefObject<number> }) 
         {walks.map((geometry, i) => (
           <mesh key={i} geometry={geometry} material={walk} renderOrder={4} />
         ))}
+      </Shown>
+      <Shown shown={shown} above={0.4}>
         {lines.flatMap(({ stops }) => stops).map(({ label, at: [x, z] }) => (
           <Marker key={label} point={fromBoardMetres(x, z)} icon="bus" label={label} color={YOURS} />
         ))}
@@ -347,13 +350,16 @@ function Buses({ gender, shown }: { gender: Gender; shown: RefObject<number> }) 
 const nearness = (position: number, stop: number) => MathUtils.smoothstep(1 - Math.abs(position - stop) * 1.4, 0, 1);
 
 /** Stations 6 and 7: the real campus map on the ground, with the graduate's car parks, then their buses, marked on it. */
-export function CampusBoard({ motion, gender }: { motion: JourneyMotion; gender: Gender }) {
+export function CampusBoard({ motion, gender, reducedMotion }: { motion: JourneyMotion; gender: Gender; reducedMotion: boolean }) {
   const texture = useMemo(() => drawCampusMap(TEXTURE_SIZE), []);
   const parking = useRef(0);
   const buses = useRef(0);
+  const stadiumPin = useRef(1);
   useFrame(() => {
-    parking.current = nearness(motion.current, parkingStop);
-    buses.current = nearness(motion.current, busesStop);
+    const fade = boardExtrasFade(motion, reducedMotion);
+    parking.current = nearness(motion.current, parkingStop) * fade;
+    buses.current = nearness(motion.current, busesStop) * fade;
+    stadiumPin.current = fade;
     motion.setOnMap(Math.max(parking.current, buses.current) > 0.5);
   });
 
@@ -361,9 +367,11 @@ export function CampusBoard({ motion, gender }: { motion: JourneyMotion; gender:
     <group>
       <mesh position={[PLACES.board[0], TOP, PLACES.board[1]]} rotation-x={-Math.PI / 2} renderOrder={1}>
         <planeGeometry args={[BOARD.size, BOARD.size]} />
-        <meshBasicMaterial map={texture} toneMapped={false} transparent depthWrite={false} />
+        <meshBasicMaterial map={texture} toneMapped={false} transparent depthWrite={false} fog={false} />
       </mesh>
-      <Marker point={onBoard(STADIUM.lat, STADIUM.lon)} icon="stadium" label="الاستاد الرياضي" color={BRAND.turquoise} pixels={28} />
+      <Shown shown={stadiumPin} above={0.4}>
+        <Marker point={onBoard(STADIUM.lat, STADIUM.lon)} icon="stadium" label="الاستاد الرياضي" color={BRAND.turquoise} pixels={28} />
+      </Shown>
       <Lots gender={gender} shown={parking} />
       <Buses gender={gender} shown={buses} />
     </group>
