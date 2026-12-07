@@ -19,7 +19,7 @@ import { Block, COLORS, Model, paint, Sign, vertexPaint } from '../kit';
 import { PROCESSION, STADIUM, type Point } from '../layout';
 import { March } from '../March';
 import { GroundPath, processionPath } from '../paths';
-import { Crowd } from './Crowd';
+import { Crowd, type Seating } from './Crowd';
 import { Procession } from './Procession';
 import { SeatMarker } from './SeatMarker';
 import { Stage } from './Stage';
@@ -139,6 +139,7 @@ export function Stadium({
   profile: Profile | null;
   reducedMotion: boolean;
 }) {
+  const seating = useRef<Seating>(null);
   const gender = profile?.gender ?? 'ذكر';
   const genders: Gender[] = profile ? [profile.gender] : ['ذكر', 'أنثى'];
   const exitLabel = (group: Gender) => (group === 'ذكر' ? exitStation?.male : exitStation?.female)?.exit ?? STADIUM_EXITS[group].name;
@@ -176,7 +177,10 @@ export function Stadium({
       <mesh geometry={stands} material={vertexPaint} castShadow receiveShadow />
       <Model geometry={stadiumArchitecture} />
 
-      <Chevrons path={processionPath} spacing={2.4} size={0.6} height={0.16} colorAt={runningLight} />
+      {/* Everyone's route. From station 9 on you have a route of your own, and two sets of arrows would cross. */}
+      <Near motion={motion} from={stopOf('rehearsal')} to={stopOf(profile ? 'gate' : 'certificate')}>
+        <Chevrons path={processionPath} spacing={2.4} size={0.6} height={0.16} colorAt={runningLight} />
+      </Near>
 
       {/* Iconic 4-pier Procession Gate (بوابة المسيرة) on the north straightaway */}
       <group position={[marchGatePos[0], 0, marchGatePos[1]]}>
@@ -233,7 +237,7 @@ export function Stadium({
       <Gateway at={maleExitPos} label={exitLabel('ذكر')} color={COLORS.deep} />
 
       <Stage batch={meta.batch} motion={motion} showFrom={stopOf('gate')} reducedMotion={reducedMotion} />
-      <Crowd motion={motion} profile={profile} arriveBy={stopOf('gate')} />
+      <Crowd ref={seating} motion={motion} profile={profile} arriveBy={stopOf('gate')} />
 
       {/* Station 5: Rehearsal — small group practising the procession */}
       <Near motion={motion} from={stopOf('rehearsal')} to={stopOf('rehearsal')}>
@@ -255,10 +259,9 @@ export function Stadium({
         {profile && <SeatMarker profile={profile} showArrivalRoute reducedMotion={reducedMotion} />}
       </Near>
 
-      {/* Station 10: Keep your seat lit as return destination + full procession with accurate flags */}
+      {/* Station 10: Your college walks to the stage and back, with your seat lit as the place to return to */}
       <Near motion={motion} from={stopOf('certificate')} to={stopOf('certificate')}>
-        {profile && <SeatMarker profile={profile} showArrivalRoute={false} reducedMotion={reducedMotion} />}
-        <Procession motion={motion} stop={stopOf('certificate')} profile={profile} reducedMotion={reducedMotion} />
+        <Procession motion={motion} stop={stopOf('certificate')} profile={profile} seating={seating} reducedMotion={reducedMotion} />
       </Near>
 
       {/* Station 11: Accurate seat-to-exit route (Men via 4 m cross-aisle → SW exit; Women via east lane → SE exit) */}

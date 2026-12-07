@@ -46,6 +46,14 @@ export function poseOf(shot: Shot, width: number, height: number): Pose {
   };
 }
 
+/** A pose part of the way from one to another. */
+export const mixPoses = (from: Pose, to: Pose, share: number): Pose => ({
+  target: from.target.clone().lerp(to.target, share),
+  azimuth: MathUtils.lerp(from.azimuth, to.azimuth, share),
+  elevation: MathUtils.lerp(from.elevation, to.elevation, share),
+  distance: MathUtils.lerp(from.distance, to.distance, share),
+});
+
 /** Out of one view and into the next: rise and pull back, glide across, then come down. */
 export function blendPoses(from: Pose, to: Pose, t: number): Pose {
   const glide = MathUtils.smootherstep(t, 0.08, 0.92);

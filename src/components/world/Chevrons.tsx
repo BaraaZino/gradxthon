@@ -15,12 +15,14 @@ interface Props {
   spacing: number;
   size: number;
   height: number;
+  /** How far to the right of the path the arrows lie. Keeps the way there and the way back apart where they share an aisle. */
+  lane?: number;
   /** The colour of one chevron, by how far along the path it is. Called every frame with the running time. */
   colorAt: (distance: number, time: number) => Color;
 }
 
 /** Arrows laid along a path: the journey's line, the procession route and the way out. */
-export function Chevrons({ path, spacing, size, height, colorAt }: Props) {
+export function Chevrons({ path, spacing, size, height, lane = 0, colorAt }: Props) {
   const mesh = useRef<InstancedMesh>(null);
   const material = useMemo(() => new MeshBasicMaterial({ toneMapped: false, fog: true }), []);
   const count = Math.floor(path.length / spacing);
@@ -29,7 +31,7 @@ export function Chevrons({ path, spacing, size, height, colorAt }: Props) {
     const place = new Object3D();
     for (let i = 0; i < count; i++) {
       const { x, z, heading } = path.at((i + 0.5) * spacing);
-      place.position.set(x, height, z);
+      place.position.set(x - Math.cos(heading) * lane, height, z + Math.sin(heading) * lane);
       place.rotation.y = heading;
       place.scale.setScalar(size);
       place.updateMatrix();
@@ -37,7 +39,7 @@ export function Chevrons({ path, spacing, size, height, colorAt }: Props) {
     }
     if (mesh.current) mesh.current.instanceMatrix.needsUpdate = true;
     mesh.current?.computeBoundingSphere();
-  }, [count, height, path, size, spacing]);
+  }, [count, height, lane, path, size, spacing]);
 
   useFrame(({ clock }) => {
     if (!mesh.current) return;

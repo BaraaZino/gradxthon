@@ -37,7 +37,8 @@ const stageDeckGeometry = (() => {
   return new ExtrudeGeometry(deck, { depth: h, bevelEnabled: false }).rotateX(-Math.PI / 2);
 })();
 
-const DECK_TOP = STAGE_METRES.height * SCALE * 1.6 + 0.08;
+/** Height of the deck people stand on. */
+export const DECK_TOP = STAGE_METRES.height * SCALE * 1.6 + 0.08;
 
 /**
  * Merged static architecture for the Stage, front & wing stairs, planters, rear truss,

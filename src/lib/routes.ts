@@ -1,5 +1,5 @@
 import { meta } from './data';
-import { MEN_CROSS_AISLE_X, STAGE_METRES, seatOf, seatingPlan } from './seating';
+import { MEN_CROSS_AISLE_X, STAGE_METRES, seatOf, seatingPlan, type Seat } from './seating';
 import type { Gender, Profile } from './types';
 
 /** 2D ground point [x, z] in stadium metres (x grows east, z grows south; stage is west). */
@@ -218,14 +218,25 @@ export function gateToSeatMetres(profile: Profile | null): MetrePoint[] {
   }
   const seat = seatOf(profile);
   if (!seat) return base;
-  const isWomen = profile.gender === 'أنثى';
-  const laneX = isWomen ? seatingPlan.eastLaneWomenX : seatingPlan.eastLaneMenX;
-  const seatApproachX = seat.x + 0.5;
+  const laneX = eastLaneX(profile.gender);
+  return [...base, [laneX, PROCESSION_START_M[1]], [laneX, seat.aisleZ], [seat.x + 0.5, seat.aisleZ], [seat.x, seat.z]];
+}
+
+/** Off the procession route, up the north half of the front steps, and to the spot where the certificate is handed over. */
+export const STAGE_STEPS_UP_M: MetrePoint[] = [[PROCESSION_M.west, -6], [PROCESSION_M.west, -2.8], [-54.6, -2.8], STAGE_METRES.certificatePoint];
+/** Down the south half of the steps and back onto the route. */
+export const STAGE_STEPS_DOWN_M: MetrePoint[] = STAGE_STEPS_UP_M.map(([x, z]): MetrePoint => [x, -z]).reverse();
+
+const eastLaneX = (gender: Gender) => (gender === 'أنثى' ? seatingPlan.eastLaneWomenX : seatingPlan.eastLaneMenX);
+
+/** The end of the walk back from the stage: off the south side of the route, up the east lane and along the aisle beside the row. */
+export function southSideToSeatMetres(gender: Gender, seat: Seat): MetrePoint[] {
+  const laneX = eastLaneX(gender);
   return [
-    ...base,
-    [laneX, PROCESSION_START_M[1]],
+    [Math.min(laneX, PROCESSION_M.east - PROCESSION_M.corner) - 3, PROCESSION_M.south],
+    [laneX, PROCESSION_M.south],
     [laneX, seat.aisleZ],
-    [seatApproachX, seat.aisleZ],
+    [seat.x + 0.5, seat.aisleZ],
     [seat.x, seat.z],
   ];
 }
@@ -234,14 +245,11 @@ export function gateToSeatMetres(profile: Profile | null): MetrePoint[] {
  * Station 10: Procession walk from the graduate's seat → Procession Start → counter-clockwise north
  * through بوابة المسيرة → onto the stage for the certificate → east along south track → back to seat.
  */
-export function processionToStageAndBackMetres(profile: Profile | null): {
-  points: MetrePoint[];
-  stageIndex: number;
-} {
+export function processionToStageAndBackMetres(profile: Profile | null): { points: MetrePoint[]; stageIndex: number } {
   const { west: W, east: E, north: N, south: S, corner: R } = PROCESSION_M;
   const seat = profile ? seatOf(profile) : null;
-  const isWomen = profile?.gender === 'أنثى';
-  const laneX = isWomen ? seatingPlan.eastLaneWomenX : seatingPlan.eastLaneMenX;
+  const gender = profile?.gender ?? 'ذكر';
+  const laneX = eastLaneX(gender);
 
   const leaveSeat: MetrePoint[] = seat
     ? [
@@ -253,41 +261,23 @@ export function processionToStageAndBackMetres(profile: Profile | null): {
       ]
     : [PROCESSION_START_M];
 
-  const marchToStage: MetrePoint[] = [
+  const toStage: MetrePoint[] = [
+    ...leaveSeat,
     [E, N + R],
     ...arcM(E - R, N + R, R, 0, -Math.PI / 2).slice(1),
     [PROCESSION_GATE_M[0] + 4, N],
     [PROCESSION_GATE_M[0] - 4, N],
     [W + R, N],
     ...arcM(W + R, N + R, R, -Math.PI / 2, -Math.PI).slice(1),
-    [W, -11],
-    // Ascend the north angled stage steps to the certificate point, then descend south steps.
-    [STAGE_METRES.east + 1.5, -7],
-    [STAGE_METRES.east - 4, -4],
-    STAGE_METRES.certificatePoint,
+    ...STAGE_STEPS_UP_M,
   ];
-  const stageIndex = leaveSeat.length + marchToStage.length - 1;
-
-  const returnFromStage: MetrePoint[] = [
-    [STAGE_METRES.east - 4, 4],
-    [STAGE_METRES.east + 1.5, 7],
-    [W, 11],
+  const back: MetrePoint[] = [
+    ...STAGE_STEPS_DOWN_M.slice(1),
     [W, S - R],
     ...arcM(W + R, S - R, R, Math.PI, Math.PI / 2).slice(1),
-    [laneX, S],
-    ...(seat
-      ? ([
-          [laneX, seat.aisleZ],
-          [seat.x + 0.5, seat.aisleZ],
-          [seat.x, seat.z],
-        ] as MetrePoint[])
-      : [PROCESSION_START_M]),
+    ...(seat ? southSideToSeatMetres(gender, seat) : [[laneX, S] as MetrePoint, PROCESSION_START_M]),
   ];
-
-  return {
-    points: [...leaveSeat, ...marchToStage, ...returnFromStage],
-    stageIndex,
-  };
+  return { points: [...toStage, ...back], stageIndex: toStage.length - 1 };
 }
 
 /**

@@ -1,5 +1,5 @@
 import { useFrame } from '@react-three/fiber';
-import { useLayoutEffect, useRef } from 'react';
+import { useImperativeHandle, useLayoutEffect, useRef, type Ref } from 'react';
 import { BoxGeometry, Color, CylinderGeometry, Group, InstancedMesh, MathUtils, MeshBasicMaterial, MeshLambertMaterial, Object3D, OctahedronGeometry } from 'three';
 import { colleges } from '@/lib/data';
 import type { JourneyMotion } from '@/lib/motion';
@@ -41,7 +41,16 @@ function setPositions(mesh: InstancedMesh | null, points: { x: number; y?: numbe
   mesh.computeBoundingSphere();
 }
 
+/** Lets the procession empty and fill the seats of the colleges that are walking. */
+export interface Seating {
+  /** 0 is an empty seat and 1 is someone sitting in it. */
+  setPresence(seat: number, presence: number): void;
+  /** Everyone sits down again. */
+  fill(): void;
+}
+
 interface Props {
+  ref: Ref<Seating>;
   motion: JourneyMotion;
   profile: Profile | null;
   /** The stop by which everyone is in their place. */
@@ -55,7 +64,7 @@ interface Props {
  * - Ground-mounted Arabic college band labels so colour is never the only cue
  * - Spectators filling both the main bowl and the elevated North Main Grandstand
  */
-export function Crowd({ motion, profile, arriveBy }: Props) {
+export function Crowd({ ref, motion, profile, arriveBy }: Props) {
   const people = useRef<Group>(null);
   const chairs = useRef<InstancedMesh>(null);
   const vipMesh = useRef<InstancedMesh>(null);
@@ -65,6 +74,24 @@ export function Crowd({ motion, profile, arriveBy }: Props) {
   const bodies = useRef<InstancedMesh>(null);
   const heads = useRef<InstancedMesh>(null);
   const guests = useRef<InstancedMesh>(null);
+  const presences = useRef(new Float32Array(seats.length).fill(1));
+
+  useImperativeHandle(ref, () => {
+    const setPresence = (seat: number, presence: number) => {
+      if (presences.current[seat] === presence) return;
+      presences.current[seat] = presence;
+      place.position.set(seats[seat].x * STADIUM_SCALE, 0, seats[seat].z * STADIUM_SCALE);
+      place.rotation.set(0, 0, 0);
+      place.scale.setScalar(Math.max(0.001, presence));
+      place.updateMatrix();
+      for (const mesh of [bodies.current, heads.current]) {
+        if (!mesh) continue;
+        mesh.setMatrixAt(seat, place.matrix);
+        mesh.instanceMatrix.needsUpdate = true;
+      }
+    };
+    return { setPresence, fill: () => seats.forEach((_, i) => setPresence(i, 1)) };
+  }, []);
 
   useLayoutEffect(() => {
     for (const mesh of [chairs.current, bodies.current, heads.current]) setPositions(mesh, seats, STADIUM_SCALE);

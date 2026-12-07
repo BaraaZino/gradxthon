@@ -33,6 +33,8 @@ interface Props {
   /** Show the full golden walk from East Gate (3) down the real aisles to your seat (Station 9). */
   showArrivalRoute: boolean;
   reducedMotion: boolean;
+  /** Asked every frame: whether the column of light over the seat is on. */
+  lit?: () => boolean;
 }
 
 /**
@@ -41,7 +43,8 @@ interface Props {
  * - Golden light beam and pulsing ring on your exact seat
  * - Animated golden route + walking guide from East Gate (3) along the real aisles to your seat
  */
-export function SeatMarker({ profile, showArrivalRoute, reducedMotion }: Props) {
+export function SeatMarker({ profile, showArrivalRoute, reducedMotion, lit }: Props) {
+  const light = useRef<Mesh>(null);
   const ring = useRef<Mesh>(null);
   const walker = useRef<Group>(null);
   const seat = useMemo(() => seatOf(profile), [profile]);
@@ -61,6 +64,7 @@ export function SeatMarker({ profile, showArrivalRoute, reducedMotion }: Props) 
   }, [zoneBox]);
 
   useFrame(({ clock }) => {
+    if (light.current) light.current.visible = lit?.() ?? true;
     if (ring.current) {
       const pulse = reducedMotion ? 0.35 : (clock.elapsedTime * 0.7) % 1;
       ring.current.scale.setScalar(0.6 + pulse * 1.8);
@@ -116,14 +120,14 @@ export function SeatMarker({ profile, showArrivalRoute, reducedMotion }: Props) 
 
       {/* Your exact seat marker: beam, pulsing ring, figure & clean floating badge */}
       <group position={[seat.x * STADIUM_SCALE, 0.14, seat.z * STADIUM_SCALE]}>
-        <mesh geometry={beam}>
+        <mesh ref={light} geometry={beam}>
           <meshBasicMaterial vertexColors transparent blending={AdditiveBlending} side={DoubleSide} depthWrite={false} fog={false} />
         </mesh>
         <mesh ref={ring} rotation-x={-Math.PI / 2} position-y={0.7}>
           <ringGeometry args={[0.52, 0.68, 32]} />
           <meshBasicMaterial color={COLORS.gold} transparent depthTest={false} />
         </mesh>
-        {profile.graduate && <Model geometry={graduateModel(profile.gender, satinOf(profile))} rotation-y={-Math.PI / 2} scale={0.62} />}
+        {showArrivalRoute && profile.graduate && <Model geometry={graduateModel(profile.gender, satinOf(profile))} rotation-y={-Math.PI / 2} scale={0.62} />}
         {showArrivalRoute && college && (
           <Sign
             width={3.6}

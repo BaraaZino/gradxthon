@@ -1,242 +1,214 @@
 import { useFrame } from '@react-three/fiber';
-import { useLayoutEffect, useMemo, useRef } from 'react';
-import { Color, CylinderGeometry, Group, InstancedMesh, MeshLambertMaterial, Object3D, SphereGeometry } from 'three';
+import { useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from 'react';
+import { Color, CylinderGeometry, Group, InstancedMesh, MathUtils, MeshLambertMaterial, Object3D, SphereGeometry } from 'three';
 import { satinOf } from '@/lib/data';
 import type { JourneyMotion } from '@/lib/motion';
 import { mToWorld, processionToStageAndBackMetres } from '@/lib/routes';
-import { categoryOf, marchOrder, menTotal, STAGE_METRES } from '@/lib/seating';
-import type { Category, College, Profile } from '@/lib/types';
+import { seats, STAGE_METRES } from '@/lib/seating';
+import type { Profile } from '@/lib/types';
 import { Chevrons } from '../Chevrons';
-import { Block, COLORS, graduateModel, Model, paint } from '../kit';
-import { STADIUM_SCALE } from '../layout';
-import { GroundPath, processionPath } from '../paths';
+import { box, COLORS, graduateModel, model, Model, paint } from '../kit';
+import { inStadium } from '../layout';
+import { GroundPath } from '../paths';
+import { buildCeremony, LEAD_IN, stageRise } from './ceremony';
+import type { Seating } from './Crowd';
+import { SeatMarker } from './SeatMarker';
+import { DECK_TOP } from './Stage';
 
-const WALKERS = 210;
-const ABREAST = 3;
-const ROW_GAP = 0.62;
-const COLLEGE_GAP = 2.2;
-const SPEED = 2.6;
-const SIZE = 0.62;
-/** Distance along the outer procession loop to the front of the stage. */
-const STAGE_DISTANCE = processionPath.length * 0.6;
+const YOUR_SIZE = 0.86;
+const SEATED_SIZE = 0.62;
+const GROUND = 0.14;
+/** How fast the camera catches up with you, per second. It aims this far ahead, so that it doesn't trail behind. */
+const CAMERA_EASE = 1.8;
+/** Your seat lights up this many seconds before you reach it. Any earlier and the light would cross in front of you. */
+const SEAT_LIGHT = 5;
 
-const body = new CylinderGeometry(0.13, 0.25, 0.95, 8).translate(0, 0.5, 0).scale(0.75, 0.75, 0.75);
+const body = new CylinderGeometry(0.1, 0.19, 0.71, 8).translate(0, 0.37, 0);
 const head = new SphereGeometry(0.15, 8, 6).translate(0, 0.88, 0);
+const certificate = model([
+  { shape: new CylinderGeometry(0.075, 0.075, 0.62, 10), color: COLORS.cream, rotation: [0, 0, Math.PI / 2] },
+  { shape: new CylinderGeometry(0.085, 0.085, 0.1, 10), color: COLORS.green, rotation: [0, 0, Math.PI / 2] },
+]);
+const flagModel = (color: string, isGrad: boolean) =>
+  model([
+    { shape: box(0.08, 2.7, 0.08, 0), color: COLORS.gold, position: [0, 1.35, 0.16] },
+    { shape: box(0.05, 0.82, 1.25, 0), color, position: [0, 2.25, -0.48] },
+    ...(isGrad ? [{ shape: box(0.07, 0.16, 1.26, 0), color: COLORS.gold, position: [0, 1.92, -0.48] as [number, number, number] }] : []),
+    { shape: body, color },
+    { shape: head, color: COLORS.white },
+  ]);
+
 const walker = new Object3D();
-
-interface FlagSpec {
-  id: string;
-  offset: number;
-  color: string;
-  /** True for graduate-studies flags (marked with a gold trim strip). */
-  isGrad: boolean;
-}
-
-interface LineEntry {
-  college: College;
-  walkers: number;
-  mbWalkers: number;
-  start: number;
-  end: number;
-}
-
-/**
- * Places the colleges of one march group in line with authentic flag counts from the lineup charts:
- * - Men (I): TWO flags per college — college flag leads Bachelor's (MB), then grad flag leads Graduate (MG)
- * - Women Graduate (II) & Women Bachelor's (III): ONE flag at the very front of the entire group
- */
-function buildLineup(category: Category): { line: LineEntry[]; flags: FlagSpec[] } {
-  const isMen = category[0] === 'M';
-  const order = marchOrder(category);
-  const size = (college: College) => (isMen ? menTotal(college) : college.counts[category]);
-  const total = order.reduce((sum, college) => sum + size(college), 0);
-
-  let offset = 0;
-  const flags: FlagSpec[] = [];
-  if (!isMen) {
-    // One flag bearer leads the entire women's group (graduate or undergraduate).
-    flags.push({ id: `${category}-lead`, offset: 0, color: COLORS.green, isGrad: category === 'FG' });
-    offset += 1.4;
-  }
-
-  const line: LineEntry[] = order.map((college) => {
-    const walkers = Math.max(ABREAST, Math.round((size(college) / total) * WALKERS));
-    const mbShare = isMen ? college.counts.MB / Math.max(1, menTotal(college)) : 1;
-    const mbWalkers = isMen ? Math.max(ABREAST, Math.round(walkers * mbShare)) : walkers;
-    const start = offset;
-    if (isMen) {
-      flags.push({ id: `${college.code}-MB`, offset: start, color: college.color, isGrad: false });
-      const gradOffset = start + 1 + Math.ceil(mbWalkers / ABREAST) * ROW_GAP + 0.5;
-      flags.push({ id: `${college.code}-MG`, offset: gradOffset, color: college.color, isGrad: true });
-      offset = gradOffset + 1 + Math.ceil(Math.max(ABREAST, walkers - mbWalkers) / ABREAST) * ROW_GAP + COLLEGE_GAP;
-    } else {
-      offset += Math.ceil(walkers / ABREAST) * ROW_GAP + COLLEGE_GAP;
-    }
-    return { college, walkers, mbWalkers, start, end: offset - COLLEGE_GAP };
-  });
-
-  return { line, flags };
-}
-
 const goldBase = new Color('#d99b18');
 const goldLit = new Color('#fff3a8');
 const mixed = new Color();
 
-/**
- * Station 10: Your group marches past the stage in college order with authentic flags,
- * while your golden route and avatar walk from your seat → through بوابة المسيرة → onto the stage
- * for the certificate (triggering a celebratory burst) → and back along the aisles to your seat.
- */
-export function Procession({
-  motion,
-  stop,
-  profile,
-  reducedMotion,
-}: {
+const share = (value: number) => MathUtils.clamp(value, 0, 1);
+const [stageX, stageZ] = mToWorld(STAGE_METRES.certificatePoint);
+
+interface Props {
   motion: JourneyMotion;
   stop: number;
   profile: Profile | null;
+  seating: RefObject<Seating | null>;
   reducedMotion: boolean;
-}) {
-  const elapsed = useRef(0);
-  const lastLap = useRef(-1);
+}
+
+/**
+ * Station 10, played again and again: your college comes past with you in it, you step up and receive your certificate
+ * while everyone cheers, then you all walk back and sit down. The camera follows you.
+ * With reduced motion it is one still picture: you on the stage, your college in front of it, and the whole route.
+ */
+export function Procession({ motion, stop, profile, seating, reducedMotion }: Props) {
+  const time = useRef(0);
+  const view = useRef<{ x: number; y: number; z: number; azimuth: number; elevation: number; radius: number } | null>(null);
   const bodies = useRef<InstancedMesh>(null);
   const heads = useRef<InstancedMesh>(null);
   const flagsGroup = useRef<Group>(null);
   const you = useRef<Group>(null);
+  const yourCertificate = useRef<Group>(null);
   const tinted = useMemo(() => new MeshLambertMaterial(), []);
 
-  const category = profile ? categoryOf(profile) : 'MB';
-  const { line, flags } = useMemo(() => buildLineup(category), [category]);
-  const offsets = useMemo(
-    () =>
-      line.flatMap(({ walkers, mbWalkers, start }) => {
-        const isMen = category[0] === 'M';
-        return Array.from({ length: walkers }, (_, i) => {
-          const isSecond = isMen && i >= mbWalkers;
-          const localIndex = isSecond ? i - mbWalkers : i;
-          const base = isSecond ? start + 1 + Math.ceil(mbWalkers / ABREAST) * ROW_GAP + 1.5 : start + 1;
-          return { offset: base + Math.floor(localIndex / ABREAST) * ROW_GAP, side: (localIndex % ABREAST) - 1 };
-        });
-      }),
-    [category, line],
-  );
-
-  const yours = line.find(({ college }) => college.code === profile?.collegeCode);
-  const yourOffset = yours ? (yours.start + yours.end) / 2 : 0;
-  const cycle = Math.max(processionPath.length, line[line.length - 1].end + 4);
-
-  // Your personal round-trip path: seat → procession start → بوابة المسيرة → stage → back to seat.
-  const personal = useMemo(() => {
-    const { points, stageIndex } = processionToStageAndBackMetres(profile);
-    const worldPts = points.map(mToWorld);
-    const path = GroundPath.rounded(worldPts, 1.1, 5);
-    // Estimate distance to the stage certificate point for elevation & celebration timing.
-    let stageDist = 0;
-    for (let i = 1; i <= stageIndex && i < worldPts.length; i++) {
-      stageDist += Math.hypot(worldPts[i][0] - worldPts[i - 1][0], worldPts[i][1] - worldPts[i - 1][1]);
-    }
-    return { path, stageDist };
-  }, [profile]);
+  const show = useMemo(() => buildCeremony(profile), [profile]);
+  const flagModels = useMemo(() => show.flags.map(({ color, isGrad }) => flagModel(color, isGrad)), [show]);
+  const route = useMemo(() => GroundPath.rounded(processionToStageAndBackMetres(profile).points.map(mToWorld), 1.1, 5), [profile]);
+  const yourSeatIndex = show.yourSeat ? seats.indexOf(show.yourSeat) : -1;
 
   useLayoutEffect(() => {
-    let i = 0;
-    for (const { college, walkers } of line) {
-      const color = new Color(college.color);
-      for (let n = 0; n < walkers; n++) bodies.current?.setColorAt(i++, color);
-    }
+    show.walkers.forEach(({ color }, i) => bodies.current?.setColorAt(i, mixed.set(color)));
     if (bodies.current?.instanceColor) bodies.current.instanceColor.needsUpdate = true;
-  }, [line]);
+  }, [show]);
 
-  useFrame((_, delta) => {
-    const here = Math.abs(motion.current - stop) < 0.6;
-    if (!here) {
-      elapsed.current = 0;
-      lastLap.current = -1;
+  // Another graduate's show starts from the beginning, with everyone in their seats.
+  useEffect(() => {
+    time.current = -LEAD_IN / 2;
+    view.current = null;
+    seating.current?.fill();
+    return () => motion.followView(null);
+  }, [motion, seating, show]);
+
+  /** What the camera should look at, in stadium coordinates. */
+  const viewAt = (now: number) => {
+    const { atSteps, backInLine, atSeat } = show.times;
+    if (now > atSteps - 1.5 && now < backInLine) return { x: stageX, y: 1.7, z: stageZ, azimuth: 80, elevation: 14, radius: 5 };
+    const { x, z } = show.youAt(Math.max(0, now + 1 / CAMERA_EASE));
+    if (now < atSteps) return { x: MathUtils.lerp(x, stageX, 0.3), y: 1, z: MathUtils.lerp(z, stageZ, 0.3), azimuth: 70, elevation: 24, radius: 8.5 };
+    return { x, y: 0.8, z, azimuth: 70, elevation: 30, radius: now < atSeat ? 8 : 6.5 };
+  };
+
+  useFrame((_, frameTime) => {
+    const { onStage, offStage, atSteps, backInLine, atSeat, end } = show.times;
+    if (Math.abs(motion.current - stop) > 0.6) {
+      if (!view.current) return;
+      view.current = null;
+      motion.followView(null);
+      time.current = -LEAD_IN / 2;
+      seating.current?.fill();
       return;
     }
-    if (!reducedMotion) elapsed.current += delta;
-    const time = elapsed.current;
 
-    const front = STAGE_DISTANCE - 10 + yourOffset + time * SPEED;
-    const putOnLoop = (object: Object3D, offset: number, side: number, bob: number) => {
-      const distance = (((front - offset) % cycle) + cycle) % cycle;
-      const { x, z, heading } = processionPath.at(distance);
-      object.position.set(x + Math.cos(heading) * side * 0.5, 0.14 + bob, z - Math.sin(heading) * side * 0.5);
-      object.rotation.y = heading;
-      object.visible = distance < processionPath.length;
-    };
+    const delta = Math.min(frameTime, 0.1);
+    const settled = motion.flyingTo === null && Math.abs(motion.current - stop) < 0.01;
+    if (reducedMotion) time.current = onStage + 0.01;
+    else if (settled) {
+      const before = time.current;
+      time.current = before + delta > end ? -LEAD_IN : before + delta;
+      if (before < onStage && time.current >= onStage) motion.celebrate();
+    }
+    const now = time.current;
 
-    offsets.forEach(({ offset, side }, i) => {
-      const bob = reducedMotion ? 0 : Math.abs(Math.sin(time * 5 + i)) * 0.05;
-      putOnLoop(walker, offset, side, bob);
-      walker.scale.setScalar(walker.visible ? 1 : 0.001);
+    // The camera. A still picture keeps the station's own view.
+    const goal = viewAt(now);
+    view.current ??= goal;
+    for (const key of ['x', 'y', 'z', 'azimuth', 'elevation', 'radius'] as const) {
+      view.current[key] = MathUtils.damp(view.current[key], goal[key], CAMERA_EASE, delta);
+    }
+    if (!reducedMotion) {
+      const { x, y, z, ...angles } = view.current;
+      const [worldX, worldZ] = inStadium([x, z]);
+      motion.followView({ stop, target: [worldX, y, worldZ], ...angles });
+    }
+
+    // Between two showings the college leaves its seats and forms up again at the start.
+    const formedUp = now < 0 ? share((now + LEAD_IN) / 0.6) : 1;
+    const cheering = now > onStage && now < offStage && !reducedMotion;
+    const hop = (i: number, height: number, pace: number) => (reducedMotion ? 0 : Math.abs(Math.sin(now * pace + i)) * height);
+
+    show.walkers.forEach((person, i) => {
+      const isYou = person === show.yourWalker && profile !== null;
+      const { x, z, heading, past, left } = show.placeOf(person, now);
+      // Three abreast on the route, then one behind the other in the aisles.
+      const side = person.side * Math.max(0.1, 0.5 - Math.max(0, past) * 0.15);
+      walker.position.set(x + Math.cos(heading) * side, GROUND + (cheering && person.yourCollege ? hop(i, 0.3, 8) : hop(i, 0.05, 5)), z - Math.sin(heading) * side);
+      walker.scale.setScalar(isYou ? 0.001 : Math.max(0.001, formedUp * share(left / 0.5)));
       walker.updateMatrix();
       bodies.current?.setMatrixAt(i, walker.matrix);
       heads.current?.setMatrixAt(i, walker.matrix);
+
+      const back = isYou ? share((now - atSeat) / 0.4) : share(-left / 1.5);
+      for (const seat of person.seats) seating.current?.setPresence(seat, seat === yourSeatIndex ? 0 : Math.max(1 - formedUp, back));
     });
     for (const mesh of [bodies.current, heads.current]) if (mesh) mesh.instanceMatrix.needsUpdate = true;
+
     flagsGroup.current?.children.forEach((flag, i) => {
-      if (flags[i]) putOnLoop(flag, flags[i].offset, 0, 0);
+      if (!show.flags[i]) return;
+      const { x, z, heading, left } = show.placeOf(show.flags[i], now);
+      flag.position.set(x, GROUND, z);
+      flag.rotation.y = heading;
+      flag.scale.setScalar(Math.max(0.001, formedUp * share(left / 0.8)));
     });
 
-    // Move "you" along the full seat → stage → back-to-seat route, starting just before the stage.
-    if (you.current) {
-      const total = personal.path.length;
-      const youSpeed = 4.2;
-      const startDist = Math.max(0, personal.stageDist - 6.5);
-      const rawDist = startDist + time * youSpeed;
-      const lap = Math.floor(rawDist / total);
-      const dist = rawDist % total;
-      const { x, z, heading } = personal.path.at(dist);
-      // Lift smoothly onto the stage deck when crossing the stage zone.
-      const onStage = Math.max(0, 1 - Math.abs(dist - personal.stageDist) / 3.2);
-      const deckLift = onStage * (STAGE_METRES.height * STADIUM_SCALE * 1.55);
-      const bob = reducedMotion ? 0 : Math.abs(Math.sin(time * 6)) * 0.06;
-      you.current.position.set(x, 0.16 + deckLift + bob, z);
-      you.current.rotation.y = heading;
-
-      // Trigger one celebratory confetti burst each time you reach the certificate spot on stage.
-      if (!reducedMotion && Math.abs(dist - personal.stageDist) < 0.7 && lastLap.current !== lap) {
-        lastLap.current = lap;
-        motion.celebrate();
-      }
-    }
+    if (!you.current) return;
+    const seated = now >= atSeat || now < -LEAD_IN / 2;
+    const { x, z, heading } = show.youAt(seated ? atSeat : now);
+    const rise = now > atSteps && now < backInLine ? stageRise(x) * DECK_TOP : 0;
+    you.current.position.set(x, Math.max(GROUND, rise) + (seated ? 0 : cheering ? hop(0, 0.28, 7) : hop(0, 0.06, 6)), z);
+    // On the stage you face the audience, and in your seat you face the stage.
+    const facing = now > onStage - 0.4 && now < offStage ? Math.PI / 2 : seated ? -Math.PI / 2 : heading;
+    const turn = Math.atan2(Math.sin(facing - you.current.rotation.y), Math.cos(facing - you.current.rotation.y));
+    you.current.rotation.y += turn * (reducedMotion ? 1 : 1 - Math.exp(-9 * delta));
+    const size = MathUtils.lerp(YOUR_SIZE, SEATED_SIZE, seated ? share(now < 0 ? 1 : (now - atSeat) / 0.4) : 0);
+    you.current.scale.setScalar(Math.max(0.001, size * (now < 0 ? Math.min(1, Math.abs(now + LEAD_IN / 2) * 4) : 1)));
+    if (yourCertificate.current) yourCertificate.current.visible = now >= onStage || seated;
   });
 
-  const goldArrowColor = (distance: number, time: number) => {
+  const goldArrowColor = (distance: number, clock: number) => {
     if (reducedMotion) return goldLit;
-    const wave = (((distance - time * 9) % 16) + 16) % 16;
+    const wave = (((distance - clock * 9) % 16) + 16) % 16;
     return mixed.copy(goldBase).lerp(goldLit, Math.max(0, 1 - (16 - wave) / 7));
   };
 
   return (
     <group>
-      {/* Full golden seat → stage → return-to-seat trail */}
-      {profile && <Chevrons path={personal.path} spacing={1.7} size={0.52} height={0.21} colorAt={goldArrowColor} />}
+      {/* The whole walk: seat, stage, and back. */}
+      {profile && (
+        <>
+          <Chevrons path={route} spacing={1.3} size={0.42} height={0.21} lane={0.4} colorAt={goldArrowColor} />
+          <SeatMarker profile={profile} showArrivalRoute={false} reducedMotion={reducedMotion} lit={() => reducedMotion || time.current > show.times.atSeat - SEAT_LIGHT} />
+        </>
+      )}
 
-      <instancedMesh key={`bodies-${offsets.length}`} ref={bodies} args={[body, tinted, offsets.length]} frustumCulled={false} />
-      <instancedMesh key={`heads-${offsets.length}`} ref={heads} args={[head, paint('#ffffff'), offsets.length]} frustumCulled={false} />
+      <instancedMesh key={`bodies-${show.walkers.length}`} ref={bodies} args={[body, tinted, show.walkers.length]} frustumCulled={false} />
+      <instancedMesh key={`heads-${show.walkers.length}`} ref={heads} args={[head, paint('#ffffff'), show.walkers.length]} frustumCulled={false} />
 
       <group ref={flagsGroup}>
-        {flags.map((flag) => (
-          <group key={flag.id}>
-            <Block size={[0.08, 2.7, 0.08]} radius={0.02} color={COLORS.gold} position-y={1.35} />
-            <Block size={[0.05, 0.82, 1.25]} radius={0.02} color={flag.color} position={[0, 2.25, -0.64]} />
-            {flag.isGrad && <Block size={[0.07, 0.16, 1.26]} radius={0.01} color={COLORS.gold} position={[0, 1.92, -0.64]} />}
-          </group>
+        {show.flags.map((flag, i) => (
+          <Model key={flag.id} geometry={flagModels[i]} />
         ))}
       </group>
 
       {profile && (
-        <group ref={you}>
-          <Model geometry={graduateModel(profile.gender, satinOf(profile))} scale={SIZE * 1.38} />
+        <group ref={you} name="you">
+          <Model geometry={graduateModel(profile.gender, satinOf(profile))} />
+          <group ref={yourCertificate} position={[0, 0.98, 0.42]}>
+            <Model geometry={certificate} />
+          </group>
           <mesh rotation-x={-Math.PI / 2} position-y={0.06}>
-            <ringGeometry args={[0.45, 0.64, 28]} />
+            <ringGeometry args={[0.52, 0.74, 28]} />
             <meshBasicMaterial color={COLORS.gold} />
           </mesh>
-          <mesh position-y={2.15} rotation-x={Math.PI}>
-            <coneGeometry args={[0.26, 0.5, 4]} />
+          <mesh position-y={2.5} rotation-x={Math.PI}>
+            <coneGeometry args={[0.3, 0.58, 4]} />
             <meshBasicMaterial color={COLORS.gold} />
           </mesh>
         </group>

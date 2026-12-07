@@ -1,3 +1,12 @@
+/** A moving view that replaces a stop's still one, such as walking with you in the procession. Angles in degrees. */
+export interface FollowedView {
+  stop: number;
+  target: [x: number, y: number, z: number];
+  azimuth: number;
+  elevation: number;
+  radius: number;
+}
+
 /**
  * Where the visitor is on the line, shared between the page and the 3D world without re-rendering React.
  * Positions are counted in stops: 0 is the welcome screen and n is station n.
@@ -16,6 +25,8 @@ export class JourneyMotion {
   celebrations = 0;
   /** What the camera is looking at, so light and shadows can follow it. */
   readonly focus = { x: 0, y: 0, z: 0, radius: 10, distance: 40 };
+  /** Set while a scene moves the camera itself at its stop. */
+  follow: FollowedView | null = null;
   private listeners = new Set<() => void>();
 
   moveTo(position: number) {
@@ -30,6 +41,10 @@ export class JourneyMotion {
 
   lookAt(target: { x: number; y: number; z: number }, radius: number, distance: number) {
     Object.assign(this.focus, { x: target.x, y: target.y, z: target.z, radius, distance });
+  }
+
+  followView(view: FollowedView | null) {
+    this.follow = view;
   }
 
   flyTo(stop: number) {

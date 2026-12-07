@@ -84,7 +84,8 @@ const SHOTS: Record<string, Shot> = {
   buses: at(PLACES.buses, [0, 1.8, 0], 24, 14, 7),
   gate: at(inStadium(EAST_GATE.outer), [0, 1.2, 0], 62, 20, 9.5),
   seating: at(PLACES.stadium, [1, 0.5, 0], 78, 38, 18),
-  certificate: at(PLACES.stadium, [-14, 1.5, 0], 72, 26, 13.5),
+  /** Where the procession's own moving view starts. */
+  certificate: at(PLACES.stadium, [-9.7, 1, -10.5], 70, 24, 8.5),
   after: at(PLACES.stadium, [0, 2, 0], 40, 28, 34),
 };
 
@@ -121,11 +122,15 @@ const EXIT_SHOTS: Record<Gender, Shot> = {
   أنثى: at(inStadium(EXITS.أنثى.outer), [-7, 2.2, -4], 44, 29, 15.5),
 };
 
+/** With reduced motion nobody walks at station 10, so one view shows the stage and the whole route. */
+const CERTIFICATE_STILL = at(PLACES.stadium, [-4, 1, 0], 76, 34, 16);
+
 /** One view per stop: the welcome screen, then each station in the data's order. */
-export const shotsFor = (profile: Profile | null, stadiumView: StadiumViewMode = 'default'): Shot[] => [
+export const shotsFor = (profile: Profile | null, stadiumView: StadiumViewMode, reducedMotion: boolean): Shot[] => [
   WELCOME_SHOT,
   ...stations.map(({ id }) => {
     if (id === 'seating') return seatingShotFor(profile, stadiumView);
+    if (id === 'certificate' && reducedMotion) return CERTIFICATE_STILL;
     if (id === 'after' && profile) return EXIT_SHOTS[profile.gender];
     return SHOTS[id] ?? WELCOME_SHOT;
   }),

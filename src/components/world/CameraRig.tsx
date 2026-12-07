@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { MathUtils, type PerspectiveCamera } from 'three';
 import type { JourneyMotion } from '@/lib/motion';
 import type { Profile } from '@/lib/types';
-import { applyPose, blendPoses, poseOf, type Pose } from './camera';
+import { applyPose, blendPoses, mixPoses, poseOf, type Pose } from './camera';
 import { shotsFor, type StadiumViewMode } from './layout';
 
 const FLIGHT_SECONDS = 1.9;
@@ -19,7 +19,7 @@ interface Props {
 export function CameraRig({ motion, profile, stadiumView, reducedMotion }: Props) {
   const { width, height } = useThree((state) => state.size);
   const invalidate = useThree((state) => state.invalidate);
-  const shots = useMemo(() => shotsFor(profile, stadiumView), [profile, stadiumView]);
+  const shots = useMemo(() => shotsFor(profile, stadiumView, reducedMotion), [profile, stadiumView, reducedMotion]);
   const poses = useMemo(() => shots.map((shot) => poseOf(shot, width, height)), [shots, width, height]);
   const flight = useRef<{ to: number; from: Pose; start: number; time: number } | null>(null);
   const last = useRef<Pose | null>(null);
@@ -50,6 +50,10 @@ export function CameraRig({ motion, profile, stadiumView, reducedMotion }: Props
       const settled = reducedMotion || Math.abs(motion.target - motion.current) < 0.0005;
       motion.arrive(settled ? (reducedMotion ? Math.round(motion.target) : motion.target) : MathUtils.damp(motion.current, motion.target, 5.5, delta));
       desired = poseAt(motion.current);
+      if (motion.follow) {
+        const share = 1 - MathUtils.smoothstep(Math.abs(motion.current - motion.follow.stop), 0, 0.5);
+        desired = mixPoses(desired, poseOf(motion.follow, width, height), share);
+      }
     }
 
     // Smoothly glide when switching seat view modes (default / seat zoom / stage POV) while resting on a station.

@@ -5,17 +5,18 @@ import { stations } from '@/lib/data';
 import type { JourneyMotion } from '@/lib/motion';
 import { seededRandom } from './paths';
 
-const PIECES = 150;
-const DEPTH = 22;
+const PIECES = 190;
+/** Near enough to fall in front of the stage, even in its close-up. */
+const DEPTH = 13;
 const BURST_SECONDS = 5;
 const COLORS = ['#ffd23f', '#00c060', '#ffffff', '#ff7a1a', '#2fd9e8'].map((color) => new Color(color));
-const certificateStop = stations.findIndex(({ id }) => id === 'certificate') + 1;
+const lastStop = stations.length;
 
 const random = seededRandom(11);
 const pieces = Array.from({ length: PIECES }, () => ({ x: random() - 0.5, y: random(), z: random(), spin: 1 + random() * 3, speed: 0.1 + random() * 0.12 }));
 const piece = new Object3D();
 
-/** Confetti in front of the camera: a burst when we find your name, and a steady fall from the certificate on. */
+/** Confetti in front of the camera: a burst when we find your name and when you receive your certificate, and a steady fall after the ceremony. */
 export function Celebration({ motion }: { motion: JourneyMotion }) {
   const group = useRef<Group>(null);
   const mesh = useRef<InstancedMesh>(null);
@@ -29,18 +30,18 @@ export function Celebration({ motion }: { motion: JourneyMotion }) {
     if (!group.current || !mesh.current) return;
     const time = clock.elapsedTime;
     if (motion.celebrations !== burst.current.seen) burst.current = { ...burst.current, seen: motion.celebrations, until: time + BURST_SECONDS };
-    const wanted = time < burst.current.until || motion.current > certificateStop - 0.4 ? 1 : 0;
+    const wanted = time < burst.current.until || motion.current > lastStop - 0.4 ? 1 : 0;
     burst.current.amount += (wanted - burst.current.amount) * Math.min(1, delta * 2.5);
     group.current.visible = burst.current.amount > 0.02;
     if (!group.current.visible) return;
 
     group.current.position.copy(camera.position);
     group.current.quaternion.copy(camera.quaternion);
-    const height = DEPTH * 1.5;
-    const width = Math.max(10, (height * size.width) / size.height);
+    const height = DEPTH * 0.85;
+    const width = (height * size.width) / size.height;
     pieces.forEach(({ x, y, z, spin, speed }, i) => {
       const fall = (y + 1 - ((time * speed) % 1)) % 1;
-      piece.position.set(x * width + Math.sin(time * spin + i) * 0.3, (fall - 0.5) * height, -DEPTH + z * 8);
+      piece.position.set(x * width + Math.sin(time * spin + i) * 0.3, (fall - 0.5) * height, -DEPTH + z * 5);
       piece.rotation.set(time * spin, time * spin * 0.7, i);
       piece.scale.setScalar(burst.current.amount);
       piece.updateMatrix();
@@ -52,7 +53,7 @@ export function Celebration({ motion }: { motion: JourneyMotion }) {
   return (
     <group ref={group} visible={false}>
       <instancedMesh ref={mesh} args={[undefined, undefined, PIECES]} frustumCulled={false}>
-        <planeGeometry args={[0.16, 0.26]} />
+        <planeGeometry args={[0.13, 0.21]} />
         <meshBasicMaterial side={DoubleSide} fog={false} />
       </instancedMesh>
     </group>
