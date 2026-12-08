@@ -153,6 +153,26 @@
   font: 400 14px/1.6 var(--font-body);
 }
 
+/* A reward to act on, such as the extra invitation for the rehearsal, in KFUPM Yellow so it stands out from the rest. */
+.perk {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--yellow);
+  color: var(--turquoise);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.55;
+}
+
+.perk svg {
+  flex: none;
+  rotate: -12deg;
+}
+
 .steps h3,
 .fold h4 {
   margin: 0 0 8px;

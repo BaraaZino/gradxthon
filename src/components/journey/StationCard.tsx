@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
-import { Backpack, CalendarClock, Check, ChevronDown, TriangleAlert, X } from 'lucide-react';
+import { Backpack, CalendarClock, Check, ChevronDown, Ticket, TriangleAlert, X } from 'lucide-react';
 import { stations } from '@/lib/data';
-import { factsFor } from '@/lib/facts';
+import { factsFor, perkFor } from '@/lib/facts';
 import { stationStatus } from '@/lib/journey';
 import { formatDay, formatShortDay, formatTime, fromRiyadh, timeLeft } from '@/lib/time';
 import type { Profile, Station } from '@/lib/types';
@@ -55,6 +55,7 @@ function Fold({ title, children }: { title: string; children: ReactNode }) {
  */
 export function StationCard({ station, profile, now, isToday }: Props) {
   const facts = factsFor(station, profile);
+  const perk = perkFor(station, profile);
   const details = profile && (profile.gender === 'ذكر' ? station.male : station.female);
   const deadline = station.next_deadline && { ...station.next_deadline, time: fromRiyadh(station.next_deadline.at) };
   const status = now === null ? 'upcoming' : stationStatus(station, now);
@@ -96,6 +97,13 @@ export function StationCard({ station, profile, now, isToday }: Props) {
             </div>
           ))}
         </dl>
+      )}
+
+      {perk && (
+        <p className={styles.perk}>
+          <Ticket size={26} aria-hidden />
+          {perk}
+        </p>
       )}
 
       {deadline && (

@@ -81,6 +81,14 @@ const PERSONAL_FACTS: Record<string, (profile: Profile, station: Station) => Fac
 /** Here the personal facts stand in for the station's own: your pickup day for the window, and the campus map's lots and stops for the file's. */
 const REPLACES_GENDER_FACTS = new Set(['gown-schedule', 'parking', 'buses']);
 
+const ORDINALS = ['أولى', 'ثانية', 'ثالثة', 'رابعة', 'خامسة', 'سادسة', 'سابعة', 'ثامنة'];
+
+/** The station's perk, naming the graduate's own next invitation: with two invitations, a third. */
+export function perkFor({ perk }: Station, profile: Profile | null) {
+  const tickets = profile?.graduate?.guest_tickets;
+  return perk?.replace('{ordinal}', (tickets !== undefined && ORDINALS[tickets]) || 'إضافية');
+}
+
 /** The answer to "am I a graduate?", shown on the welcome screen once the student ID is found. */
 export function graduateFacts({ graduate }: Profile): Fact[] {
   if (!graduate) return [];

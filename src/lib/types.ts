@@ -25,6 +25,9 @@ export interface Station {
   closes_at: string;
   summary: string;
   steps: string[];
+  /** A reward worth calling out, such as the extra invitation for attending the rehearsal. "{ordinal}" becomes the
+   * graduate's next invitation as a word, such as ثالثة. */
+  perk?: string;
   male: GenderDetails | null;
   female: GenderDetails | null;
   location: string;
