@@ -1,0 +1,204 @@
+/* The count: one ticket per invitation, then a dashed one for each the rehearsal can add. */
+.fact {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border-radius: 16px;
+  background: var(--tint);
+}
+
+.count {
+  color: var(--muted);
+  font: 800 40px/1 var(--font-display);
+}
+
+.fact p {
+  flex: 1;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.fact b {
+  display: block;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.tickets {
+  display: flex;
+  flex: none;
+  gap: 4px;
+}
+
+.tickets i {
+  position: relative;
+  width: 18px;
+  height: 26px;
+  border-radius: 3px;
+  background: var(--yellow);
+}
+
+.tickets i::after {
+  content: '';
+  position: absolute;
+  inset: 9px 4px auto;
+  height: 2px;
+  background: var(--turquoise);
+  box-shadow: 0 5px 0 var(--turquoise);
+  opacity: 0.5;
+}
+
+.tickets i[data-locked] {
+  border: 1.5px dashed var(--edge);
+  background: none;
+}
+
+.tickets i[data-locked]::after {
+  display: none;
+}
+
+.steps {
+  display: grid;
+  gap: 7px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.steps label {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 14px;
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.steps input {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin: 1px 0 0;
+  border: 2px solid var(--edge);
+  border-radius: 6px;
+  appearance: none;
+  cursor: pointer;
+}
+
+.steps input:checked {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.steps input:checked::after {
+  content: '';
+  width: 9px;
+  height: 5px;
+  border: solid #fff;
+  border-width: 0 0 2.5px 2.5px;
+  transform: translateY(-1px) rotate(-45deg);
+}
+
+.steps label[data-done] span {
+  color: var(--muted);
+}
+
+.rules {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 6px;
+  padding: 0;
+  list-style: none;
+}
+
+.rules li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border: 1.5px solid var(--error);
+  border-radius: 99px;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.rules li::before {
+  content: '';
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--error);
+}
+
+/* The next date and the way to name guests. It stays in view while a short phone scrolls the card. */
+.next {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-block: 10px 4px;
+  background: var(--card);
+}
+
+.next p {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.next svg {
+  flex: none;
+  color: var(--accent-text);
+}
+
+.next em {
+  font-style: normal;
+}
+
+.next strong {
+  display: block;
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.name {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  margin-inline-start: auto;
+  padding-inline: 18px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--accent);
+  color: #fff;
+  font: 600 15px var(--font-body);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.name:hover {
+  background: var(--accent-strong);
+}
+
+.name:active {
+  scale: 0.97;
+}

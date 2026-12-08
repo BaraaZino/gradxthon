@@ -63,7 +63,8 @@ const PERSONAL_FACTS: Record<string, (profile: Profile, station: Station) => Fac
     return [{ label: 'محطات الركوب', value, detail: station.steps[0] }, gatherFact('التجمع بعد النزول')];
   },
   gate: () => [gatherFact('نقطة التجمع')],
-  invitations: ({ graduate }) => (graduate ? [{ label: 'عدد دعواتك', value: String(graduate.guest_tickets) }] : []),
+  invitations: ({ graduate }, station) =>
+    graduate ? [{ label: 'دعوات باسمك', value: String(graduate.guest_tickets), detail: station.note }] : [],
   seating: (profile) => {
     const college = collegeByCode(profile.collegeCode);
     const zone = { label: 'منطقتك', value: shortCollegeName(college?.name ?? '') };

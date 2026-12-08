@@ -12,7 +12,7 @@ interface Props {
   isToday: boolean;
 }
 
-function statusText(station: Station, now: number | null, isToday: boolean) {
+export function statusText(station: Station, now: number | null, isToday: boolean) {
   if (now === null || stationStatus(station, now) === 'upcoming') return `تفتح ${formatShortDay(fromRiyadh(station.opens_at))}`;
   if (stationStatus(station, now) === 'closed') return 'انتهت';
   return isToday ? 'محطتك الآن' : `مفتوحة حتى ${formatShortDay(fromRiyadh(station.closes_at))}`;

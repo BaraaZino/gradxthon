@@ -33,6 +33,38 @@ export interface Station {
   note?: string;
   next_deadline: { label: string; at: string } | null;
   links: { label: string; url: string }[];
+  /** Invitations earned on top of guest_tickets, and the station that earns them. */
+  bonus_invitations?: { count: number; for: string };
+  guests?: GuestGuide;
+}
+
+/** One kind of guest, and the stadium gate (an id in meta.stadium_gates) they enter by. */
+export interface GuestKind {
+  kind: string;
+  label: string;
+  group: string;
+  gate: number;
+  note?: string;
+}
+
+/** A guest the graduate has named for one invitation. `kind` is a GuestKind's kind. */
+export interface Guest {
+  name: string;
+  kind: string;
+}
+
+/** What a graduate's guests need on ceremony day. */
+export interface GuestGuide {
+  /** Local Riyadh time, like the stations' dates. */
+  arrival: string;
+  stadium_gates: GuestKind[];
+  parking: string;
+  bus_dropoff: string;
+  carts: string;
+  activities: { where: string; items: string[] };
+  /** Where guests meet the graduate after the ceremony, by the graduate's gender. */
+  meet_after: Record<Gender, string>;
+  leaving: string;
 }
 
 export interface StadiumGateMeta {
@@ -41,6 +73,7 @@ export interface StadiumGateMeta {
 }
 
 export interface JourneyMeta {
+  university: string;
   batch: number;
   note: string;
   ceremony: { date: string; start: string; venue: string };

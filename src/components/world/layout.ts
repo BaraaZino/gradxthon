@@ -91,11 +91,14 @@ const at = ([x, z]: Point, [dx, y, dz]: [number, number, number], azimuth: numbe
 
 const WELCOME_SHOT = at(PLACES.registry, [-3, 4.4, 1], 20, 14, 14.5);
 
+/** Degrees. Station 4's camera looks from this side, and its envelope and guests turn to face it. */
+export const INVITATIONS_FACING = 16;
+
 const SHOTS: Record<string, Shot> = {
   'graduation-status': at(PLACES.registry, [6.9, 2.1, 1], 38, 10, 3.8),
   'gown-schedule': at(PLACES.gowns, [2.8, 3, 0], -20, 11, 5.6),
   'gown-pickup': at(PLACES.gowns, [-2.4, 2, 1], 12, 10, 5),
-  invitations: at(PLACES.invitations, [0, 3.4, 0], 22, 12, 5.6),
+  invitations: at(PLACES.invitations, [0, 2.2, 0], INVITATIONS_FACING, 12, 4.4),
   rehearsal: at(PLACES.stadium, [2, 1, 0], 44, 34, 29),
   gate: at(inStadium(mToWorld([158, 106])), [0, 1.5, 0], 112, 28, 23),
   seating: at(PLACES.stadium, [1, 0.5, 0], 78, 38, 18),

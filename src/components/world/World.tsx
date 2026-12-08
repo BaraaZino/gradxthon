@@ -127,7 +127,7 @@ export default function World({ motion, profile, stadiumView, reducedMotion }: P
       <PreCeremonyScenes motion={motion}>
         <group position={ground(PLACES.registry)}><Registry profile={profile} motion={motion} reducedMotion={reducedMotion} /></group>
         <group position={ground(PLACES.gowns)}><Gowns profile={profile} /></group>
-        <group position={ground(PLACES.invitations)}><Invitations profile={profile} /></group>
+        <group position={ground(PLACES.invitations)}><Invitations profile={profile} motion={motion} reducedMotion={reducedMotion} /></group>
       </PreCeremonyScenes>
       <CampusBoard motion={motion} gender={profile?.gender ?? 'ذكر'} reducedMotion={reducedMotion} />
       <group position={ground(PLACES.stadium)}><Stadium motion={motion} profile={profile} reducedMotion={reducedMotion} /></group>
