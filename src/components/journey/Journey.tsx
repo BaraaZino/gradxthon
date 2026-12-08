@@ -23,6 +23,8 @@ import { Welcome } from './Welcome';
 
 /** Loaded after the text, so a slow connection can read the page first. */
 const World = dynamic(() => import('@/components/world/World'), { ssr: false });
+const WelcomeRoom = dynamic(() => import('@/components/world/WelcomeRoom'), { ssr: false });
+const INTRO_DURATION = 1900;
 
 /** Where a graduate lands once their ID is found. Stop 0 is the welcome screen, so station i is stop i + 1. */
 const GRADUATE_STOP = stations.findIndex(({ id }) => id === GRADUATE_STATION) + 1;
@@ -39,6 +41,7 @@ export function Journey() {
   const [cardsTucked, setCardsTucked] = useState(false);
   /** Counts the IDs found, so each one sends the camera to station 1 for the celebration. */
   const [arrivals, setArrivals] = useState(0);
+  const [entering, setEntering] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLElement>(null);
   const listRef = useRef<HTMLDialogElement>(null);
@@ -54,6 +57,7 @@ export function Journey() {
   const { mainRef, pullRef, pull, active, flying, goTo } = useJourneyPager(motion, reducedMotion);
   useSceneGestures(rootRef, motion);
 
+  const intro = active === 0 || entering;
   const activeStation = active > 0 ? stations[active - 1] : null;
   const activeStationId = activeStation?.id ?? null;
   const onStadium = activeStationId !== null && STADIUM_STATIONS.has(activeStationId);
@@ -101,6 +105,7 @@ export function Journey() {
   };
 
   const identify = (next: Profile) => {
+    if (!reducedMotion) setEntering(true);
     profileStore.set(next);
     // The confetti waits for the camera to reach the building, where the graduate celebrates too.
     motion.celebrateOnArrival(GRADUATE_STOP);
@@ -112,6 +117,12 @@ export function Journey() {
     if (arrivals) goTo(GRADUATE_STOP);
   }, [arrivals, goTo]);
 
+  useEffect(() => {
+    if (!entering) return;
+    const timer = setTimeout(() => setEntering(false), reducedMotion ? 0 : INTRO_DURATION);
+    return () => clearTimeout(timer);
+  }, [entering, reducedMotion]);
+
   const changeDate = (time: number | null) => {
     previewTimeStore.set(time);
     goToStation(currentStationIndex(stations, time ?? Date.now()));
@@ -122,16 +133,31 @@ export function Journey() {
   const daysLeft = now === null ? null : timeLeft(now, ceremonyStart);
 
   return (
-    <div ref={rootRef} className={styles.journey} data-phase={phase} data-flying={flying || undefined} data-flat={showFlatMap || undefined}>
+    <div ref={rootRef} className={styles.journey} data-phase={phase} data-flying={flying || undefined} data-flat={showFlatMap || undefined} data-intro={intro || undefined} data-entering={entering || undefined}>
       <div className={styles.world} aria-hidden={!showFlatMap}>
         {showFlatMap && <StadiumMap2D stationId={activeStationId} profile={profile} reducedMotion={reducedMotion} />}
-        {!showFlatMap && !sceneFailed && (
+        {profile && !showFlatMap && !sceneFailed && (
           <SceneBoundary onFail={() => setSceneFailed(true)}>
             <World motion={motion} profile={profile} stadiumView={effectiveStadiumView} reducedMotion={reducedMotion} />
           </SceneBoundary>
         )}
         <div className={styles.fade} />
       </div>
+
+      {intro && (
+        <div
+          className={styles.welcomeRoom}
+          data-entering={entering || undefined}
+          style={entering ? { animationDuration: `${INTRO_DURATION}ms` } : undefined}
+          aria-hidden
+        >
+          <div className={styles.welcomeScene}>
+            <SceneBoundary onFail={() => {}}>
+              <WelcomeRoom entering={entering} duration={INTRO_DURATION} />
+            </SceneBoundary>
+          </div>
+        </div>
+      )}
 
       <header ref={headerRef} className={styles.header}>
         <RibbonBar
