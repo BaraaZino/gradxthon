@@ -110,7 +110,7 @@ const along = (points: Vector3[], count: number) => new CatmullRomCurve3(points,
  * A tube or band swept along a path. At each point `section(t)` lays out the cross-section, x to the path's side and y
  * along its normal; `up(t)` says which way the normal leans, so a band can lie flat on a shoulder and then hang.
  */
-function sweep(path: Vector3[], section: (t: number) => [number, number][], { wrap = true, up = (_t: number) => Z } = {}) {
+function sweep(path: Vector3[], section: (t: number) => [number, number][], { wrap = true, up = (): Vector3 => Z }: { wrap?: boolean; up?: (t: number) => Vector3 } = {}) {
   const count = path.length;
   const rows = path.map((point, i) => {
     const t = i / (count - 1);
@@ -126,7 +126,7 @@ function sweep(path: Vector3[], section: (t: number) => [number, number][], { wr
 }
 
 /** A ring of points for a tube's cross-section, an ellipse with an optional ripple. */
-const ring = (width: number, depth: number, count = 20, ripple = (_angle: number) => 0) =>
+const ring = (width: number, depth: number, count = 20, ripple: (angle: number) => number = () => 0) =>
   Array.from({ length: count }, (_, j): [number, number] => {
     const angle = (j / count) * Math.PI * 2;
     const grow = 1 + ripple(angle);

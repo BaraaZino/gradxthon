@@ -541,7 +541,7 @@ export function GownRoom({ motion, profile, reducedMotion, inside, focus, onFocu
   useEffect(
     () => () => {
       if (motion.follow && motion.follow === run.current.follow) motion.followView(null);
-      motion.indoors = 0;
+      motion.setIndoors(0);
       if (outdoorsRef.current) outdoorsRef.current.visible = true;
       doorsRef.current = 0;
       document.body.style.cursor = '';
@@ -598,7 +598,7 @@ export function GownRoom({ motion, profile, reducedMotion, inside, focus, onFocu
     if (room.current) room.current.visible = indoors;
     if (outdoorsRef.current) outdoorsRef.current.visible = !indoors;
     // Indoors, the room's own lamps light everything: the sun and the sky's light go out.
-    motion.indoors = indoors ? 1 : 0;
+    motion.setIndoors(indoors ? 1 : 0);
     doorsRef.current = MathUtils.smoothstep(p, ...DOORS_OPEN);
     const fov = indoors ? ROOM_FOV : FIELD_OF_VIEW;
     if (lens.fov !== fov) lens.fov = fov;

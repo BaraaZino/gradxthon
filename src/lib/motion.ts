@@ -66,6 +66,11 @@ export class JourneyMotion {
     Object.assign(this.focus, { x: target.x, y: target.y, z: target.z, radius, distance });
   }
 
+  /** Called by a scene that takes the camera inside, with how far in it is, from 0 to 1. */
+  setIndoors(amount: number) {
+    this.indoors = amount;
+  }
+
   followView(view: FollowedView | null) {
     this.follow = view;
   }
