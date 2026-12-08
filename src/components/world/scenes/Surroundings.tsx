@@ -1,4 +1,6 @@
-import { ExtrudeGeometry, Shape } from 'three';
+import { useFrame } from '@react-three/fiber';
+import { useRef } from 'react';
+import { ExtrudeGeometry, Group, Shape } from 'three';
 import {
   BUILDING_54_M,
   CAR_PARK_54_POLY_M,
@@ -7,6 +9,7 @@ import {
   REAL_ROADS_M,
 } from '@/lib/campusCoord';
 import { transport } from '@/lib/data';
+import type { JourneyMotion } from '@/lib/motion';
 import { mToWorld, ROADS_M, SCALE, STADIUM_GATES, type MetrePoint } from '@/lib/routes';
 import { Building54 } from '../buildings/Building54';
 import { buildBuilding60Parts } from '../buildings/Building60';
@@ -228,7 +231,12 @@ const GUEST_GATES = STADIUM_GATES.filter((g) => !g.isGraduates);
 const [b54X, b54Z] = mToWorld(BUILDING_54_M.hallOriginM);
 const [doorX, doorZ] = mToWorld(BUILDING_54_M.entranceOutsideM);
 
-export function Surroundings() {
+export function Surroundings({ motion, gatherUntil }: { motion: JourneyMotion; gatherUntil: number }) {
+  const gatherSign = useRef<Group>(null);
+  useFrame(() => {
+    if (gatherSign.current) gatherSign.current.visible = motion.current <= gatherUntil + 0.6;
+  });
+
   return (
     <group>
       <Model geometry={surroundingsGeometry} />
@@ -240,8 +248,9 @@ export function Surroundings() {
         scale={[B54_SCALE_XZ, B54_SCALE_Y, B54_SCALE_XZ]}
       />
 
-      {/* High-visibility gathering sign mounted cleanly on Building 54's front parapet so it reads clearly on phones */}
+      {/* High-visibility gathering sign mounted cleanly on Building 54's front parapet; shown only up to station 8 */}
       <group
+        ref={gatherSign}
         position={[
           doorX - BUILDING_54_M.frontNormal[0] * 1.15,
           B54_HALL_HEIGHT_U + 1.02,

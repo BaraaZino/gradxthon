@@ -10,8 +10,6 @@ interface Props {
   path: GroundPath;
   gender: Gender;
   satin?: string;
-  /** Whether they already have their diplomas. */
-  diploma?: boolean;
   count: number;
   /** Units between one row of walkers and the next. */
   spacing: number;
@@ -23,7 +21,7 @@ interface Props {
 const walker = new Object3D();
 
 /** Graduates walking a path in rows, starting again when they reach its end. */
-export function March({ path, gender, satin, diploma, count, spacing, speed, size, abreast = 1 }: Props) {
+export function March({ path, gender, satin, count, spacing, speed, size, abreast = 1 }: Props) {
   const mesh = useRef<InstancedMesh>(null);
   useFrame(({ clock }) => {
     if (!mesh.current) return;
@@ -43,5 +41,5 @@ export function March({ path, gender, satin, diploma, count, spacing, speed, siz
     }
     mesh.current.instanceMatrix.needsUpdate = true;
   });
-  return <instancedMesh ref={mesh} args={[graduateModel(gender, satin, diploma), vertexPaint, count]} frustumCulled={false} castShadow />;
+  return <instancedMesh ref={mesh} args={[graduateModel(gender, satin), vertexPaint, count]} frustumCulled={false} castShadow />;
 }

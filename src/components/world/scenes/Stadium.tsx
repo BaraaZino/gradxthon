@@ -210,7 +210,7 @@ export function Stadium({
       <PrecinctMapOverlay motion={motion} reducedMotion={reducedMotion} />
       <group ref={rising}>
       {/* Surrounding roads (Schools Rd, Stadium Access Rd), KFUPM stand sign & Guest Gates */}
-      <Surroundings />
+      <Surroundings motion={motion} gatherUntil={stopOf('gate')} />
 
       {/* Stadium ground layers: outer apron, concrete inner concourse, terracotta track, procession lane, pitch & white lines */}
       <mesh geometry={ground.apron} material={paint(COLORS.cream)} position-y={0.04} receiveShadow />
@@ -314,7 +314,7 @@ export function Stadium({
           <group key={group}>
             <Chevrons path={exitPaths[group]} spacing={1.65} size={0.68} height={0.22} colorAt={runningLight} />
             {!reducedMotion && (
-              <March path={exitPaths[group]} gender={group} satin={satinOf(profile)} diploma count={24} abreast={2} spacing={2.2} speed={2.2} size={0.85} />
+              <March path={exitPaths[group]} gender={group} satin={satinOf(profile)} count={24} abreast={2} spacing={2.2} speed={2.2} size={0.85} />
             )}
           </group>
         ))}

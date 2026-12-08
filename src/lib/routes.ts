@@ -1,6 +1,6 @@
 import { GATE_WALK_WAYPOINTS_M, REAL_ROADS_M } from './campusCoord';
 import { meta } from './data';
-import { MEN_CROSS_AISLE_X, STAGE_METRES, seatOf, seatingPlan, type Seat } from './seating';
+import { MEN_CROSS_AISLE_X, seatOf, seatingPlan, type Seat } from './seating';
 import type { Gender, Profile } from './types';
 
 /** 2D ground point [x, z] in stadium metres (x grows east, z grows south; stage is west). */
@@ -191,11 +191,6 @@ export function gateToSeatMetres(profile: Profile | null): MetrePoint[] {
   return [...base, [laneX, PROCESSION_START_M[1]], [laneX, seat.aisleZ], [seat.x + 0.5, seat.aisleZ], [seat.x, seat.z]];
 }
 
-/** Off the procession route, up the north half of the front steps, and to the spot where the certificate is handed over. */
-export const STAGE_STEPS_UP_M: MetrePoint[] = [[PROCESSION_M.west, -6], [PROCESSION_M.west, -2.8], [-54.6, -2.8], STAGE_METRES.certificatePoint];
-/** Down the south half of the steps and back onto the route. */
-export const STAGE_STEPS_DOWN_M: MetrePoint[] = STAGE_STEPS_UP_M.map(([x, z]): MetrePoint => [x, -z]).reverse();
-
 const eastLaneX = (gender: Gender) => (gender === 'أنثى' ? seatingPlan.eastLaneWomenX : seatingPlan.eastLaneMenX);
 
 /** The end of the walk back from the stage: off the south side of the route, up the east lane and along the aisle beside the row. */
@@ -212,7 +207,7 @@ export function southSideToSeatMetres(gender: Gender, seat: Seat): MetrePoint[] 
 
 /**
  * Station 10: Procession walk from the graduate's seat → Procession Start → counter-clockwise north
- * through بوابة المسيرة → onto the stage for the certificate → east along south track → back to seat.
+ * through بوابة المسيرة → south past the front of the stage → east along south track → back to seat.
  */
 export function processionToStageAndBackMetres(profile: Profile | null): { points: MetrePoint[]; stageIndex: number } {
   const { west: W, east: E, north: N, south: S, corner: R } = PROCESSION_M;
@@ -238,10 +233,11 @@ export function processionToStageAndBackMetres(profile: Profile | null): { point
     [PROCESSION_GATE_M[0] - 4, N],
     [W + R, N],
     ...arcM(W + R, N + R, R, -Math.PI / 2, -Math.PI).slice(1),
-    ...STAGE_STEPS_UP_M,
+    [W, -12],
+    [W, 0],
   ];
   const back: MetrePoint[] = [
-    ...STAGE_STEPS_DOWN_M.slice(1),
+    [W, 12],
     [W, S - R],
     ...arcM(W + R, S - R, R, Math.PI, Math.PI / 2).slice(1),
     ...(seat ? southSideToSeatMetres(gender, seat) : [...arcM(E - R, S - R, R, Math.PI / 2, 0), PROCESSION_START_M]),

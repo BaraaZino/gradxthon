@@ -598,7 +598,7 @@ const AGAL_ANGLES = Array.from({ length: 8 }, (_, i) => (i / 8) * Math.PI * 2);
 const AGAL_PROFILE: Outline = [[0.54, -0.09], [0.63, 0], [0.54, 0.09]];
 
 /** Low-poly world figurine (≤ 300 triangles): one painted robe, two sleeves, head and headdress. Facing +z, 1.8 tall. */
-function buildFigure(gender: Gender, satin: string, diploma: boolean) {
+function buildFigure(gender: Gender, satin: string) {
   const male = gender === 'ذكر';
   const { shoulder: shoulderX, head: headY } = BODY[gender];
   const parts: BufferGeometry[] = [];
@@ -725,12 +725,6 @@ function buildFigure(gender: Gender, satin: string, diploma: boolean) {
     parts.push(coloredPart(tassel, COLOR.gold));
   }
 
-  if (diploma) {
-    const roll = new CylinderGeometry(0.14, 0.14, 1.6, 5, 1, false);
-    roll.rotateZ(1.15).translate(0.45, 5.75, 0.85);
-    parts.push(coloredPart(roll, COLOR.paper));
-  }
-
   const geometry = mergeGeometries(parts).scale(GRADUATE_SCALE, GRADUATE_SCALE, GRADUATE_SCALE);
   parts.forEach((part) => part.dispose());
   return geometry;
@@ -738,9 +732,9 @@ function buildFigure(gender: Gender, satin: string, diploma: boolean) {
 
 const figures = new Map<string, BufferGeometry>();
 /** A graduate for the world, dressed as at station 1. Facing +z, 1.8 tall, one draw call. */
-export function graduateModel(gender: Gender, satin = COLORS.gold, diploma = false) {
-  const key = `${gender} ${satin} ${diploma}`;
+export function graduateModel(gender: Gender, satin = COLORS.gold) {
+  const key = `${gender} ${satin}`;
   let geometry = figures.get(key);
-  if (!geometry) figures.set(key, (geometry = buildFigure(gender, satin, diploma)));
+  if (!geometry) figures.set(key, (geometry = buildFigure(gender, satin)));
   return geometry;
 }
