@@ -55,6 +55,20 @@
   font: 500 13px/1.5 var(--font-body);
 }
 
+.short {
+  display: none;
+}
+
+@media (max-width: 899px) {
+  .tip .long {
+    display: none;
+  }
+
+  .tip .short {
+    display: block;
+  }
+}
+
 .tip button {
   display: grid;
   flex: none;

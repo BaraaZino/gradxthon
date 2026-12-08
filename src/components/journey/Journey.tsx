@@ -70,9 +70,12 @@ export function Journey() {
    * Until someone has moved from one station to another, a cue says the journey goes on below. Not on the last station,
    * nor on the campus map, where a drag moves the map and its own buttons step on.
    */
-  /** Until this graduate has used the top bar once, a tip under it says what it does. */
+  /**
+   * Until this graduate has used the top bar once, a tip under it says what it does. One hint at a time, so it waits
+   * for the swipe cue to be done with: a phone has little room for both, and the scene would be squeezed between them.
+   */
   const tipKey = profile ? (profile.graduate?.graduate_id ?? 'guest') : null;
-  const showRibbonTip = tipKey !== null && active > 0 && !ribbonTipSeen?.includes(tipKey);
+  const showRibbonTip = tipKey !== null && active > 0 && movedStations === true && !ribbonTipSeen?.includes(tipKey);
   const showSwipeCue =
     movedStations !== true && activeStation !== null && active < stations.length && !MAP_STATIONS.has(activeStation.id) && !flying && !pull;
 

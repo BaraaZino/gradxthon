@@ -43,7 +43,9 @@ export function RibbonTip({ open, active, onClose }: Props) {
     <div ref={rowRef} className={styles.row} data-open={open || undefined} inert={!open}>
       <div className={styles.clip}>
         <div ref={tipRef} className={styles.tip}>
-          <p>اضغط على أي محطة في الشريط للانتقال إليها، أو على المحطة الحالية لعرض كل المحطات.</p>
+          {/* A phone gets the one line that matters most; tapping the other stations is easy to find from there. */}
+          <p className={styles.long}>اضغط على أي محطة في الشريط للانتقال إليها، أو على المحطة الحالية لعرض كل المحطات.</p>
+          <p className={styles.short}>اضغط على المحطة الحالية لعرض كل المحطات.</p>
           <button type="button" aria-label="إخفاء التلميح" onClick={onClose}>
             <X size={16} aria-hidden />
           </button>
