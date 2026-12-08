@@ -96,6 +96,31 @@
   color: #fff;
 }
 
+/* Single Google Maps-style recenter pill shown only while manually exploring stations 8–11. */
+.recenterButton {
+  position: fixed;
+  z-index: 2;
+  inset-block-end: 36px;
+  inset-inline-end: var(--gutter);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 15px;
+  border: 1px solid rgb(255 255 255 / 26%);
+  border-radius: 99px;
+  background: var(--yellow);
+  color: var(--turquoise);
+  font: 700 13px var(--font-body);
+  box-shadow: 0 8px 22px rgb(0 0 0 / 24%);
+  cursor: pointer;
+}
+
+.recenterButton:focus-visible {
+  outline: 3px solid #ffffff;
+  outline-offset: 2px;
+}
+
 .mapCredit {
   position: fixed;
   z-index: 1;
@@ -131,6 +156,12 @@
   /* On a phone the hint would cover the map; dragging and pinching are familiar there. */
   .mapControls p {
     display: none;
+  }
+
+  /* On phones the card fills the bottom half, so the recenter pill sits cleanly in the top corner under the header. */
+  .recenterButton {
+    inset-block: calc(var(--header-height) + 10px) auto;
+    inset-inline: auto var(--gutter);
   }
 }
 

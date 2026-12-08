@@ -27,6 +27,12 @@ export class JourneyMotion {
   paging = false;
   /** True while the camera looks at the campus map, where a drag moves the map instead of turning the scene. */
   onMap = false;
+  /** True on stations 8–11 in 3D, where dragging or pinching detaches into a Google-Maps-style free camera. */
+  onStadium = false;
+  /** True after the user moves the camera manually on stations 8–11, suspending auto-follow until they recenter or change station. */
+  freeCamera = false;
+  /** Incremental Google-Maps camera gestures consumed each frame by CameraRig while `freeCamera` is active. */
+  readonly freeDelta = { panX: 0, panY: 0, turn: 0, tilt: 0, zoom: 1 };
   /** Goes up by one each time there is something to celebrate. */
   celebrations = 0;
   /** The last celebration count already played by the 3D confetti, so remounting from 2D never replays an old burst. */
@@ -43,6 +49,7 @@ export class JourneyMotion {
   /** A stop whose celebration waits for the camera to get there. */
   private celebrateAt: number | null = null;
   private listeners = new Set<() => void>();
+  private freeListeners = new Set<(active: boolean) => void>();
 
   moveTo(position: number) {
     this.target = position;
@@ -126,10 +133,69 @@ export class JourneyMotion {
     this.pan.y += (0 - this.pan.y) * rate;
   }
 
+  /** Called by the world as the camera enters or leaves stations 8–11. Leaving automatically restores auto-follow. */
+  setOnStadium(onStadium: boolean) {
+    this.onStadium = onStadium;
+    if (!onStadium && this.freeCamera) this.exitFreeCamera();
+  }
+
+  /** Detaches the camera from the walking/procession auto-follow into free explore mode on stations 8–11. */
+  enterFreeCamera() {
+    if (!this.onStadium || this.freeCamera) return;
+    this.freeCamera = true;
+    this.freeListeners.forEach((listener) => listener(true));
+    this.changed();
+  }
+
+  /** Smoothly returns the camera to the station's normal animation or default view. */
+  exitFreeCamera() {
+    this.freeDelta.panX = this.freeDelta.panY = this.freeDelta.turn = this.freeDelta.tilt = 0;
+    this.freeDelta.zoom = 1;
+    if (!this.freeCamera) return;
+    this.freeCamera = false;
+    this.freeListeners.forEach((listener) => listener(false));
+    this.changed();
+  }
+
+  freePanBy(dx: number, dy: number) {
+    this.enterFreeCamera();
+    this.freeDelta.panX += dx;
+    this.freeDelta.panY += dy;
+    this.changed();
+  }
+
+  freeOrbitBy(dTurn: number, dTilt: number) {
+    this.enterFreeCamera();
+    this.freeDelta.turn += dTurn;
+    this.freeDelta.tilt += dTilt;
+    this.changed();
+  }
+
+  freeZoomBy(factor: number) {
+    this.enterFreeCamera();
+    this.freeDelta.zoom *= factor;
+    this.changed();
+  }
+
+  /** Returns and resets the accumulated free-camera gesture deltas for this frame. */
+  consumeFreeDelta() {
+    const { panX, panY, turn, tilt, zoom } = this.freeDelta;
+    this.freeDelta.panX = this.freeDelta.panY = this.freeDelta.turn = this.freeDelta.tilt = 0;
+    this.freeDelta.zoom = 1;
+    return { panX, panY, turn, tilt, zoom };
+  }
+
+  /** Subscribes UI (the single recenter button) to free-camera enter/exit transitions without per-frame renders. */
+  onFreeCameraChange(listener: (active: boolean) => void) {
+    this.freeListeners.add(listener);
+    return () => void this.freeListeners.delete(listener);
+  }
+
   resetView() {
     this.turn = 0;
     this.zoom = 1;
     this.pan.x = this.pan.y = 0;
+    this.exitFreeCamera();
     this.changed();
   }
 

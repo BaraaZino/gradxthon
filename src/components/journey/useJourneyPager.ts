@@ -286,9 +286,9 @@ export function useJourneyPager(motion: JourneyMotion, reducedMotion: boolean) {
 
     const onTouchStart = (event: TouchEvent) => {
       const target = event.target as Element;
-      // On the campus map a drag moves the map; the journey moves by pulling the card, or with its buttons.
-      const onMapScene = motion.onMap && !target.closest?.('[data-card]');
-      if (event.touches.length !== 1 || motion.flyingTo !== null || onMapScene || target.closest?.(IGNORE)) {
+      // On the campus map and stadium scenes (stations 6–11), dragging the scene pans the camera; swipe the card or tap the top bar to change stops.
+      const onInteractiveScene = (motion.onMap || motion.onStadium) && !target.closest?.('[data-card]');
+      if (event.touches.length !== 1 || motion.flyingTo !== null || onInteractiveScene || target.closest?.(IGNORE)) {
         if (drag?.axis === 'y') release(drag.anchor, 0);
         drag = null;
         motion.paging = false;

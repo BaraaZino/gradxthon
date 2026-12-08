@@ -27,6 +27,8 @@ const World = dynamic(() => import('@/components/world/World'), { ssr: false });
 /** Where a graduate lands once their ID is found. Stop 0 is the welcome screen, so station i is stop i + 1. */
 const GRADUATE_STOP = stations.findIndex(({ id }) => id === GRADUATE_STATION) + 1;
 const STADIUM_STATIONS = new Set(['rehearsal', 'gate', 'seating', 'certificate', 'after']);
+/** Stations 8–11 support Google Maps-style free camera with a single recenter button to return to auto-follow. */
+const FREE_CAMERA_STATIONS = new Set(['gate', 'seating', 'certificate', 'after']);
 /** Stations on the campus map, which can be moved and zoomed. */
 const MAP_STATIONS = new Set(['parking', 'buses']);
 
@@ -39,6 +41,8 @@ export function Journey() {
   const [cardsTucked, setCardsTucked] = useState(false);
   /** Quiet hint on station 9 disappears once the graduate taps a block to inspect its college. */
   const [zoneHintSeen, setZoneHintSeen] = useState(false);
+  /** True while the graduate is freely moving the 3D camera on stations 8–11 (shows the single recenter pill). */
+  const [freeCamera, setFreeCamera] = useState(false);
   /** Counts the IDs found, so each one sends the camera to station 1 for the celebration. */
   const [arrivals, setArrivals] = useState(0);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -56,13 +60,17 @@ export function Journey() {
   const { mainRef, pullRef, pull, active, flying, goTo } = useJourneyPager(motion, reducedMotion);
   useSceneGestures(rootRef, motion);
 
+  useEffect(() => motion.onFreeCameraChange(setFreeCamera), [motion]);
+
   const activeStation = active > 0 ? stations[active - 1] : null;
   const activeStationId = activeStation?.id ?? null;
   const onStadium = activeStationId !== null && STADIUM_STATIONS.has(activeStationId);
+  const onFreeStadium = activeStationId !== null && FREE_CAMERA_STATIONS.has(activeStationId);
   const onMap = activeStationId !== null && MAP_STATIONS.has(activeStationId) && !sceneFailed;
   const showOsmCredit = onMap || activeStationId === 'gate';
   const effectiveStadiumView: StadiumViewMode = activeStationId === 'seating' && profile ? stadiumView : 'default';
   const showFlatMap = onStadium && (flatMap || sceneFailed);
+  const showRecenter = freeCamera && onFreeStadium && !showFlatMap && !flying && !sceneFailed;
 
   // Stop 0 is the welcome screen, so station i is stop i + 1.
   const goToStation = useCallback((index: number) => goTo(index + 1), [goTo]);
@@ -183,6 +191,18 @@ export function Journey() {
         </div>
       </header>
 
+      {showRecenter && (
+        <button
+          type="button"
+          className={styles.recenterButton}
+          data-card
+          aria-label="العودة للحركة التلقائية"
+          onClick={() => motion.exitFreeCamera()}
+        >
+          <LocateFixed size={18} aria-hidden />
+          <span>العودة للحركة</span>
+        </button>
+      )}
       {onMap && (
         <div className={styles.mapControls} role="group" aria-label="التحكم في الخريطة">
           <button type="button" aria-label="تكبير الخريطة" onClick={() => motion.zoomBy(0.75)}>
