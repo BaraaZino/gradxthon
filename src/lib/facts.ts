@@ -47,19 +47,66 @@ function marchFact(profile: Profile): Fact {
 
 const gatherFact = (label: string): Fact => ({ label, value: `مبنى ${transport.gather.building}` });
 
-/** A bus stop picked on the campus map: its name, its line, where the bus drops you and where you walk then. Null for any other marker. */
-export function stopFacts(gender: Gender, label: string | undefined) {
+/** A place marked on the campus map, named as its marker is. */
+export interface Place {
+  label: string;
+  lat: number;
+  lon: number;
+}
+
+const lotPlace = ({ name, pin: [lat, lon] }: { name: string; pin: number[] }): Place => ({ label: `مواقف ${name}`, lat, lon });
+
+/** The places a station's map marks for this graduate, each of which opens in Google Maps: the car parks, or the bus stops. */
+export function placesOn(stationId: string, gender: Gender): Place[] {
+  if (stationId === 'parking') return transport[gender].lots.map(lotPlace);
+  if (stationId === 'buses') return transport[gender].lines.flatMap(({ stops }) => stops);
+  return [];
+}
+
+/** Straight-line distance in metres, close enough across a campus. */
+function metresBetween(a: Place, b: Place) {
+  const north = (a.lat - b.lat) * 111_320;
+  const east = (a.lon - b.lon) * 111_320 * Math.cos((a.lat * Math.PI) / 180);
+  return Math.hypot(north, east);
+}
+
+/** A bus stop: its line, where the bus drops you and where you walk then. */
+function stopFacts(gender: Gender, label: string) {
   for (const line of transport[gender].lines) {
     const at = line.stops.findIndex((stop) => stop.label === label);
     if (at === -1) continue;
-    const stop = line.stops[at];
+    const place = line.stops[at];
     const facts: Fact[] = [
-      { label: 'محطة الركوب', value: stop.label, detail: line.stops.length > 1 ? `${line.name}، المحطة ${at + 1} من ${line.stops.length}` : line.name },
+      { label: 'محطة الركوب', value: place.label, detail: line.stops.length > 1 ? `${line.name}، المحطة ${at + 1} من ${line.stops.length}` : line.name },
       { label: 'تنزل الحافلة عند', value: line.dropoff.label },
       gatherFact('ثم امشِ إلى'),
     ];
-    return { stop, facts };
+    return { place, facts };
   }
+  return null;
+}
+
+/** A car park: the bus stop nearest to it, and where that bus drops you. */
+function lotFacts(gender: Gender, label: string) {
+  const lot = transport[gender].lots.find((lot) => lotPlace(lot).label === label);
+  if (!lot) return null;
+  const place = lotPlace(lot);
+  const [nearest] = transport[gender].lines
+    .flatMap((line) => line.stops.map((stop) => ({ line, stop, metres: metresBetween(place, stop) })))
+    .sort((a, b) => a.metres - b.metres);
+  const facts: Fact[] = [
+    { label: 'الموقف', value: place.label },
+    { label: 'أقرب محطة حافلات', value: nearest.stop.label, detail: `على بعد نحو ${Math.round(nearest.metres / 10) * 10} م، ${nearest.line.name}` },
+    { label: 'تنزل الحافلة عند', value: nearest.line.dropoff.label },
+  ];
+  return { place, facts };
+}
+
+/** What a station's card says about a place picked on its map. Null when nothing of this station's is picked. */
+export function pickedFacts(stationId: string, gender: Gender, label: string | undefined) {
+  if (!label) return null;
+  if (stationId === 'parking') return lotFacts(gender, label);
+  if (stationId === 'buses') return stopFacts(gender, label);
   return null;
 }
 

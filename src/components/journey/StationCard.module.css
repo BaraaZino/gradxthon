@@ -91,7 +91,7 @@
   color: var(--accent-text);
 }
 
-/* A picked bus stop: open it in Google Maps, or go back to all the stops. */
+/* A picked car park or bus stop: open it in Google Maps, or go back to all of them. */
 .stopActions {
   display: flex;
   flex-wrap: wrap;
@@ -134,7 +134,7 @@
   cursor: pointer;
 }
 
-/* Laptop only: on a phone each bus stop's own marker on the map opens Google Maps. */
+/* Laptop only: on a phone each car park's or bus stop's own marker on the map opens Google Maps. */
 .maps {
   display: none;
 }

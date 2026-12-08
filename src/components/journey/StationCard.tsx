@@ -1,7 +1,7 @@
 import { CalendarClock, ChevronDown, ChevronRight, X } from 'lucide-react';
 import { GoogleMapsLogo } from '@/components/GoogleMapsLogo';
-import { mapsLink, transport } from '@/lib/data';
-import { cleanCopy, factsFor, stopFacts } from '@/lib/facts';
+import { mapsLink } from '@/lib/data';
+import { cleanCopy, factsFor, pickedFacts, placesOn } from '@/lib/facts';
 import { stationStatus } from '@/lib/journey';
 import { pickedMarkerStore } from '@/lib/stores';
 import { formatDay, formatShortDay, formatTime, fromRiyadh, timeLeft } from '@/lib/time';
@@ -24,9 +24,11 @@ function statusText(station: Station, now: number | null, isToday: boolean) {
 /** Everything one station says: the answer first, then the next date, then the details for those who want them. */
 export function StationCard({ station, profile, now, isToday }: Props) {
   const picked = pickedMarkerStore.use();
-  // A bus stop picked on the map takes the card's answer over, until it is let go.
-  const stop = station.id === 'buses' && profile ? stopFacts(profile.gender, picked?.label) : null;
-  const [mainFact, ...otherFacts] = stop ? stop.facts : factsFor(station, profile);
+  // A car park or bus stop picked on the map takes the card's answer over, until it is let go.
+  const pick = profile ? pickedFacts(station.id, profile.gender, picked?.label) : null;
+  const places = profile ? placesOn(station.id, profile.gender) : [];
+  const placesName = station.id === 'parking' ? 'المواقف' : 'المحطات';
+  const [mainFact, ...otherFacts] = pick ? pick.facts : factsFor(station, profile);
   const details = profile && (profile.gender === 'ذكر' ? station.male : station.female);
   const deadline = station.next_deadline && { ...station.next_deadline, time: fromRiyadh(station.next_deadline.at) };
   const left = deadline && now !== null ? timeLeft(now, deadline.time) : null;
@@ -52,33 +54,31 @@ export function StationCard({ station, profile, now, isToday }: Props) {
         </dl>
       )}
 
-      {stop && (
+      {pick && (
         <div className={styles.stopActions}>
-          <a className={styles.openMaps} href={mapsLink(stop.stop)} target="_blank" rel="noreferrer">
+          <a className={styles.openMaps} href={mapsLink(pick.place)} target="_blank" rel="noreferrer">
             <GoogleMapsLogo size={18} />
             افتح في خرائط Google
           </a>
           <button type="button" onClick={() => pickedMarkerStore.set(null)}>
             <ChevronRight size={18} aria-hidden />
-            كل المحطات
+            كل {placesName}
           </button>
         </div>
       )}
 
-      {station.id === 'buses' && profile && !stop && (
+      {places.length > 0 && !pick && (
         <div className={styles.maps}>
-          <p>المحطات في خرائط Google</p>
+          <p>{placesName} في خرائط Google</p>
           <ul>
-            {transport[profile.gender].lines.flatMap(({ stops }) =>
-              stops.map((stop) => (
-                <li key={stop.label}>
-                  <a href={mapsLink(stop)} target="_blank" rel="noreferrer">
-                    <GoogleMapsLogo />
-                    {stop.label}
-                  </a>
-                </li>
-              )),
-            )}
+            {places.map((place) => (
+              <li key={place.label}>
+                <a href={mapsLink(place)} target="_blank" rel="noreferrer">
+                  <GoogleMapsLogo />
+                  {place.label}
+                </a>
+              </li>
+            ))}
           </ul>
         </div>
       )}
