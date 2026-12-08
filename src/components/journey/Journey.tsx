@@ -8,7 +8,7 @@ import { StadiumMap2D } from '@/components/world/StadiumMap2D';
 import { collegeByCode, GRADUATE_STATION, INVITATIONS_STATION, phases, shortCollegeName, stations } from '@/lib/data';
 import { currentStationIndex } from '@/lib/journey';
 import { JourneyMotion } from '@/lib/motion';
-import { previewTimeStore, profileStore, useNow, useReducedMotion } from '@/lib/stores';
+import { movedStationsStore, previewTimeStore, profileStore, ribbonTipStore, useNow, useReducedMotion } from '@/lib/stores';
 import { ceremonyStart, formatShortDay, timeLeft } from '@/lib/time';
 import type { Profile } from '@/lib/types';
 import { DateDialog, StationListDialog } from './Dialogs';
@@ -16,6 +16,7 @@ import { GraduateCard } from './GraduateCard';
 import { InvitationsCard } from './InvitationsCard';
 import styles from './Journey.module.css';
 import { RibbonBar } from './RibbonBar';
+import { RibbonTip } from './RibbonTip';
 import { SceneBoundary } from './SceneBoundary';
 import { StationCard } from './StationCard';
 import { useJourneyPager } from './useJourneyPager';
@@ -54,6 +55,9 @@ export function Journey() {
   const today = now === null ? null : currentStationIndex(stations, now);
   const { mainRef, pullRef, pull, active, flying, goTo } = useJourneyPager(motion, reducedMotion);
   useSceneGestures(rootRef, motion);
+  const movedStations = movedStationsStore.use();
+  const ribbonTipSeen = ribbonTipStore.use();
+  const lastStop = useRef(active);
 
   const activeStation = active > 0 ? stations[active - 1] : null;
   const activeStationId = activeStation?.id ?? null;
@@ -62,6 +66,15 @@ export function Journey() {
   const showOsmCredit = onMap || activeStationId === 'gate';
   const effectiveStadiumView: StadiumViewMode = activeStationId === 'seating' && profile ? stadiumView : 'default';
   const showFlatMap = onStadium && (flatMap || sceneFailed);
+  /**
+   * Until someone has moved from one station to another, a cue says the journey goes on below. Not on the last station,
+   * nor on the campus map, where a drag moves the map and its own buttons step on.
+   */
+  /** Until this graduate has used the top bar once, a tip under it says what it does. */
+  const tipKey = profile ? (profile.graduate?.graduate_id ?? 'guest') : null;
+  const showRibbonTip = tipKey !== null && active > 0 && !ribbonTipSeen?.includes(tipKey);
+  const showSwipeCue =
+    movedStations !== true && activeStation !== null && active < stations.length && !MAP_STATIONS.has(activeStation.id) && !flying && !pull;
 
   // Stop 0 is the welcome screen, so station i is stop i + 1.
   const goToStation = useCallback((index: number) => goTo(index + 1), [goTo]);
@@ -73,6 +86,12 @@ export function Journey() {
     const linked = stations.findIndex(({ id }) => `#${id}` === location.hash);
     if (profile) goToStation(linked === -1 ? today : linked);
   }, [goToStation, profile, today]);
+
+  // Moving from one station to another, by any means, shows the journey goes on, so the cue isn't needed again.
+  useEffect(() => {
+    if (lastStop.current > 0 && active > 0 && active !== lastStop.current) movedStationsStore.set(true);
+    lastStop.current = active;
+  }, [active]);
 
   // The band's fade continues below the header, behind the cards, so it needs to know where the header ends.
   useEffect(() => {
@@ -94,6 +113,11 @@ export function Journey() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [active, goTo]);
+
+  const ribbonUsed = () => {
+    const seen = ribbonTipStore.read() ?? [];
+    if (tipKey && !seen.includes(tipKey)) ribbonTipStore.set([...seen, tipKey]);
+  };
 
   const toggleStadiumView = (mode: Exclude<StadiumViewMode, 'default'>) => {
     setFlatMap(false);
@@ -140,9 +164,16 @@ export function Journey() {
           active={active - 1}
           today={today}
           locked={!profile}
-          onSelect={goToStation}
-          onOpenList={() => listRef.current?.showModal()}
+          onSelect={(index) => {
+            ribbonUsed();
+            goToStation(index);
+          }}
+          onOpenList={() => {
+            ribbonUsed();
+            listRef.current?.showModal();
+          }}
         />
+        {profile && <RibbonTip open={showRibbonTip} active={active} onClose={ribbonUsed} />}
         <div className={styles.info}>
           <p>
             {profile ? (
@@ -243,6 +274,20 @@ export function Journey() {
         {profile &&
           stations.map((station, i) => (
             <section key={station.id} id={station.id} className={styles.stop}>
+              {showSwipeCue && i === active - 1 && (
+                <div className={styles.cueSlot}>
+                  <button type="button" className={styles.swipeCue} onClick={() => goTo(active + 1)}>
+                    <span className={styles.onTouch}>
+                      <ChevronUp size={18} aria-hidden />
+                      اسحب للأعلى للمحطة التالية
+                    </span>
+                    <span className={styles.onPointer}>
+                      مرّر للأسفل للمحطة التالية
+                      <ChevronDown size={18} aria-hidden />
+                    </span>
+                  </button>
+                </div>
+              )}
               <div className={styles.toggleRow} data-card>
                 {MAP_STATIONS.has(station.id) && i > 0 && (
                   <button type="button" className={styles.stepButton} onClick={() => goToStation(i - 1)}>

@@ -5,6 +5,7 @@ import { attendanceStore } from '@/lib/stores';
 import { ceremonyStart, formatDay, formatTime, fromRiyadh } from '@/lib/time';
 import type { Graduate, Profile, Station } from '@/lib/types';
 import styles from './GraduateCard.module.css';
+import { MoreBelow } from './MoreBelow';
 
 interface AttendanceProps {
   graduate: Graduate;
@@ -92,6 +93,7 @@ export function GraduateCard({ station, profile, now, onConfirm }: Props) {
       {profile.graduate && station.next_deadline && (
         <Attendance graduate={profile.graduate} deadline={station.next_deadline} now={now} onConfirm={onConfirm} />
       )}
+      <MoreBelow />
     </article>
   );
 }

@@ -61,8 +61,17 @@
   background: var(--yellow);
 }
 
+/*
+ * The ribbon is taller and blunter than the chevrons, so its notch is deeper than the point that sits in it, and its
+ * own point reaches further into the next notch. --back and --reach set how far it reaches past its column each way,
+ * so the space before it and after it averages the same gap as between two chevrons (measured, not guessed).
+ */
 .stop[data-state='active'] .shape {
   --point: 13px;
+  --back: 5.5px;
+  --reach: 3.5px;
+  width: calc(100% + var(--back) + var(--reach));
+  margin-inline: calc(-1 * var(--back)) calc(-1 * var(--reach));
   height: 42px;
   padding-inline: 18px 14px;
   background: var(--accent);
@@ -113,6 +122,11 @@
 
   .stop[data-today] .shape {
     color: var(--turquoise);
+  }
+
+  .stop[data-state='active'] .shape {
+    --back: 2.5px;
+    --reach: 4.5px;
   }
 
   .stop[data-state='active'] .title {
