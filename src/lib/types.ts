@@ -6,7 +6,7 @@ export type Category = 'MB' | 'MG' | 'FB' | 'FG';
 export interface GenderDetails {
   window?: string;
   location?: string;
-  dress_code?: string;
+  dress_code?: string[];
   not_allowed?: string[];
   parking?: string;
   pickup?: string;
@@ -25,6 +25,9 @@ export interface Station {
   closes_at: string;
   summary: string;
   steps: string[];
+  /** A reward worth calling out, such as the extra invitation for attending the rehearsal. "{ordinal}" becomes the
+   * graduate's next invitation as a word, such as ثالثة. */
+  perk?: string;
   male: GenderDetails | null;
   female: GenderDetails | null;
   location: string;
@@ -35,6 +38,9 @@ export interface Station {
   links: { label: string; url: string }[];
   /** Invitations earned on top of guest_tickets, and the station that earns them. */
   bonus_invitations?: { count: number; for: string };
+  /** The points a station's card lists under "معلومات مهمة". Those marked for_guests go on the guests' cards too. */
+  important?: { text: string; for_guests?: boolean }[];
+  /** Where the graduate's guests come in, for the walk to the gate. */
   guests?: GuestGuide;
 }
 

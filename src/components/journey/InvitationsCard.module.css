@@ -1,42 +1,73 @@
+/*
+ * Each view is laid out to fit the card's space, the half screen a phone gives it included, so the card shows no
+ * scrollbar. On a window too short even for that, it still scrolls, without the bar.
+ */
+article.card {
+  scrollbar-width: none;
+}
+
+article.card::-webkit-scrollbar {
+  display: none;
+}
+
+.view {
+  padding-bottom: 10px;
+}
+
+/* Switching views brings the new one in from a blur, so the card is seen to change in place. */
+.view[data-changed] {
+  animation: blur-in 0.3s ease-out;
+}
+
+@keyframes blur-in {
+  from {
+    opacity: 0;
+    filter: blur(6px);
+  }
+}
+
+.question:focus {
+  outline: none;
+}
+
 /* The count: one ticket per invitation, then a dashed one for each the rehearsal can add. */
 .fact {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
   align-items: center;
-  gap: 12px;
-  margin: 0 0 12px;
-  padding: 10px 14px;
+  column-gap: 12px;
+  margin: 0 0 14px;
+  padding: 8px 14px 10px;
   border-radius: 16px;
   background: var(--tint);
 }
 
 .count {
+  grid-row: 1 / 3;
   color: var(--muted);
   font: 800 40px/1 var(--font-display);
 }
 
-.fact p {
-  flex: 1;
-  margin: 0;
-  font-size: 14px;
-  line-height: 1.45;
-}
-
 .fact b {
-  display: block;
   font-size: 15px;
   font-weight: 600;
 }
 
+.fact small {
+  grid-column: 2 / 4;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
 .tickets {
   display: flex;
-  flex: none;
   gap: 4px;
 }
 
 .tickets i {
   position: relative;
-  width: 18px;
-  height: 26px;
+  width: 16px;
+  height: 23px;
   border-radius: 3px;
   background: var(--yellow);
 }
@@ -44,7 +75,7 @@
 .tickets i::after {
   content: '';
   position: absolute;
-  inset: 9px 4px auto;
+  inset: 8px 4px auto;
   height: 2px;
   background: var(--turquoise);
   box-shadow: 0 5px 0 var(--turquoise);
@@ -60,94 +91,15 @@
   display: none;
 }
 
-.steps {
-  display: grid;
-  gap: 7px;
-  margin: 0 0 12px;
-  padding: 0;
-  list-style: none;
+.important ol {
+  margin-bottom: 14px;
 }
 
-.steps label {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  font-size: 14px;
-  line-height: 1.5;
-  cursor: pointer;
-}
-
-.steps input {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 20px;
-  height: 20px;
-  margin: 1px 0 0;
-  border: 2px solid var(--edge);
-  border-radius: 6px;
-  appearance: none;
-  cursor: pointer;
-}
-
-.steps input:checked {
-  border-color: var(--accent);
-  background: var(--accent);
-}
-
-.steps input:checked::after {
-  content: '';
-  width: 9px;
-  height: 5px;
-  border: solid #fff;
-  border-width: 0 0 2.5px 2.5px;
-  transform: translateY(-1px) rotate(-45deg);
-}
-
-.steps label[data-done] span {
-  color: var(--muted);
-}
-
-.rules {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 0 0 6px;
-  padding: 0;
-  list-style: none;
-}
-
-.rules li {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 3px 10px;
-  border: 1.5px solid var(--error);
-  border-radius: 99px;
-  font-size: 12.5px;
-  font-weight: 500;
-  line-height: 1.5;
-}
-
-.rules li::before {
-  content: '';
-  flex: none;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--error);
-}
-
-/* The next date and the way to name guests. It stays in view while a short phone scrolls the card. */
+/* The next date, and the way into naming guests. */
 .next {
-  position: sticky;
-  bottom: 0;
-  z-index: 1;
   display: flex;
   align-items: center;
   gap: 10px;
-  padding-block: 10px 4px;
-  background: var(--card);
 }
 
 .next p {
@@ -201,4 +153,57 @@
 
 .name:active {
   scale: 0.97;
+}
+
+/* A phone gives the card half the screen: the same card, set tighter, so it fits without scrolling. */
+@media (max-width: 899px) {
+  .view {
+    padding-bottom: 4px;
+  }
+
+  .fact {
+    margin-bottom: 10px;
+    padding-block: 6px 8px;
+  }
+
+  .important h3 {
+    margin-bottom: 4px;
+  }
+
+  .important ol {
+    gap: 4px;
+    margin-bottom: 10px;
+  }
+}
+
+/* Beside the button, the date needs the icons' room to stay on one line, even when the button counts the guests named. */
+@media (max-width: 479px) {
+  .next {
+    gap: 8px;
+  }
+
+  .next p svg {
+    display: none;
+  }
+
+  .next strong {
+    font-size: 13px;
+  }
+
+  .name {
+    gap: 6px;
+    padding-inline: 14px;
+  }
+}
+
+@media (max-width: 389px) {
+  .name svg {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .view[data-changed] {
+    animation: none;
+  }
 }

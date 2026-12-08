@@ -43,12 +43,32 @@ function createStoredValue<T>(key: string) {
 export const profileStore = createStoredValue<Profile>('graduate-journey:graduate');
 /** Who each graduate invites, by graduate ID. Names never leave this device: nothing sends them anywhere. */
 export const guestsStore = createStoredValue<Record<string, Guest[]>>('graduate-journey:guests');
-/** The steps each graduate has ticked, by graduate ID and station. */
-export const checklistStore = createStoredValue<Record<string, number[]>>('graduate-journey:checklist');
 /** When each graduate confirmed they will attend, by graduate ID. Kept on this device: the prototype has no server. */
 export const attendanceStore = createStoredValue<Record<string, number>>('graduate-journey:attendance');
 /** A day chosen with the date control, as a timestamp. Null means the real time. */
 export const previewTimeStore = createStoredValue<number>('graduate-journey:preview-time');
+
+/** A value kept for this visit only. */
+function createValue<T>() {
+  const listeners = new Set<() => void>();
+  let value: T | null = null;
+  const read = () => value;
+  const set = (next: T | null) => {
+    value = next;
+    listeners.forEach((listener) => listener());
+  };
+  const subscribe = (listener: () => void) => {
+    listeners.add(listener);
+    return () => void listeners.delete(listener);
+  };
+  return { read, set, use: () => useSyncExternalStore(subscribe, read, () => null) };
+}
+
+/**
+ * The marker picked on the campus map, by its name: its name stays shown, and a picked car park or bus stop fills its card. Picked by a
+ * finger, it also shows its Google Maps link beside it.
+ */
+export const pickedMarkerStore = createValue<{ label: string; touch: boolean }>();
 
 const TICK = 30_000;
 const currentTick = () => Math.floor(Date.now() / TICK) * TICK;

@@ -108,7 +108,8 @@ export function guestCardContent(profile: Profile, guest: Guest, index: number, 
     from: { name: graduate.name, rest: `${graduate.degree} ${graduate.major} · ${college?.name ?? graduate.college}` },
     accent: college?.color ?? '#71b8d4',
     tiles,
-    rules: (station.rules ?? []).map((rule) => rule.replace(/\.$/, '')),
+    // What the guest must know, without what is only the graduate's to do (attending the rehearsal).
+    important: (station.important ?? []).filter((point) => point.for_guests).map((point) => point.text),
     footer: {
       bold: 'هذه البطاقة للتعريف وليست تذكرة دخول.',
       text: `الدخول بالدعوة الرسمية ذات الباركود، وتصلك من ${firstName}.`,

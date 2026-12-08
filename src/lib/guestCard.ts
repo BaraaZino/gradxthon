@@ -13,7 +13,6 @@ const C = {
   beige: '#ece0c7',
   yellow: '#f0ba4f',
   blue: '#71b8d4',
-  error: '#de5e5e',
   /** --deep: Turquoise mixed 60% with black. */
   deep: '#0a393d',
   white: '#ffffff',
@@ -241,29 +240,22 @@ export async function drawGuestCard(content: GuestCardContent) {
     y += rowHeight + TILE_GAP;
   }
 
-  // The rules, as chips with a red dot.
-  y += 6;
-  let x = RIGHT;
-  ctx.font = font(500, 12, 'body');
-  for (const rule of content.rules) {
-    const width = ctx.measureText(rule).width + 20 + 13;
-    if (x - width < PAD) {
-      x = RIGHT;
-      y += 31;
-    }
-    ctx.strokeStyle = C.error;
-    ctx.lineWidth = 1.5;
-    box(ctx, x - width, y, width, 25, 12.5);
-    ctx.stroke();
-    ctx.fillStyle = C.error;
-    ctx.beginPath();
-    ctx.arc(x - 13.5, y + 12.5, 3.5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = C.deep;
-    ctx.textAlign = 'right';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(rule, x - 23, y + 13);
-    x -= width + 6;
+  // What the guest must know, as the station card lists it: a heading, then numbered points.
+  if (content.important.length) {
+    y += 6;
+    y += drawText(ctx, [{ text: 'معلومات مهمة', font: font(600, 11.5, 'body'), color: C.turquoise }], RIGHT, y, 300, 18) + 3;
+    content.important.forEach((point, i) => {
+      ctx.fillStyle = C.beige;
+      ctx.beginPath();
+      ctx.arc(RIGHT - 10, y + 10.5, 10, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = C.green;
+      ctx.font = font(700, 11, 'body');
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(String(i + 1), RIGHT - 10, y + 11);
+      y += drawText(ctx, [{ text: point, font: font(500, 13, 'body'), color: C.deep }], RIGHT - 28, y, W - 2 * PAD - 28, 21) + 5;
+    });
   }
 
   // The footer says plainly that the card is not a ticket.
