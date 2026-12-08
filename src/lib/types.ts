@@ -4,7 +4,7 @@ export type Degree = 'بكالوريوس' | 'ماجستير' | 'دكتوراه';
 export type Category = 'MB' | 'MG' | 'FB' | 'FG';
 
 /** What a graduate wears to the ceremony, piece by piece. Each is drawn in the gown room's locker, in src/components/world/scenes/GownRoom.tsx. */
-export type Piece = 'bisht' | 'thobe' | 'ghutra' | 'agal' | 'gown' | 'abaya' | 'hijab' | 'cap' | 'stole' | 'shoes';
+export type Piece = 'bisht' | 'thobe' | 'ghutra' | 'agal' | 'gown' | 'abaya' | 'hijab' | 'cap' | 'stole';
 
 /** One piece of the dress code, as the gown room's locker shows it: handed over at pickup, or brought from home. */
 export interface WardrobePiece {

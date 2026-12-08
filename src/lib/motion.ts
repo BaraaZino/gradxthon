@@ -42,6 +42,8 @@ export class JourneyMotion {
   readonly focus = { x: 0, y: 0, z: 0, radius: 10, distance: 40 };
   /** Set while a scene moves the camera itself at its stop. */
   follow: FollowedView | null = null;
+  /** How far the camera is inside a building, from 0 to 1. Indoors, the sun and the sky's light go out. */
+  indoors = 0;
   /** A stop whose celebration waits for the camera to get there. */
   private celebrateAt: number | null = null;
   private listeners = new Set<() => void>();

@@ -125,8 +125,7 @@
           { "id": "stole", "name": "وشاح الكلية", "source": "university", "note": "بلون كليتك، على كتفيك فوق البشت." },
           { "id": "thobe", "name": "الثوب", "source": "own", "note": "ثوب أبيض تلبسه تحت البشت." },
           { "id": "ghutra", "name": "الغترة", "source": "own", "note": "غترة بيضاء أو شماغ أبيض." },
-          { "id": "agal", "name": "العقال", "source": "own", "note": "عقال أسود فوق الغترة." },
-          { "id": "shoes", "name": "الحذاء", "source": "own", "note": "حذاء رسمي." }
+          { "id": "agal", "name": "العقال", "source": "own", "note": "عقال أسود فوق الغترة." }
         ]
       },
       "female": {
@@ -143,8 +142,7 @@
           { "id": "cap", "name": "القبعة", "source": "university", "note": "قبعة التخرج السوداء بشرّابة ذهبية." },
           { "id": "stole", "name": "وشاح الكلية", "source": "university", "note": "بلون كليتك، على كتفيك فوق الرداء." },
           { "id": "hijab", "name": "الحجاب", "source": "own", "note": "حجاب أسود يغطي الشعر كاملًا." },
-          { "id": "abaya", "name": "العباءة", "source": "own", "note": "عباءة سوداء، أو ملابس سوداء طويلة فضفاضة." },
-          { "id": "shoes", "name": "الحذاء", "source": "own", "note": "حذاء رسمي أسود." }
+          { "id": "abaya", "name": "العباءة", "source": "own", "note": "عباءة سوداء، أو ملابس سوداء طويلة فضفاضة." }
         ]
       },
       "location": "",
