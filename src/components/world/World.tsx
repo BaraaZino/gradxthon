@@ -106,10 +106,11 @@ interface Props {
   profile: Profile | null;
   stadiumView: StadiumViewMode;
   reducedMotion: boolean;
+  onZoneInspect?: () => void;
 }
 
 /** The whole 3D journey: one world the camera travels through. */
-export default function World({ motion, profile, stadiumView, reducedMotion }: Props) {
+export default function World({ motion, profile, stadiumView, reducedMotion, onZoneInspect }: Props) {
   const [slow, setSlow] = useState(false);
   return (
     <Canvas
@@ -130,7 +131,7 @@ export default function World({ motion, profile, stadiumView, reducedMotion }: P
         <group position={ground(PLACES.invitations)}><Invitations profile={profile} /></group>
       </PreCeremonyScenes>
       <CampusBoard motion={motion} gender={profile?.gender ?? 'ذكر'} reducedMotion={reducedMotion} />
-      <group position={ground(PLACES.stadium)}><Stadium motion={motion} profile={profile} reducedMotion={reducedMotion} /></group>
+      <group position={ground(PLACES.stadium)}><Stadium motion={motion} profile={profile} reducedMotion={reducedMotion} onZoneInspect={onZoneInspect} /></group>
       {!reducedMotion && <Celebration motion={motion} />}
       {!slow && !reducedMotion && <SlowDeviceGuard onSlow={() => setSlow(true)} />}
     </Canvas>

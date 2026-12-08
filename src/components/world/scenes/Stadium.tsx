@@ -34,6 +34,7 @@ import { SeatMarker } from './SeatMarker';
 import { Stage } from './Stage';
 import { buildPitchMarkings, buildStadiumArchitecture, buildStands, ovalPoint } from './stands';
 import { Surroundings } from './Surroundings';
+import { ZoneInspector } from './ZoneInspector';
 
 const stopOf = (id: string) => stations.findIndex((station) => station.id === id) + 1;
 const gateStation = stations.find(({ id }) => id === 'gate');
@@ -171,10 +172,12 @@ export function Stadium({
   motion,
   profile,
   reducedMotion,
+  onZoneInspect,
 }: {
   motion: JourneyMotion;
   profile: Profile | null;
   reducedMotion: boolean;
+  onZoneInspect?: () => void;
 }) {
   const seating = useRef<Seating>(null);
   const rising = useRef<Group>(null);
@@ -285,6 +288,7 @@ export function Stadium({
 
       <Stage batch={meta.batch} motion={motion} showFrom={stopOf('gate')} reducedMotion={reducedMotion} />
       <Crowd ref={seating} motion={motion} profile={profile} arriveBy={stopOf('gate')} />
+      <ZoneInspector motion={motion} from={stopOf('seating')} to={stopOf('certificate')} onInspect={onZoneInspect} />
 
       {/* Station 5: Rehearsal — small group practising the procession */}
       <Near motion={motion} from={stopOf('rehearsal')} to={stopOf('rehearsal')}>

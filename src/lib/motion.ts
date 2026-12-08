@@ -33,6 +33,11 @@ export class JourneyMotion {
   readonly focus = { x: 0, y: 0, z: 0, radius: 10, distance: 40 };
   /** Set while a scene moves the camera itself at its stop. */
   follow: FollowedView | null = null;
+  /** Latest mouse hover position over the 3D scene in client pixels, or null when over UI or outside. */
+  pointerHover: { x: number; y: number } | null = null;
+  /** Latest short tap (< 8 px move) on the 3D scene in client pixels, with a monotonic counter. */
+  pointerTap: { x: number; y: number; seq: number } | null = null;
+  private tapSeq = 0;
   /** A stop whose celebration waits for the camera to get there. */
   private celebrateAt: number | null = null;
   private listeners = new Set<() => void>();
@@ -118,6 +123,17 @@ export class JourneyMotion {
     this.turn = 0;
     this.zoom = 1;
     this.pan.x = this.pan.y = 0;
+    this.changed();
+  }
+
+  setPointerHover(pos: { x: number; y: number } | null) {
+    if (this.pointerHover === null && pos === null) return;
+    this.pointerHover = pos;
+    this.changed();
+  }
+
+  tap(x: number, y: number) {
+    this.pointerTap = { x, y, seq: ++this.tapSeq };
     this.changed();
   }
 

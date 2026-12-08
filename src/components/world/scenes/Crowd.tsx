@@ -7,7 +7,6 @@ import { facultySeats, seats, vipSeats, zoneOf, type SpecialSeat } from '@/lib/s
 import type { Profile } from '@/lib/types';
 import { BRAND, COLORS, paint } from '../kit';
 import { STADIUM_SCALE } from '../layout';
-import { BlockNames } from './BlockNames';
 import { guestPlaces } from './stands';
 
 const chair = new BoxGeometry(0.17, 0.2, 0.15).translate(0, 0.1, 0);
@@ -131,9 +130,8 @@ export function Crowd({ ref, motion, profile, arriveBy }: Props) {
       <instancedMesh ref={vipMesh} args={[vipChair, paint(COLORS.gold), vipSeats.length]} position-y={0.12} />
       <instancedMesh ref={facultyMesh} args={[facultyChair, paint(COLORS.cream), facultySeats.length]} position-y={0.12} />
 
-      {/* Seated people and the names of their blocks appear once graduates and guests arrive on ceremony night */}
+      {/* Seated people appear once graduates and guests arrive on ceremony night */}
       <group ref={people}>
-        <BlockNames profile={profile} />
         <instancedMesh ref={bodies} args={[body, collegeTint, seats.length]} position-y={0.12} />
         <instancedMesh ref={heads} args={[head, paint('#ffffff'), seats.length]} position-y={0.12} />
         <instancedMesh ref={specialBodies} args={[body, paint(COLORS.night), specialSeats.length]} position-y={0.12} />

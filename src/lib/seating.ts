@@ -1,4 +1,4 @@
-import { colleges, maxSeatsPerLine, seatsPerRow } from './data';
+import { collegeByCode, colleges, maxSeatsPerLine, seatsPerRow, shortCollegeName } from './data';
 import type { Category, College, Profile } from './types';
 
 /**
@@ -32,6 +32,20 @@ export interface SpecialSeat {
   x: number;
   z: number;
   rotationY: number;
+}
+
+/** One interactive seating area on the stadium field (college block, VIP, or faculty), in stadium metres. */
+export interface FieldArea {
+  id: string;
+  name: string;
+  subtitle?: string;
+  color: string;
+  /** Outline polygon [x, z][] in stadium metres. */
+  outline: [number, number][];
+  /** Centre [x, z] in stadium metres where the floating label anchors. */
+  center: [number, number];
+  /** Seat zone code for graduate blocks, or null for VIP / faculty. */
+  zone: string | null;
 }
 
 const COLUMN_PITCH = 1.17;
@@ -285,4 +299,88 @@ export function seatOf(profile: Profile): Seat | null {
   const mid = zone[Math.floor(zone.length / 2)];
   const average = (axis: 'x' | 'z') => zone.reduce((sum, seat) => sum + seat[axis], 0) / zone.length;
   return { x: average('x'), z: average('z'), zone: zoneOf(profile), stripZ: mid.stripZ, aisleZ: mid.aisleZ };
+}
+
+const CATEGORY_LABEL: Record<Category, string> = {
+  MB: 'خريجون · بكالوريوس',
+  MG: 'خريجون · دراسات عليا',
+  FB: 'خريجات · بكالوريوس',
+  FG: 'خريجات · دراسات عليا',
+};
+
+const rectOutline = (x0: number, x1: number, z0: number, z1: number): [number, number][] => [
+  [x0, z0],
+  [x1, z0],
+  [x1, z1],
+  [x0, z1],
+];
+
+const VIP_AREA: FieldArea = {
+  id: 'vip',
+  name: 'كبار الشخصيات',
+  color: '#f0ba4f',
+  outline: rectOutline(-43.4, -35.6, -14.8, 14.8),
+  center: [-39.5, 0],
+  zone: null,
+};
+
+const FACULTY_FRAME = { cx: -31.5, cz: 20.0, halfA: 6.8, halfB: 8.8 };
+const FACULTY_AREA: FieldArea = (() => {
+  const k = Math.SQRT1_2;
+  const { cx, cz, halfA, halfB } = FACULTY_FRAME;
+  const corner = (a: number, b: number): [number, number] => [cx + k * a + k * b, cz - k * a + k * b];
+  return {
+    id: 'faculty',
+    name: 'هيئة التدريس',
+    color: '#ece0c7',
+    outline: [corner(-halfA, -halfB), corner(halfA, -halfB), corner(halfA, halfB), corner(-halfA, halfB)],
+    center: [cx, cz],
+    zone: null,
+  };
+})();
+
+const ZONE_AREAS: (FieldArea & { x0: number; x1: number; z0: number; z1: number })[] = seatZones.map((box) => {
+  const college = collegeByCode(box.collegeCode);
+  return {
+    id: box.zone,
+    name: college ? shortCollegeName(college.name) : box.collegeCode,
+    subtitle: CATEGORY_LABEL[box.category],
+    color: college?.color ?? '#115f66',
+    outline: rectOutline(box.x0 - 0.35, box.x1 + 0.35, box.z0 - 0.35, box.z1 + 0.35),
+    center: [(box.x0 + box.x1) / 2, (box.z0 + box.z1) / 2],
+    zone: box.zone,
+    x0: box.x0,
+    x1: box.x1,
+    z0: box.z0,
+    z1: box.z1,
+  };
+});
+
+/** Finds the college block, VIP section or faculty section at stadium-metre coordinates `(x, z)`. Used by both 3D and 2D maps. */
+export function zoneAt(x: number, z: number): FieldArea | null {
+  const pad = 0.6;
+  let best: (typeof ZONE_AREAS)[number] | null = null;
+  let bestDist = Infinity;
+  for (const area of ZONE_AREAS) {
+    if (x >= area.x0 - pad && x <= area.x1 + pad && z >= area.z0 - pad && z <= area.z1 + pad) {
+      // Prefer exact inside hit, breaking ties between padded neighbours by centre proximity.
+      const inside = x >= area.x0 && x <= area.x1 && z >= area.z0 && z <= area.z1;
+      const dist = (inside ? 0 : 1000) + Math.hypot(x - area.center[0], z - area.center[1]);
+      if (dist < bestDist) {
+        best = area;
+        bestDist = dist;
+      }
+    }
+  }
+  if (best) return best;
+
+  if (x >= -43.6 && x <= -35.4 && z >= -15.0 && z <= 15.0) return VIP_AREA;
+
+  const dx = x - FACULTY_FRAME.cx;
+  const dz = z - FACULTY_FRAME.cz;
+  const a = (dx - dz) * Math.SQRT1_2;
+  const b = (dx + dz) * Math.SQRT1_2;
+  if (Math.abs(a) <= FACULTY_FRAME.halfA + 0.5 && Math.abs(b) <= FACULTY_FRAME.halfB + 0.5) return FACULTY_AREA;
+
+  return null;
 }

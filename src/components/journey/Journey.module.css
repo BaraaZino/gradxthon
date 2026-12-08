@@ -258,6 +258,18 @@
   translate: 0 24px;
 }
 
+/* Quiet one-time hint on station 9 above the stadium tools until the graduate taps a seating block. */
+.zoneHint {
+  align-self: center;
+  margin: 0;
+  padding: 5px 12px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--deep) 74%, transparent);
+  color: rgb(255 255 255 / 92%);
+  font: 500 12px/1.4 var(--font-body);
+  pointer-events: none;
+}
+
 /* Like a bottom sheet's handle: centred on the card's top edge, in reach of a thumb, and the only thing left when tucked. */
 .toggleRow {
   align-self: center;
@@ -500,8 +512,12 @@
   }
 
   /* On a laptop the card stands beside the scene, so it slides away to the right, its own side, and the tab stays there. */
+  .zoneHint,
   .toggleRow {
     align-self: flex-start;
+  }
+
+  .toggleRow {
     gap: 6px;
   }
 

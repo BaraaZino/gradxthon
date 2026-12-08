@@ -37,6 +37,8 @@ export function Journey() {
   const [sceneFailed, setSceneFailed] = useState(false);
   /** The graduate can tuck the station cards away to see the scene; the choice holds from station to station. */
   const [cardsTucked, setCardsTucked] = useState(false);
+  /** Quiet hint on station 9 disappears once the graduate taps a block to inspect its college. */
+  const [zoneHintSeen, setZoneHintSeen] = useState(false);
   /** Counts the IDs found, so each one sends the camera to station 1 for the celebration. */
   const [arrivals, setArrivals] = useState(0);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -127,7 +129,13 @@ export function Journey() {
         {showFlatMap && <StadiumMap2D stationId={activeStationId} profile={profile} reducedMotion={reducedMotion} />}
         {!showFlatMap && !sceneFailed && (
           <SceneBoundary onFail={() => setSceneFailed(true)}>
-            <World motion={motion} profile={profile} stadiumView={effectiveStadiumView} reducedMotion={reducedMotion} />
+            <World
+              motion={motion}
+              profile={profile}
+              stadiumView={effectiveStadiumView}
+              reducedMotion={reducedMotion}
+              onZoneInspect={() => setZoneHintSeen(true)}
+            />
           </SceneBoundary>
         )}
         <div className={styles.fade} />
@@ -213,6 +221,9 @@ export function Journey() {
         {profile &&
           stations.map((station, i) => (
             <section key={station.id} id={station.id} className={styles.stop}>
+              {station.id === 'seating' && !zoneHintSeen && !tucked && (
+                <p className={styles.zoneHint}>اضغط على أي منطقة لترى كليتها</p>
+              )}
               <div className={styles.toggleRow} data-card>
                 {MAP_STATIONS.has(station.id) && i > 0 && (
                   <button type="button" className={styles.stepButton} onClick={() => goToStation(i - 1)}>
