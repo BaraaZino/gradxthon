@@ -4,7 +4,7 @@ import type { JourneyMotion } from '@/lib/motion';
 const TURN_PER_PIXEL = 0.006;
 
 /**
- * Drag sideways on the scene to turn it and pinch to zoom. Vertical drags still scroll the page.
+ * Drag sideways on the scene to turn it and pinch to zoom. Vertical swipes move between stops, in useJourneyPager.
  * On the campus map a drag moves the map instead, two fingers move it on a phone, and a trackpad pinch zooms it.
  */
 export function useSceneGestures(rootRef: RefObject<HTMLElement | null>, motion: JourneyMotion) {
@@ -28,6 +28,10 @@ export function useSceneGestures(rootRef: RefObject<HTMLElement | null>, motion:
     const onMove = (event: PointerEvent) => {
       const previous = pointers.get(event.pointerId);
       if (!previous) return;
+      if (motion.paging) {
+        pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+        return;
+      }
       const [before, centre] = pointers.size === 2 ? [spread(), middle()] : [0, null];
       pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
       if (pointers.size === 2 && centre) {

@@ -5,9 +5,11 @@ import type { JourneyMotion } from '@/lib/motion';
 import type { Profile } from '@/lib/types';
 import { applyPose, blendPoses, mixPoses, poseOf, type Pose } from './camera';
 import { BUSES_STOP, GATE_STOP, gateTransitionPose, gateTransitionProgress } from './gateTransition';
-import { shotsFor, type StadiumViewMode } from './layout';
+import { BOARD, PLACES, shotsFor, type StadiumViewMode } from './layout';
 
 const FLIGHT_SECONDS = 1.9;
+/** How far from the campus map's centre the view can be dragged, in world units: far enough to reach every corner, never far enough to empty the screen. */
+const MAP_REACH = BOARD.size / 2 - 13;
 
 interface Props {
   motion: JourneyMotion;
@@ -35,7 +37,9 @@ export function CameraRig({ motion, profile, stadiumView, reducedMotion }: Props
 
   useFrame(({ camera }, frameTime) => {
     const delta = Math.min(frameTime, 0.05);
-    const poseAt = (position: number) => {
+    const poseAt = (raw: number) => {
+      // Never between a stop and one that does not exist.
+      const position = MathUtils.clamp(raw, 0, poses.length - 1);
       const stop = Math.min(Math.floor(position), poses.length - 1);
       return position === stop ? poses[stop] : blendPoses(poses[stop], poses[stop + 1], position - stop);
     };
@@ -114,6 +118,22 @@ export function CameraRig({ motion, profile, stadiumView, reducedMotion }: Props
       shown.target = pose.target.clone();
       shown.target.x -= (cos * view.current.panX + sin * view.current.panY) * perPixel;
       shown.target.z -= (-sin * view.current.panX + cos * view.current.panY) * perPixel;
+      if (motion.onMap) {
+        // An invisible border: the map can be dragged around, but never off its slab.
+        const [cx, cz] = PLACES.board;
+        const x = MathUtils.clamp(shown.target.x, cx - MAP_REACH, cx + MAP_REACH);
+        const z = MathUtils.clamp(shown.target.z, cz - MAP_REACH, cz + MAP_REACH);
+        if (x !== shown.target.x || z !== shown.target.z) {
+          shown.target.x = x;
+          shown.target.z = z;
+          // Hold the drag at the border too, so dragging back moves the map at once rather than after a dead stretch.
+          const dx = (x - pose.target.x) / perPixel;
+          const dz = (z - pose.target.z) / perPixel;
+          view.current.panX = -(cos * dx - sin * dz);
+          view.current.panY = -(sin * dx + cos * dz);
+          motion.holdPan(view.current.panX, view.current.panY);
+        }
+      }
     }
     applyPose(camera as PerspectiveCamera, shown, width, height);
     // The signs that stand where the camera looks read it in this same frame, which can be the only one with reduced motion.
