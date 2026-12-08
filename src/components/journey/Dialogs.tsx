@@ -29,7 +29,7 @@ function Dialog({ dialogRef, title, children }: { dialogRef: DialogRef; title: s
   );
 }
 
-const STATUS_LABELS = { upcoming: 'تفتح', open: 'مفتوحة حتى', closed: 'انتهت' };
+const STATUS_LABELS = { upcoming: 'تبدأ', open: 'جارية حتى', closed: 'منتهية' };
 
 interface ListProps {
   dialogRef: DialogRef;
@@ -91,7 +91,7 @@ export function DateDialog({ dialogRef, stations, now, isPreview, onChange }: Da
   };
   return (
     <Dialog dialogRef={dialogRef} title="جرّب يومًا آخر">
-      <p className={styles.hint}>اختر يومًا لترى أي محطة تفتح فيه. الأوقات بتوقيت الرياض.</p>
+      <p className={styles.hint}>اختر يومًا لترى أين تكون في رحلتك. الأوقات بتوقيت الرياض.</p>
       <form
         key={now === null ? 'loading' : 'ready'}
         className={styles.date}
