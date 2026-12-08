@@ -425,6 +425,12 @@
   translate: 0 40px;
 }
 
+/* When a returning graduate flies straight past the cut to a later station, bring the header in smoothly on lift-off. */
+.journey[data-flying] .header,
+.journey[data-flying] .fade {
+  transition: opacity 0.5s ease 0.25s;
+}
+
 /* On a phone a compact row under the header, so the stadium stays in view between it and the card. */
 .sceneTools {
   position: fixed;

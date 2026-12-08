@@ -82,10 +82,10 @@ export function CameraRig({ motion, profile, stadiumView, reducedMotion }: Props
         desired = landingWorldPose(landingT, poses[1], width, height);
         snapCut = true;
         if (landingT <= LANDING_CUT + 0.05) {
-          motion.resetView();
+          if (landingT < LANDING_CUT) drawnLandingCut.current = true;
+          if (motion.turn || motion.zoom !== 1 || motion.pan.x || motion.pan.y) motion.resetView();
           view.current.turn = view.current.panX = view.current.panY = 0;
           view.current.zoom = 1;
-          if (landingT < LANDING_CUT) drawnLandingCut.current = true;
         } else {
           motion.settleView(1 - Math.exp(-16 * delta));
         }
