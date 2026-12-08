@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { meta, shortCollegeName } from '@/lib/data';
-import { findGraduates, isStudentId, isTooLongForStudentId, loadGraduates, profileOf, toStudentIdInput } from '@/lib/graduates';
+import { DEMO_GRADUATES, findGraduates, isStudentId, isTooLongForStudentId, loadGraduates, profileOf, toStudentIdInput } from '@/lib/graduates';
 import type { Graduate, Profile } from '@/lib/types';
 import { KFUPM_SYMBOL } from '@/components/world/kfupmSymbol';
 import styles from './Welcome.module.css';
@@ -12,7 +12,7 @@ interface Props {
   onIdentify: (profile: Profile) => void;
 }
 
-/** The first screen, and the only way in: the stations open once a student ID is found in the batch list. */
+/** The first screen, and the only way in: the stations open once a student ID is found in the batch list, or a demo graduate is picked. */
 export function Welcome({ profile, onIdentify }: Props) {
   // Someone coming back finds their ID ready, so one press of ابدأ takes them in.
   const [studentId, setStudentId] = useState(profile?.graduate?.student_id ?? '');
@@ -20,16 +20,11 @@ export function Welcome({ profile, onIdentify }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
 
-  const submit = async (event: FormEvent) => {
-    event.preventDefault();
+  const enter = async (find: (graduates: Graduate[]) => Graduate[]) => {
     setMatches([]);
-    if (!isStudentId(studentId)) {
-      setError(FORMAT_ERROR);
-      return;
-    }
     setChecking(true);
     try {
-      const found = findGraduates(await loadGraduates(), studentId);
+      const found = find(await loadGraduates());
       setError(found.length ? null : `لم نجد هذا الرقم في قائمة الدفعة ${meta.batch}.`);
       if (found.length > 1) setMatches(found);
       if (found.length === 1) onIdentify(profileOf(found[0]));
@@ -37,6 +32,16 @@ export function Welcome({ profile, onIdentify }: Props) {
       setError('تعذّر التحقق من الرقم الآن. تأكد من اتصالك وأعد المحاولة.');
     } finally {
       setChecking(false);
+    }
+  };
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    if (isStudentId(studentId)) {
+      void enter((graduates) => findGraduates(graduates, studentId));
+    } else {
+      setMatches([]);
+      setError(FORMAT_ERROR);
     }
   };
 
@@ -111,6 +116,15 @@ export function Welcome({ profile, onIdentify }: Props) {
           </div>
         )}
       </form>
+
+      <div className={`${styles.choices} ${styles.demo}`} role="group" aria-labelledby="demo-label">
+        <p id="demo-label">أو جرّب الرحلة بصفة</p>
+        {DEMO_GRADUATES.map(({ label, id }) => (
+          <button key={id} type="button" disabled={checking} onClick={() => void enter((graduates) => graduates.filter(({ graduate_id }) => graduate_id === id))}>
+            {label}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }

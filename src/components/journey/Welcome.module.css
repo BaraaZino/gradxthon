@@ -241,6 +241,15 @@
   margin-bottom: 10px;
 }
 
+.demo {
+  padding-top: 14px;
+  border-top: 1px solid rgb(236 224 199 / 14%);
+}
+
+.demo button {
+  flex: 1;
+}
+
 @media (max-width: 899px) {
   .panel {
     padding: 22px 20px 12px;

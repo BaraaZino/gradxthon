@@ -29,6 +29,12 @@ export function findGraduates(graduates: Graduate[], input: string) {
   return graduates.filter((graduate) => graduate.student_id.toLowerCase() === `s${digits}`);
 }
 
+/** Who the welcome card's demo buttons enter as, by `graduate_id`, so a visitor can try the journey without knowing an ID. */
+export const DEMO_GRADUATES: { label: string; id: string }[] = [
+  { label: 'خريج', id: 'G57-0033' },
+  { label: 'خريجة', id: 'G57-0001' },
+];
+
 export const profileOf = (graduate: Graduate): Profile => ({
   gender: graduate.gender,
   collegeCode: graduate.college_code,
