@@ -7,6 +7,7 @@ import { stationStatus } from '@/lib/journey';
 import { pickedMarkerStore } from '@/lib/stores';
 import { formatDay, formatShortDay, formatTime, fromRiyadh, timeLeft } from '@/lib/time';
 import type { Profile, Station } from '@/lib/types';
+import { MoreBelow } from './MoreBelow';
 import styles from './StationCard.module.css';
 
 interface Props {
@@ -208,6 +209,7 @@ export function StationCard({ station, profile, now, isToday }: Props) {
           <p>{station.guests.activities}</p>
         </Fold>
       )}
+      <MoreBelow />
     </article>
   );
 }
