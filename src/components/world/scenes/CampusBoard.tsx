@@ -1,4 +1,4 @@
-import { Billboard } from '@react-three/drei';
+import { Billboard, Html } from '@react-three/drei';
 import { type ThreeEvent, useFrame, useThree } from '@react-three/fiber';
 import { type RefObject, useMemo, useRef, useState } from 'react';
 import {
@@ -13,6 +13,7 @@ import {
   MathUtils,
   Mesh,
   MeshBasicMaterial,
+  type Object3D,
   MeshLambertMaterial,
   type PerspectiveCamera,
   ShaderMaterial,
@@ -23,8 +24,10 @@ import {
   Vector3,
 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { GoogleMapsLogo } from '@/components/GoogleMapsLogo';
 import board from '@/data/board.json';
-import { stations, transport } from '@/lib/data';
+import { mapsLink, stations, transport } from '@/lib/data';
+import { pickedMarkerStore } from '@/lib/stores';
 import type { JourneyMotion } from '@/lib/motion';
 import type { Gender } from '@/lib/types';
 import { drawCampusMap, fontFamily } from '../campusMap';
@@ -160,21 +163,66 @@ function tagTexture(label: string) {
   return { texture, aspect: canvas.width / height };
 }
 
-/** A marker on a short pin, facing the camera and the same size on screen at any distance. Its name shows on hover or tap. */
-function Marker({ point: [x, z], icon, label, color, pixels = 30 }: { point: Point; icon: Icon; label: string; color: string; pixels?: number }) {
+/** Whether an object and everything it hangs from are shown. */
+const shownInScene = (object: Object3D | null) => {
+  for (let at = object; at; at = at.parent) if (!at.visible) return false;
+  return object !== null;
+};
+
+/**
+ * On a phone the link to a bus stop in Google Maps sits beside its marker, mirroring the name tag on the other side: just the logo
+ * on a white disc as tall as the tag. A clear border around it makes it easier to tap than it looks.
+ */
+const MAPS_LINK: React.CSSProperties = {
+  display: 'grid',
+  placeItems: 'center',
+  marginLeft: -8,
+  boxSizing: 'content-box',
+  border: '8px solid transparent',
+  borderRadius: 99,
+  background: BRAND.white,
+  backgroundClip: 'padding-box',
+  translate: '0 -50%',
+};
+
+/**
+ * How the latest press came, a finger or a mouse, for the click that follows it. Read from the press itself: a phone's browser
+ * can report the click that follows a tap as a mouse click.
+ */
+let pressedBy = 'mouse';
+if (typeof window !== 'undefined') window.addEventListener('pointerdown', (event) => (pressedBy = event.pointerType), { capture: true, passive: true });
+
+/**
+ * A marker on a short pin, facing the camera and the same size on screen at any distance. Its name shows while a mouse points at
+ * it and stays once it is picked, by a click or a tap, until the next one. On a phone a picked bus stop also offers Google Maps.
+ */
+function Marker({ point: [x, z], icon, label, color, pixels = 30, href }: { point: Point; icon: Icon; label: string; color: string; pixels?: number; href?: string }) {
   const picture = useMemo(() => iconTexture(icon, color), [icon, color]);
   const tag = useMemo(() => tagTexture(label), [label]);
-  const [open, setOpen] = useState(false);
+  const [hovered, setHovered] = useState(false);
+  const picked = pickedMarkerStore.use();
+  const mine = picked?.label === label;
   const holder = useRef<Group>(null);
-  const screenHeight = useThree((state) => state.size.height);
+  const link = useRef<HTMLAnchorElement>(null);
+  const { width: screenWidth, height: screenHeight } = useThree((state) => state.size);
   const spot = useMemo(() => new Vector3(x, TOP, z), [x, z]);
   useFrame(({ camera }) => {
     const unitsPerPixel = (2 * camera.position.distanceTo(spot) * Math.tan(((camera as PerspectiveCamera).fov * Math.PI) / 360)) / screenHeight;
     holder.current?.scale.setScalar(pixels * unitsPerPixel);
+    // Let go once its layer hides, so no tag, link or card details are left behind on another station.
+    if (mine && !shownInScene(holder.current)) pickedMarkerStore.set(null);
+    if (link.current) {
+      // Too near the screen's right edge, the link drops below the marker and slides left until it fits.
+      const right = ((spot.clone().project(camera).x + 1) / 2) * screenWidth + pixels * 0.56 + link.current.offsetWidth;
+      const over = right + 8 - screenWidth;
+      link.current.style.translate = over > 0 ? `${-over}px ${pixels / 2 + 6}px` : '0 -50%';
+    }
   });
   const pointAt = (show: boolean) => (event: ThreeEvent<PointerEvent>) => {
     event.stopPropagation();
-    setOpen(show);
+    // A finger has no hover: a tap picks the marker and the next one lets it go.
+    if (event.pointerType !== 'mouse') return;
+    setHovered(show);
     document.body.style.cursor = show ? 'pointer' : '';
   };
   const tagWidth = tag.aspect * 0.78;
@@ -190,19 +238,38 @@ function Marker({ point: [x, z], icon, label, color, pixels = 30 }: { point: Poi
             renderOrder={5}
             onPointerOver={pointAt(true)}
             onPointerOut={pointAt(false)}
+            // A click anywhere else on the map lets this one go, in the same moment another marker is picked. No pointer-down
+            // handler: with one, the others would be let go on pointer-down, before the click, and the card would flash.
+            onPointerMissed={() => pickedMarkerStore.read()?.label === label && pickedMarkerStore.set(null)}
             onClick={(event) => {
               event.stopPropagation();
-              setOpen((shown) => !shown);
+              pickedMarkerStore.set(mine ? null : { label, touch: pressedBy !== 'mouse' });
             }}
           >
             <planeGeometry args={[1, 1]} />
             <meshBasicMaterial map={picture} toneMapped={false} transparent depthWrite={false} />
           </mesh>
-          {open && (
+          {(hovered || mine) && (
             <mesh position={[-(0.56 + tagWidth / 2), 0, 0.01]} renderOrder={6}>
               <planeGeometry args={[tagWidth, 0.78]} />
               <meshBasicMaterial map={tag.texture} toneMapped={false} transparent depthWrite={false} />
             </mesh>
+          )}
+          {/* Held at its left edge: on this right-to-left page it would otherwise grow leftwards, over the marker. */}
+          {mine && picked.touch && href && (
+            <Html position={[0.56, 0, 0]} zIndexRange={[10, 0]} style={{ left: 0 }}>
+              <a
+                ref={link}
+                href={href}
+                target="_blank"
+                rel="noreferrer"
+                data-card
+                style={{ ...MAPS_LINK, width: pixels * 0.78, height: pixels * 0.78 }}
+                aria-label={`افتح ${label} في خرائط Google`}
+              >
+                <GoogleMapsLogo size={pixels * 0.52} />
+              </a>
+            </Html>
           )}
         </Billboard>
       </group>
@@ -317,6 +384,7 @@ function Buses({ gender, shown }: { gender: Gender; shown: RefObject<number> }) 
   const routes = useMemo(() => lines.map(({ path }) => band(pairs(path), LINE_WIDTH, TOP + 0.04)), [lines]);
   const walks = useMemo(() => board.walks[gender].map((path) => band(pairs(path), WALK_WIDTH, TOP + 0.05)), [gender]);
   // Lines that end at the same place share one drop-off marker.
+  const inGoogleMaps = new Map(transport[gender].lines.flatMap(({ stops }) => stops).map((stop) => [stop.label, mapsLink(stop)]));
   const dropoffs = lines.map(({ dropoff }) => dropoff).filter((dropoff, i, all) => all.findIndex(({ at }) => at[0] === dropoff.at[0] && at[1] === dropoff.at[1]) === i);
   useFrame(({ clock }) => {
     for (const material of [ride, walk]) {
@@ -337,7 +405,7 @@ function Buses({ gender, shown }: { gender: Gender; shown: RefObject<number> }) 
       </Shown>
       <Shown shown={shown} above={0.4}>
         {lines.flatMap(({ stops }) => stops).map(({ label, at: [x, z] }) => (
-          <Marker key={label} point={fromBoardMetres(x, z)} icon="bus" label={label} color={YOURS} />
+          <Marker key={label} point={fromBoardMetres(x, z)} icon="bus" label={label} color={YOURS} href={inGoogleMaps.get(label)} />
         ))}
         {dropoffs.map(({ label, at: [x, z] }) => (
           <Marker key={label} point={fromBoardMetres(x, z)} icon="bus" label={label} color={BRAND.turquoise} pixels={24} />

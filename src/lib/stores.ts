@@ -46,6 +46,28 @@ export const attendanceStore = createStoredValue<Record<string, number>>('gradua
 /** A day chosen with the date control, as a timestamp. Null means the real time. */
 export const previewTimeStore = createStoredValue<number>('graduate-journey:preview-time');
 
+/** A value kept for this visit only. */
+function createValue<T>() {
+  const listeners = new Set<() => void>();
+  let value: T | null = null;
+  const read = () => value;
+  const set = (next: T | null) => {
+    value = next;
+    listeners.forEach((listener) => listener());
+  };
+  const subscribe = (listener: () => void) => {
+    listeners.add(listener);
+    return () => void listeners.delete(listener);
+  };
+  return { read, set, use: () => useSyncExternalStore(subscribe, read, () => null) };
+}
+
+/**
+ * The marker picked on the campus map, by its name: its name stays shown, and a picked bus stop fills the buses card. Picked by a
+ * finger, a bus stop also shows its Google Maps link beside it.
+ */
+export const pickedMarkerStore = createValue<{ label: string; touch: boolean }>();
+
 const TICK = 30_000;
 const currentTick = () => Math.floor(Date.now() / TICK) * TICK;
 const subscribeToClock = (listener: () => void) => {
