@@ -40,8 +40,9 @@ export function CameraRig({ motion, profile, stadiumView, reducedMotion }: Props
   useEffect(
     () =>
       motion.onChange(() => {
-        // Before the landing cut, keep the world paused on its pre-rendered cut frame so only the welcome room renders.
-        if (!reducedMotion && motion.flyingTo === null && motion.target < LANDING_CUT && drawnLandingCut.current) return;
+        // Keep World paused on its pre-rendered cut frame during the room dive, then wake 2 frames early (LANDING_CUT - 0.02)
+        // so World is already VSync-running on the exact frame the room hides (zero 1-frame freeze at the switch).
+        if (!reducedMotion && motion.flyingTo === null && motion.target < LANDING_CUT - 0.02 && drawnLandingCut.current) return;
         invalidate();
       }),
     [invalidate, motion, reducedMotion],
@@ -89,8 +90,8 @@ export function CameraRig({ motion, profile, stadiumView, reducedMotion }: Props
         } else {
           motion.settleView(1 - Math.exp(-16 * delta));
         }
-        // Between LANDING_CUT (0.44) and active=1 (0.50), World is still in demand mode: stay VSync-locked until frameloop='always' kicks in.
-        if (landingT >= LANDING_CUT && landingT < 0.52) invalidate();
+        // Wake World 2 frames before LANDING_CUT and keep it VSync-locked until frameloop='always' kicks in at 0.50.
+        if (landingT >= LANDING_CUT - 0.02 && landingT < 0.52) invalidate();
       } else {
         const inGateTrip = !reducedMotion && Math.min(motion.current, motion.target) >= BUSES_STOP - 0.01 && Math.max(motion.current, motion.target) <= GATE_STOP + 0.01 && Math.abs(motion.target - motion.current) > 0.0005;
         const settled = reducedMotion || Math.abs(motion.target - motion.current) < 0.0005;

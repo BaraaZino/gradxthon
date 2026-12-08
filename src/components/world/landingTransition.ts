@@ -5,7 +5,7 @@ import { poseOf, type Pose } from './camera';
 import { PLACES, type Shot } from './layout';
 
 /** Duration of the full stop 0 <-> 1 landing entrance trip, in seconds. */
-export const LANDING_TRIP_SECONDS = 3.2;
+export const LANDING_TRIP_SECONDS = 3.5;
 
 /** Fraction of the stop 0 <-> 1 trip where the top-down paper cuts seamlessly to the 3D campus world (matches gateTransition.ts, cleanly separate from active=1 at 0.50). */
 export const LANDING_CUT = 0.44;
@@ -126,16 +126,16 @@ export function landingTransitionProgress(motion: JourneyMotion, reducedMotion: 
 export function landingRise(motion: JourneyMotion, reducedMotion: boolean): number {
   const t = landingTransitionProgress(motion, reducedMotion);
   if (t === null) return 1;
-  if (t <= LANDING_CUT) return 0.001;
-  return MathUtils.lerp(0.001, 1, easeOut((t - LANDING_CUT) / 0.28, 1.8));
+  if (t <= LANDING_CUT + 0.02) return 0.001;
+  return MathUtils.lerp(0.001, 1, MathUtils.smootherstep(t, LANDING_CUT + 0.02, 0.8));
 }
 
 /** Opacity (`0..1`) of the crisp flat map laid on the world ground at Building 57. Drawn at `1` at/before the cut so the pre-rendered cut frame is ready. */
 export function landingMapOpacity(motion: JourneyMotion, reducedMotion: boolean): number {
   const t = landingTransitionProgress(motion, reducedMotion);
-  if (t === null || t >= 0.74) return 0;
-  if (t <= LANDING_CUT) return 1;
-  return 1 - MathUtils.smoothstep(t, LANDING_CUT, 0.74);
+  if (t === null || t >= 0.8) return 0;
+  if (t <= LANDING_CUT + 0.04) return 1;
+  return 1 - MathUtils.smoothstep(t, LANDING_CUT + 0.04, 0.8);
 }
 
 /** Opacity (`0..1`) of the flat sharp map plane over the tabletop paper inside the welcome room. */
@@ -152,14 +152,14 @@ export function paperFlatten(t: number): number {
 export function landingCloudScale(motion: JourneyMotion, reducedMotion: boolean): number {
   const t = landingTransitionProgress(motion, reducedMotion);
   if (t === null) return 1;
-  if (t < 0.48) return 0;
-  return MathUtils.smoothstep(t, 0.48, 0.78);
+  if (t < 0.5) return 0;
+  return MathUtils.smoothstep(t, 0.5, 0.82);
 }
 
 /** Keeps the ground path arrows hidden until the flat map has mostly dissolved into grass. */
 export function landingLineVisible(motion: JourneyMotion, reducedMotion: boolean): boolean {
   const t = landingTransitionProgress(motion, reducedMotion);
-  return t === null || t > 0.64;
+  return t === null || t > 0.68;
 }
 
 /** Geometric interpolation for camera distances across wide zoom ratios, giving constant perceptual zoom speed. */
@@ -167,16 +167,22 @@ export function lerpDistance(from: number, to: number, u: number): number {
   return from * (to / from) ** u;
 }
 
-/** Ease-out curve starting with non-zero velocity at 0 and settling smoothly to 0 at 1, preventing any pause at the cut. */
-const easeOut = (s: number, power: number) => 1 - (1 - MathUtils.clamp(s, 0, 1)) ** power;
+/**
+ * Cubic Hermite from `(0, slope startSlope)` to `(1, slope 0)`: cruises smoothly out of the cut at a calm, steady
+ * speed (no abrupt fast-then-slow jolt) and settles softly to rest at Station 1.
+ */
+function hermiteFromCut(s: number, startSlope: number): number {
+  const x = MathUtils.clamp(s, 0, 1);
+  return (startSlope - 2) * x * x * x + (3 - 2 * startSlope) * x * x + startSlope * x;
+}
 
-const AFTER_ZOOM_POWER = 2.2;
-/** World log-zoom velocity right after the cut (`CUT_WORLD_SHOT.radius = 15` to Station 1 `radius = 3.8`). */
-export const CUT_LOG_ZOOM_SPEED = Math.log(15 / 3.8) * (AFTER_ZOOM_POWER / (1 - LANDING_CUT));
+const AFTER_ZOOM_START_SLOPE = 1.25;
+/** Calm world log-zoom velocity across the cut (`CUT_WORLD_SHOT.radius = 15` to Station 1 `radius = 3.8`). */
+export const CUT_LOG_ZOOM_SPEED = Math.log(15 / 3.8) * (AFTER_ZOOM_START_SLOPE / (1 - LANDING_CUT));
 
 /**
  * Cubic Hermite from `(0, slope 0)` to `(1, slope endSlope)` so the room camera starts gently from rest and crosses
- * `t = LANDING_CUT` at the exact same perceptual zoom speed the world camera departs with — zero pause at the map.
+ * `t = LANDING_CUT` at the exact same calm perceptual zoom speed the world camera departs with — zero stop at the map.
  */
 export function hermiteToCut(s: number, endSlope: number): number {
   const x = MathUtils.clamp(s, 0, 1);
@@ -186,19 +192,20 @@ export function hermiteToCut(s: number, endSlope: number): number {
 /**
  * Computes the world's camera pose across the landing transition (`0 -> 1`):
  * - `0 -> LANDING_CUT`: holds the exact cut pose (`CUT_WORLD_SHOT`) so the pre-rendered cut frame is ready underneath.
- * - `LANDING_CUT -> 1`: continues seamlessly at matched zoom speed while tilting, turning 38 degrees, and gliding
- *   into Station 1's view with zero pause at the cut.
+ * - `LANDING_CUT -> 1`: continues zooming smoothly at the matched calm velocity through the cut while gently starting
+ *   the turn (38 deg), tilt (88 -> 10 deg) and target glide with S-curves so nothing snaps fast-then-slow.
  */
 export function landingWorldPose(t: number, station1Pose: Pose, width: number, height: number): Pose {
   const cutPose = poseOf(CUT_WORLD_SHOT, width, height);
   if (t <= LANDING_CUT) return cutPose;
 
   const s = (t - LANDING_CUT) / (1 - LANDING_CUT);
-  const turn = easeOut(s, 2.2);
-  const tilt = easeOut(s, 2.1);
-  const zoom = easeOut(s, AFTER_ZOOM_POWER);
+  const turn = MathUtils.smootherstep(t, LANDING_CUT, 0.96);
+  const tilt = MathUtils.smootherstep(t, LANDING_CUT, 0.97);
+  const shift = MathUtils.smootherstep(t, LANDING_CUT, 0.98);
+  const zoom = hermiteFromCut(s, AFTER_ZOOM_START_SLOPE);
   return {
-    target: cutPose.target.clone().lerp(station1Pose.target, zoom),
+    target: cutPose.target.clone().lerp(station1Pose.target, shift),
     azimuth: MathUtils.lerp(cutPose.azimuth, station1Pose.azimuth, turn),
     elevation: MathUtils.lerp(cutPose.elevation, station1Pose.elevation, tilt),
     distance: lerpDistance(cutPose.distance, station1Pose.distance, zoom),

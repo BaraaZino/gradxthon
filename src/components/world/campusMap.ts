@@ -118,8 +118,11 @@ function renderMapCanvas({ widthPx, heightPx, bounds, mode, fadeShare = 0.08, re
     if (replaceBuilding57 && number === 57) continue;
     buildingShapes.push(outline);
   }
-  if (replaceBuilding57) buildingShapes.push(replaceBuilding57.outline);
   areas(buildingShapes, INK.building, INK.buildingEdge);
+  // Give Building 57's replacement footprint a softer sandstone tint closer to the 3D model's roof so its emergence feels seamless.
+  if (replaceBuilding57) {
+    areas([replaceBuilding57.outline], mix(INK.building, '#fdeee3', 0.45), INK.buildingEdge);
+  }
 
   context.fillStyle = INK.number;
   context.textAlign = 'center';

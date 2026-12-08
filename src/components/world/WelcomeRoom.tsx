@@ -373,7 +373,7 @@ function Table({ motion, reducedMotion, roomRef }: TableProps) {
     const distStart = 0.06;
     const distSpan = LANDING_CUT - distStart;
     const logRatio = Math.max(0.5, Math.log(restDistance / cutPose.distance));
-    const endSlope = MathUtils.clamp((CUT_LOG_ZOOM_SPEED * distSpan) / logRatio, 0.4, 1.4);
+    const endSlope = MathUtils.clamp((CUT_LOG_ZOOM_SPEED * distSpan) / logRatio, 0.25, 1.4);
     const uDist = hermiteToCut((t - distStart) / distSpan, endSlope);
 
     target.current.copy(OVERVIEW).lerp(cutPose.target, uTarget);
