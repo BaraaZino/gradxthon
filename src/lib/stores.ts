@@ -1,7 +1,7 @@
 'use client';
 
 import { useSyncExternalStore } from 'react';
-import type { Profile } from './types';
+import type { Guest, Profile } from './types';
 
 /** A value kept in the browser. It is null on the server and until the page has loaded. */
 function createStoredValue<T>(key: string) {
@@ -41,6 +41,12 @@ function createStoredValue<T>(key: string) {
 
 /** Who is on the journey. Remembered on this device once their student ID is found, so the next visit opens on today's station. */
 export const profileStore = createStoredValue<Profile>('graduate-journey:graduate');
+/** Who each graduate invites, by graduate ID. Names never leave this device: nothing sends them anywhere. */
+export const guestsStore = createStoredValue<Record<string, Guest[]>>('graduate-journey:guests');
+/** Whether someone on this device has moved from one station to another, after which the swipe cue stays away. */
+export const movedStationsStore = createStoredValue<boolean>('graduate-journey:moved-stations');
+/** The graduates who have used the top bar on this device, by graduate ID, after which its tip stays away for them. */
+export const ribbonTipStore = createStoredValue<string[]>('graduate-journey:ribbon-tip-seen');
 /** When each graduate confirmed they will attend, by graduate ID. Kept on this device: the prototype has no server. */
 export const attendanceStore = createStoredValue<Record<string, number>>('graduate-journey:attendance');
 /** A day chosen with the date control, as a timestamp. Null means the real time. */

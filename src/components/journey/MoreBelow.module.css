@@ -1,0 +1,42 @@
+/*
+ * Sticks to the bottom of the card's visible area. It sits on the last lines of the card rather than below them, so
+ * it takes no room; it is hidden whenever those lines are the end.
+ */
+.fade {
+  position: sticky;
+  bottom: 0;
+  display: grid;
+  place-items: end center;
+  height: 64px;
+  margin-top: -64px;
+  padding-bottom: 4px;
+  background: linear-gradient(transparent, var(--card) 72%);
+  color: var(--accent-text);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+
+.fade[data-shown] {
+  opacity: 1;
+}
+
+.fade svg {
+  animation: nudge 1.6s ease-in-out infinite;
+}
+
+@keyframes nudge {
+  50% {
+    translate: 0 3px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fade {
+    transition: none;
+  }
+
+  .fade svg {
+    animation: none;
+  }
+}

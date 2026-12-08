@@ -420,6 +420,99 @@
   }
 }
 
+/*
+ * Until the graduate has moved once: the journey goes on, this way. On a phone it rests just above the card's tab and
+ * takes no room from the card; on a laptop it sits at the bottom of the scene. Tapping it moves on too.
+ */
+.stop > .cueSlot {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  height: 0;
+  margin-bottom: -8px;
+  pointer-events: none;
+}
+
+.swipeCue {
+  display: inline-flex;
+  margin-bottom: 14px;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--deep) 86%, transparent);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 18%);
+  color: #fff;
+  font: 600 14px/1.4 var(--font-body);
+  cursor: pointer;
+  pointer-events: auto;
+  animation: cueIn 0.5s ease 1.2s both;
+}
+
+.swipeCue span {
+  align-items: center;
+  gap: 6px;
+}
+
+.swipeCue svg {
+  animation: cueNudge 1.4s ease-in-out 1.7s infinite;
+}
+
+.swipeCue:focus-visible {
+  outline: 3px solid var(--yellow);
+  outline-offset: 2px;
+}
+
+/* A finger swipes up to go on; a mouse wheel or trackpad scrolls down. */
+.onTouch {
+  display: none;
+}
+
+.onPointer {
+  display: inline-flex;
+}
+
+@media (pointer: coarse) {
+  .onTouch {
+    display: inline-flex;
+  }
+
+  .onPointer {
+    display: none;
+  }
+
+  .onTouch svg {
+    animation-name: cueNudgeUp;
+  }
+}
+
+@keyframes cueIn {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+
+@keyframes cueNudge {
+  50% {
+    translate: 0 4px;
+  }
+}
+
+@keyframes cueNudgeUp {
+  50% {
+    translate: 0 -4px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .swipeCue,
+  .swipeCue svg {
+    animation: none;
+  }
+}
+
 .journey[data-flying] .stop > * {
   opacity: 0;
   translate: 0 40px;
@@ -517,6 +610,19 @@
 
   .stop > * {
     max-width: 420px;
+  }
+
+  .stop > .cueSlot {
+    position: absolute;
+    inset-inline: 0;
+    bottom: 24px;
+    max-width: none;
+    height: auto;
+    margin: 0;
+  }
+
+  .swipeCue {
+    margin: 0;
   }
 
   /* On a laptop the card stands beside the scene, so it slides away to the right, its own side, and the tab stays there. */

@@ -185,7 +185,7 @@ export default function World({ motion, profile, stadiumView, reducedMotion, pau
         {loadAllScenes && (
           <LandingRiser motion={motion} reducedMotion={reducedMotion}>
             <group position={ground(PLACES.gowns)}><Gowns profile={profile} /></group>
-            <group position={ground(PLACES.invitations)}><Invitations profile={profile} /></group>
+            <group position={ground(PLACES.invitations)}><Invitations profile={profile} motion={motion} reducedMotion={reducedMotion} /></group>
           </LandingRiser>
         )}
       </PreCeremonyScenes>
