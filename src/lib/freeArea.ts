@@ -1,5 +1,5 @@
 /** These match the header, card width and phone breakpoint in Journey.module.css. */
-const HEADER = 96;
+const HEADER = 124;
 const CARD_COLUMN = 460;
 const WIDE = 900;
 

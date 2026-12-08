@@ -1,13 +1,111 @@
 .bar {
-  --ribbon: 8.4fr;
+  --ribbon: 9.2fr;
+  --act-gap: 4px;
   display: grid;
-  height: 52px;
+  grid-template-rows: auto 48px;
+  column-gap: 2px;
+  row-gap: 0;
+  margin-bottom: 8px;
   transition: grid-template-columns 0.45s cubic-bezier(0.3, 0.8, 0.3, 1);
 }
 
-.stop {
+/* ============ ROW 1: THREE-ACT BOULEVARD RAIL ============ */
+
+.act {
+  grid-row: 1;
   display: flex;
   align-items: center;
+  min-width: 0;
+  height: 23px;
+  padding: 0;
+  border: 0;
+  border-bottom: 2.5px solid color-mix(in srgb, var(--beige) 35%, transparent);
+  border-radius: 5px 5px 0 0;
+  background: color-mix(in srgb, var(--sky) 64%, #000);
+  color: var(--beige);
+  cursor: pointer;
+  transition: border-color 0.3s ease, background-color 0.3s ease, color 0.3s ease;
+}
+
+.act:hover:where(:not(:disabled)) {
+  background: color-mix(in srgb, var(--sky) 50%, #000);
+  color: #fff;
+}
+
+.act:disabled {
+  cursor: not-allowed;
+  opacity: 0.72;
+}
+
+.act[data-act-state='passed'] {
+  border-bottom-color: var(--sand);
+  color: var(--beige);
+}
+
+.act[data-act-today] {
+  border-bottom-color: color-mix(in srgb, var(--yellow) 75%, transparent);
+}
+
+.act[data-act-state='active'] {
+  border-bottom-color: var(--yellow);
+  background: color-mix(in srgb, var(--sky) 46%, #000);
+  color: var(--yellow);
+}
+
+.actInner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+  min-width: 0;
+  padding-inline: 5px;
+  overflow: hidden;
+}
+
+.actIcon {
+  flex: none;
+}
+
+.actLabel {
+  overflow: hidden;
+  font: 600 11px/1.15 var(--font-body);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.actCount {
+  flex: none;
+  font: 600 10px/1.1 var(--font-body);
+  font-variant-numeric: tabular-nums;
+  opacity: 0.85;
+}
+
+.actCountUnit {
+  display: none;
+}
+
+/* On narrow phones when a station is open, inactive rails show icon + station count; active rail prioritizes full phase title. */
+.bar[data-has-active] .act:not([data-act-state='active']) .actLabel {
+  display: none;
+}
+
+.bar[data-has-active] .act[data-act-state='active'] .actCount {
+  display: none;
+}
+
+.bar:not([data-has-active]) .actCount {
+  display: none;
+}
+
+/* ============ ROW 2: HANGING SWALLOWTAIL PENNANTS ============ */
+
+.stop {
+  grid-row: 2;
+  display: flex;
+  align-items: flex-start;
+  min-width: 0;
+  height: 100%;
   padding: 0;
   border: 0;
   background: none;
@@ -15,21 +113,38 @@
   cursor: pointer;
 }
 
-/* Every stop is the same arrow. Narrow ones read as chevrons, the open one as a ribbon. */
-.shape {
-  --point: 9px;
+.stop:focus-visible,
+.act:focus-visible {
+  position: relative;
+  z-index: 2;
+}
+
+.banner {
+  --notch: 6px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 100%;
+  height: 24px;
+  padding: 2px 2px var(--notch);
+  overflow: hidden;
+  background: var(--chevron-ahead);
+  color: var(--chevron-ahead-ink);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - var(--notch)), 0 100%);
+  white-space: nowrap;
+  transition: height 0.35s cubic-bezier(0.3, 0.8, 0.3, 1), background-color 0.3s ease, color 0.3s ease;
+}
+
+.content {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
-  width: calc(100% + 5px);
-  height: 18px;
-  margin-inline-end: -5px;
-  overflow: hidden;
-  background: var(--chevron-ahead);
-  clip-path: polygon(var(--point) 0, 100% 0, calc(100% - var(--point)) 50%, 100% 100%, var(--point) 100%, 0 50%);
-  white-space: nowrap;
-  transition: height 0.35s ease, background-color 0.35s ease;
+  gap: 5px;
+  max-width: 100%;
+  min-width: 0;
 }
 
 .number,
@@ -37,41 +152,75 @@
   display: none;
 }
 
-/* :where keeps this as weak as plain hover, so the current station and today keep their colours. */
-.stop:hover:where(:not(:disabled)) .shape {
+/* Small rotated diamond mark sitting cleanly in flow above the label for today's station. */
+.todayMark {
+  flex: none;
+  width: 4.5px;
+  height: 4.5px;
+  background: currentColor;
+  transform: rotate(45deg);
+}
+
+.stop:hover:where(:not(:disabled)) .banner {
+  height: 29px;
   background: var(--chevron-passed);
   color: #fff;
 }
 
-/* Locked until the graduate enters their student ID: visible as a preview, but nothing opens. */
 .stop:disabled {
   cursor: not-allowed;
 }
 
-.stop:disabled .shape {
+.stop:disabled .banner {
   background: var(--chevron-ahead);
+  color: var(--chevron-ahead-ink);
   opacity: 0.55;
 }
 
-.stop[data-state='passed'] .shape {
+.stop[data-state='passed'] .banner {
   background: var(--chevron-passed);
+  color: #fff;
 }
 
-.stop[data-today] .shape {
+.stop[data-today] .banner {
+  --notch: 7px;
+  height: 32px;
   background: var(--yellow);
+  color: var(--turquoise);
 }
 
-.stop[data-state='active'] .shape {
-  --point: 13px;
-  height: 42px;
-  padding-inline: 18px 14px;
+.stop[data-state='active'] .banner {
+  --notch: 11px;
+  height: 48px;
+  padding: 7px 8px 12px;
   background: var(--accent);
   color: #fff;
 }
 
-.stop[data-state='active'][data-today] .shape {
+/* Ceremonial gold top stripe across the active pennant. */
+.stop[data-state='active'] .banner::before {
+  content: '';
+  position: absolute;
+  top: 3px;
+  inset-inline: 0;
+  height: 2.5px;
+  background: var(--yellow);
+}
+
+.stop[data-state='active'][data-today] .banner {
+  gap: 3px;
+  padding-top: 8px;
   background: var(--yellow);
   color: var(--turquoise);
+}
+
+.stop[data-state='active'][data-today] .banner::before {
+  background: var(--turquoise);
+}
+
+.stop[data-state='active'] .todayMark {
+  width: 4px;
+  height: 4px;
 }
 
 .stop[data-state='active'] .number,
@@ -80,43 +229,185 @@
 }
 
 .number {
-  font: 700 20px/1 var(--font-display);
+  flex: none;
+  font: 700 15.5px/1 var(--font-display);
+  font-variant-numeric: tabular-nums;
 }
 
 .title {
   overflow: hidden;
-  font: 600 14px/1.4 var(--font-body);
+  font: 600 13px/1.25 var(--font-body);
   text-overflow: ellipsis;
 }
 
-/* Wide screens have room for every station's name. */
-@media (min-width: 1100px) {
+/* ============ TABLET (700px+): SHOW ALL 3 STAGE LABELS & STATION NUMBERS ============ */
+
+@media (min-width: 700px) {
   .bar {
-    --ribbon: 1.7fr;
+    --ribbon: 5.2fr;
+    --act-gap: 4px;
+    grid-template-rows: auto 54px;
+    column-gap: 3px;
   }
 
-  .shape {
-    --point: 11px;
-    height: 32px;
-    padding-inline: 16px 13px;
+  .act {
+    height: 24px;
+  }
+
+  .bar[data-has-active] .act:not([data-act-state='active']) .actLabel {
+    display: inline;
+  }
+
+  .bar[data-has-active] .act .actCount,
+  .bar:not([data-has-active]) .act .actCount {
+    display: inline-block;
+    padding: 1px 5px;
+    border-radius: 99px;
+    background: rgb(255 255 255 / 12%);
+    opacity: 1;
+  }
+
+  .actInner {
+    justify-content: space-between;
+    padding-inline: 8px;
+  }
+
+  .actLabel {
+    flex: 1;
+    font-size: 11.5px;
+    text-align: start;
+  }
+
+  .banner {
+    --notch: 8px;
+    height: 36px;
+    padding: 3px 4px 10px;
+  }
+
+  .stop:hover:where(:not(:disabled)) .banner {
+    height: 40px;
+  }
+
+  .stop[data-today] .banner {
+    height: 43px;
+    gap: 3px;
+    padding-top: 4px;
+  }
+
+  .stop .number {
+    display: block;
+    font-size: 13px;
+  }
+
+  .stop[data-state='active'] .banner {
+    --notch: 11px;
+    height: 54px;
+    padding: 8px 12px 13px;
+  }
+
+  .stop[data-state='active'] .number {
+    font-size: 18px;
+  }
+
+  .stop[data-state='active'] .title {
+    font-size: 14px;
+  }
+}
+
+/* ============ WIDE DESKTOP (1100px+): FULL BOULEVARD BANNERS WITH ALL TITLES ============ */
+
+@media (min-width: 1100px) {
+  .bar {
+    --ribbon: 1.65fr;
+    --act-gap: 6px;
+    grid-template-rows: auto 60px;
+    column-gap: 4px;
+  }
+
+  .act {
+    height: 26px;
+  }
+
+  .actInner {
+    padding-inline: 10px;
+  }
+
+  .actLabel {
+    font-size: 12px;
+  }
+
+  .actCount {
+    padding: 1px 7px;
+  }
+
+  .actCountUnit {
+    display: inline;
+  }
+
+  .banner {
+    --notch: 9px;
+    height: 46px;
+    padding: 5px 5px 11px;
+  }
+
+  .stop:hover:where(:not(:disabled)) .banner {
+    height: 50px;
+  }
+
+  .stop[data-today] .banner {
+    height: 54px;
+    gap: 3px;
+    padding: 4px 5px 11px;
+  }
+
+  .content {
+    flex-direction: column;
+    gap: 1px;
+  }
+
+  .stop .number {
+    font-size: 12px;
+    opacity: 0.85;
   }
 
   .stop .title {
     display: block;
-    font-size: 13px;
+    max-width: 100%;
+    font-size: 12px;
     font-weight: 500;
   }
 
-  .stop[data-state='passed'] .shape {
-    color: #fff;
+  .stop[data-state='active'] .banner {
+    --notch: 12px;
+    height: 60px;
+    padding: 9px 10px 14px;
   }
 
-  .stop[data-today] .shape {
-    color: var(--turquoise);
+  .stop[data-state='active'][data-today] .banner {
+    gap: 4px;
+    padding-top: 9px;
+  }
+
+  .stop[data-state='active'] .content {
+    flex-direction: row;
+    gap: 6px;
+  }
+
+  .stop[data-state='active'] .number {
+    font-size: 19px;
+    opacity: 1;
   }
 
   .stop[data-state='active'] .title {
-    font-size: 16px;
+    font-size: 14.5px;
     font-weight: 600;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar,
+  .act,
+  .banner {
+    transition: none;
   }
 }

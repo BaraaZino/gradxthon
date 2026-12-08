@@ -28,6 +28,7 @@
   --tint: var(--beige);
   --edge: var(--sand);
   --chevron-ahead: var(--beige);
+  --chevron-ahead-ink: var(--turquoise);
   --chevron-passed: var(--sand);
 }
 
@@ -41,6 +42,7 @@
   --accent-text: var(--yellow);
   --tint: color-mix(in srgb, var(--turquoise) 70%, #000);
   --chevron-ahead: var(--turquoise);
+  --chevron-ahead-ink: var(--beige);
 }
 
 * {
