@@ -88,8 +88,6 @@ export const STAGE_METRES = {
     [-62.8, 18.05],
     [-69.5, 8.15],
   ] as [number, number][],
-  /** At the front of the deck, between the lectern and the steps. */
-  certificatePoint: [-56.6, 0] as [number, number],
 };
 
 /** Twelve 2×3 m LED screens lining the north and south edges of the seating block (metres). */

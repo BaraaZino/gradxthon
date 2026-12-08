@@ -23,9 +23,9 @@ The site is one page built with Next.js App Router, TypeScript and Three.js thro
 | `scripts/board.py` | Builds `src/data/board.json`, the campus map, from OpenStreetMap and `transport.json`. Run it after moving a car park, stop or bus line; the top of the file says how. |
 | `src/lib/` | Logic without UI: today's station, Riyadh time, CAD seating layout, shared 3D/2D stadium routes, OSM-to-stadium coordinate conversion (`campusCoord.ts`), what the flat map shows at each station, what each card says |
 | `src/components/journey/` | The page: top bar, cards, welcome screen, date control, scrolling, stadium view tools |
-| `src/components/world/` | The 3D world, station 7→8 flat-map-to-3D transition (`gateTransition.ts`), and lightweight 2D SVG stadium fallback (`StadiumMap2D.tsx`) |
+| `src/components/world/` | The 3D world, low-poly world figurines (`avatar.ts`), station 7→8 flat-map-to-3D transition (`gateTransition.ts`), and beige-paper 2D SVG stadium fallback (`StadiumMap2D.tsx`) |
 | `src/components/world/layout.ts` | Where each scene stands and how the camera sees each station |
-| `src/components/world/scenes/` | One file per scene, including the stadium bowl (`stands.ts`), the Building 54 → East Gate walk (`GateWalk.tsx`), who walks where in the certificate show (`ceremony.ts`), and surrounding landmarks (`Surroundings.tsx`) |
+| `src/components/world/scenes/` | One file per scene, including the stadium bowl (`stands.ts`), the Building 54 → East Gate walk (`GateWalk.tsx`), tap/hover college labels (`ZoneInspector.tsx`), the procession loop (`ceremony.ts`), and surrounding roads, sidewalk and KFUPM University Gate (`Surroundings.tsx`) |
 | `src/components/world/buildings/` | Real campus buildings (`Building54.tsx`, `Building57.tsx`, `Building60.ts`), each ready to place anywhere |
 
 ## Team workflow
