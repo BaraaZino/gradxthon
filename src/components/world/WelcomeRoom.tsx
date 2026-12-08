@@ -1,16 +1,61 @@
 'use client';
 
 import { Canvas, useFrame, useLoader, useThree } from '@react-three/fiber';
-import { Suspense, useEffect, useLayoutEffect, useRef } from 'react';
-import { MathUtils, Mesh, MeshStandardMaterial, Object3D, SpotLight, Vector3 } from 'three';
+import { Suspense, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { BufferAttribute, MathUtils, Mesh, MeshStandardMaterial, SpotLight, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 const MODEL = `${process.env.NEXT_PUBLIC_JOURNEY_BASE ?? ''}/journey/welcome-room.glb`;
 const OVERVIEW = new Vector3(0, 0.67, 0);
-const BUILDING_57 = new Vector3(0.35, 0.985, 0.23);
+const BUILDING_57 = new Vector3(0.29, 0.985, 0.29);
 const SEAT = new Vector3(2.1, 3.55, 5.35);
-const CLOSE_UP = new Vector3(0.48, 1.28, 0.47);
-const CLOSED = Math.PI - 0.025;
+const CLOSE_UP = new Vector3(0.42, 1.28, 0.53);
+// These dimensions are the tabletop sheet generated in build-welcome-room.py.
+const PAPER_BACK = -0.12;
+const PAPER_DEPTH = 0.84;
+const PAPER_HEIGHT = 0.976;
+const SCROLL_RADIUS = 0.082;
+
+interface ScrollSurface {
+  position: BufferAttribute;
+  normal: BufferAttribute;
+  flatPosition: ArrayLike<number>;
+  flatNormal: ArrayLike<number>;
+}
+
+function unroll(surfaces: ScrollSurface[], progress: number) {
+  const edge = PAPER_BACK + PAPER_DEPTH * progress;
+  const outerRadius = SCROLL_RADIUS - progress * 0.028;
+  for (const { position, normal, flatPosition, flatNormal } of surfaces) {
+    for (let vertex = 0; vertex < position.count; vertex++) {
+      const i = 3 * vertex;
+      const x = flatPosition[i];
+      const y = flatPosition[i + 1];
+      const z = flatPosition[i + 2];
+      const remaining = Math.max(0, z - edge);
+      if (!remaining || progress === 1) {
+        position.setXYZ(vertex, x, y, z);
+        normal.setXYZ(vertex, flatNormal[i], flatNormal[i + 1], flatNormal[i + 2]);
+        continue;
+      }
+
+      // The print faces inward while curled. As the roll moves forward, the
+      // unrolled part keeps its original position and the image is revealed.
+      const radius = outerRadius - remaining * 0.035;
+      const turn = 2 * remaining / (outerRadius + radius);
+      const sin = Math.sin(turn);
+      const cos = Math.cos(turn);
+      const offset = y - PAPER_HEIGHT;
+      position.setXYZ(vertex, x, PAPER_HEIGHT + outerRadius - (radius - offset) * cos,
+        edge + (radius - offset) * sin);
+      const ny = flatNormal[i + 1];
+      const nz = flatNormal[i + 2];
+      normal.setXYZ(vertex, flatNormal[i], ny * cos + nz * sin, nz * cos - ny * sin);
+    }
+    position.needsUpdate = true;
+    normal.needsUpdate = true;
+  }
+}
 
 interface IntroProps {
   entering: boolean;
@@ -18,24 +63,44 @@ interface IntroProps {
 }
 
 function Table({ entering, duration }: IntroProps) {
-  const foldRef = useRef<Object3D>(null);
   const { scene } = useLoader(GLTFLoader, MODEL);
+  const model = useMemo(() => scene.clone(true), [scene]);
+  const scrollRef = useRef<ScrollSurface[]>([]);
+  const openingRef = useRef(0);
+
   useLayoutEffect(() => {
-    foldRef.current = scene.getObjectByName('MapFold') ?? null;
-    if (foldRef.current) foldRef.current.rotation.z = CLOSED;
-    scene.traverse((part) => {
-      if (part instanceof Mesh) {
-        const material = part.material;
-        part.castShadow = !(material instanceof MeshStandardMaterial &&
-          (material.name === 'Ink' || material.name === 'Map cover ink'));
-        part.receiveShadow = !part.name.startsWith('Map_folding') && !part.name.startsWith('Map_back');
-        if (part.material instanceof MeshStandardMaterial && part.material.map) {
-          part.material.map.anisotropy = 8;
-        }
+    const surfaces: ScrollSurface[] = [];
+    const originalGeometries: { part: Mesh; geometry: Mesh['geometry'] }[] = [];
+    model.traverse((part) => {
+      if (!(part instanceof Mesh)) return;
+      const material = part.material;
+      const isPrint = part.name === 'ScrollPrint';
+      part.castShadow = !isPrint;
+      part.receiveShadow = !part.name.startsWith('Scroll');
+      if (!isPrint && part.name !== 'ScrollPaper') return;
+
+      originalGeometries.push({ part, geometry: part.geometry });
+      part.geometry = part.geometry.clone();
+      part.frustumCulled = false;
+      const position = part.geometry.getAttribute('position');
+      const normal = part.geometry.getAttribute('normal');
+      if (position instanceof BufferAttribute && normal instanceof BufferAttribute) {
+        surfaces.push({ position, normal, flatPosition: position.array.slice(),
+          flatNormal: normal.array.slice() });
       }
+      if (material instanceof MeshStandardMaterial && material.map) material.map.anisotropy = 8;
     });
-    return () => { foldRef.current = null; };
-  }, [scene]);
+    scrollRef.current = surfaces;
+    openingRef.current = 0;
+    unroll(surfaces, 0);
+    return () => {
+      for (const { part, geometry } of originalGeometries) {
+        part.geometry.dispose();
+        part.geometry = geometry;
+      }
+      scrollRef.current = [];
+    };
+  }, [model]);
 
   const invalidate = useThree((state) => state.invalidate);
   const start = useRef<number | null>(null);
@@ -50,16 +115,19 @@ function Table({ entering, duration }: IntroProps) {
     const now = performance.now();
     if (entering && start.current === null) start.current = now;
     const progress = start.current === null ? 0 : Math.min(1, (now - start.current) / duration);
-    const opening = MathUtils.smoothstep(progress, 0.06, 0.52);
-    if (foldRef.current) foldRef.current.rotation.z = CLOSED * (1 - opening);
-    const eased = MathUtils.smoothstep(progress, 0.43, 1);
+    const opening = MathUtils.smoothstep(progress, 0.06, 0.59);
+    if (opening !== openingRef.current) {
+      openingRef.current = opening;
+      unroll(scrollRef.current, opening);
+    }
+    const eased = MathUtils.smoothstep(progress, 0.48, 1);
     const fit = Math.max(1.02, 0.87 / (size.width / size.height));
     camera.position.copy(SEAT).multiplyScalar(fit).lerp(CLOSE_UP, eased);
     camera.lookAt(target.current.copy(OVERVIEW).lerp(BUILDING_57, eased));
     if (entering && progress < 1) invalidate();
   });
 
-  return <primitive object={scene} />;
+  return <primitive object={model} />;
 }
 
 function DeskLight() {

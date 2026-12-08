@@ -19,8 +19,7 @@ PALETTE = {
     "Walnut": ("775643", 0.0, 0.74),
     "Walnut edge": ("644535", 0.0, 0.7),
     "Walnut end grain": ("946d50", 0.0, 0.78),
-    "Paper": ("eee3c5", 0.0, 0.93),
-    "Map cover ink": ("176362", 0.0, 0.85),
+    "Paper": ("e8c78c", 0.0, 0.93),
     "Ink": ("e2e2e2", 0.0, 1.0),
     "Mortarboard cloth": ("161923", 0.0, 0.78),
     "Tassel thread": ("252830", 0.0, 0.82),
@@ -106,45 +105,30 @@ for x in (-1.07, 1.07):
 box("Tabletop", (0, .87, 0), (2.40, .097, 1.52), "Walnut", .016,
     edge="Walnut end grain")
 
-# The fold runs down the center of the paper. The left leaf lies flat and the
-# right leaf rotates about this centerline before the camera enters the map.
+# A single textured sheet at rest. Extra rows along its depth let the browser
+# curl it into a scroll while preserving the printed map's UV coordinates.
 PAPER_WIDTH, PAPER_DEPTH = 1.57, .84
-PAPER_X, PAPER_Z = -.29, .24
-HINGE = (PAPER_X, .987, PAPER_Z)
-FOLDING_LEAF = "Map folding paper", "Map folding print", "Map back cover"
+PAPER_X, PAPER_Z = -.35, .30
 
 
 def sheet(u, v, offset=0):
-    x, z = (u - .5) * PAPER_WIDTH, (v - .5) * PAPER_DEPTH
-    curl = .018 * u ** 8 * v ** 5 + .012 * (1 - u) ** 7 * (1 - v) ** 4
-    crease = .0018 * math.cos(u * math.tau * 3) * math.sin(v * math.pi)
-    return PAPER_X + x, .976 + curl + crease + offset, PAPER_Z + z
+    feather = (math.sin(v * 52) + math.cos(v * 91)) * .0025
+    x = (u - .5) * PAPER_WIDTH + feather * (u ** 9 - (1 - u) ** 9)
+    z = (v - .5) * PAPER_DEPTH
+    waves = .003 * math.cos(u * math.tau * 2) * math.sin(v * math.pi)
+    curl = .015 * u ** 8 * v ** 5 + .010 * (1 - u) ** 7 * (1 - v) ** 4
+    return PAPER_X + x, .976 + waves + curl + offset, PAPER_Z + z
 
 
-for j in range(12):
-    for i in range(20):
-        folding = i >= 10
-        paper = "Map folding paper" if folding else "Map fixed paper"
-        print_name = "Map folding print" if folding else "Map fixed print"
-        uvs = [(i / 20, j / 12), (i / 20, (j + 1) / 12),
-               ((i + 1) / 20, (j + 1) / 12), ((i + 1) / 20, j / 12)]
-        face(paper, "Paper", [sheet(*point) for point in uvs])
+for j in range(64):
+    for i in range(12):
+        uvs = [(i / 12, j / 64), (i / 12, (j + 1) / 64),
+               ((i + 1) / 12, (j + 1) / 64), ((i + 1) / 12, j / 64)]
+        face("ScrollPaper", "Paper", [sheet(*point) for point in uvs])
         area = [(.025 + u * .95, .045 + v * .91) for u, v in uvs]
-        a, b, c, d = [sheet(u, v, .0015) for u, v in area]
-        triangle(print_name, "Ink", a, b, c, uvs[:3])
-        triangle(print_name, "Ink", a, c, d, [uvs[0], uvs[2], uvs[3]])
-
-# Restrained print on the map's outside panel. The full illustration is inside.
-for u1, v1, u2, v2 in [
-    (.545, .05, .955, .063), (.545, .938, .955, .951),
-    (.545, .063, .551, .938), (.949, .063, .955, .938),
-    (.64, .32, .86, .385), (.695, .435, .805, .451),
-    (.723, .48, .777, .492),
-]:
-    face("Map back cover", "Map cover ink", [
-        sheet(u1, v2, -.0015), sheet(u1, v1, -.0015),
-        sheet(u2, v1, -.0015), sheet(u2, v2, -.0015),
-    ])
+        a, b, c, d = [sheet(u, v, .002) for u, v in area]
+        triangle("ScrollPrint", "Ink", a, b, c, uvs[:3])
+        triangle("ScrollPrint", "Ink", a, c, d, [uvs[0], uvs[2], uvs[3]])
 
 # The black mortarboard and black hanging tassel shown in KFUPM's uniform guide.
 cap = (.69, .967, -.36)
@@ -257,7 +241,7 @@ def export():
         if material == "Ink":
             pbr["baseColorTexture"] = {"index": 0}
         material_indices[material] = append("materials", {
-            "name": material, "pbrMetallicRoughness": pbr, "doubleSided": material not in ("Ink", "Map cover ink"),
+            "name": material, "pbrMetallicRoughness": pbr, "doubleSided": material != "Ink",
         })
 
     grouped = defaultdict(list)
@@ -269,11 +253,7 @@ def export():
             nx, ny, nz = (ab[1]*ac[2] - ab[2]*ac[1], ab[2]*ac[0] - ab[0]*ac[2],
                           ab[0]*ac[1] - ab[1]*ac[0])
             length = math.sqrt(nx * nx + ny * ny + nz * nz) or 1
-            if name in FOLDING_LEAF:
-                positions.extend(tuple(value - axis for value, axis in zip(point, HINGE))
-                                 for point in (a, b, c))
-            else:
-                positions.extend((a, b, c))
+            positions.extend((a, b, c))
             normals.extend([(nx / length, ny / length, nz / length)] * 3)
             if tex:
                 uvs.extend(tex)
@@ -283,17 +263,10 @@ def export():
             attributes["TEXCOORD_0"] = accessor(uvs, "VEC2")
         grouped[name].append({"attributes": attributes, "material": material_indices[material]})
 
-    closed = (math.pi - .025) / 2
-    hinge = {"name": "MapFold", "translation": HINGE, "children": [],
-             "rotation": [0, 0, math.sin(closed), math.cos(closed)]}
-    gltf["scenes"][0]["nodes"].append(append("nodes", hinge))
     for name, primitives in grouped.items():
         mesh = append("meshes", {"name": name, "primitives": primitives})
         node = append("nodes", {"name": name, "mesh": mesh})
-        if name in FOLDING_LEAF:
-            hinge["children"].append(node)
-        else:
-            gltf["scenes"][0]["nodes"].append(node)
+        gltf["scenes"][0]["nodes"].append(node)
 
     data.extend(b"\0" * (-len(data) % 4))
     gltf["buffers"] = [{"byteLength": len(data)}]
