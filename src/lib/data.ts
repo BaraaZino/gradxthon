@@ -1,7 +1,7 @@
 import seatingJson from '@/data/seating.json';
 import stationsJson from '@/data/stations.json';
 import transport from '@/data/transport.json';
-import type { College, JourneyMeta, Profile, Station } from './types';
+import type { College, Gender, JourneyMeta, Profile, Station, WardrobePiece } from './types';
 
 /** The only place the app reads the station, seating and transport files. */
 export const meta: JourneyMeta = stationsJson.meta;
@@ -11,6 +11,15 @@ export const GRADUATE_STATION = 'graduation-status';
 /** Where the graduate names a guest for each invitation, and the scene sends each one an invitation. */
 export const INVITATIONS_STATION = 'invitations';
 export const phases: string[] = [...new Set(stations.map((station) => station.phase))];
+
+/** "Where do I collect it?" steps inside the pickup building, into the gown room, where your locker holds the whole outfit. */
+export const GOWN_ROOM_STATION = 'gown-pickup';
+const gownRoom = stations.find(({ id }) => id === GOWN_ROOM_STATION);
+/** The pieces in this graduate's locker, in order. */
+export const wardrobeOf = (gender: Gender): WardrobePiece[] => (gender === 'ذكر' ? gownRoom?.male : gownRoom?.female)?.wardrobe ?? [];
+/** Where a piece comes from, said to the graduate: handed over at pickup, or brought from home. */
+export const sourceLabel = (source: WardrobePiece['source'], gender: Gender) =>
+  source === 'university' ? 'من الجامعة' : gender === 'أنثى' ? 'تحضرينه معك' : 'تحضره معك';
 
 /** The graduates' car parks and buses, the building everyone gathers at and their gate. Both the campus map and the cards use it. */
 export { transport };

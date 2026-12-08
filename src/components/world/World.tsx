@@ -5,7 +5,7 @@ import { useRef, useState, type ReactNode } from 'react';
 import { Color, Group, type Object3D } from 'three';
 import { stations } from '@/lib/data';
 import type { JourneyMotion } from '@/lib/motion';
-import type { Profile } from '@/lib/types';
+import type { Piece, Profile } from '@/lib/types';
 import { Atmosphere } from './Atmosphere';
 import { FIELD_OF_VIEW } from './camera';
 import { CameraRig } from './CameraRig';
@@ -163,6 +163,9 @@ interface Props {
   loadAllScenes?: boolean;
   /** Called once the first cut frame has been rendered to the GPU. */
   onReady?: () => void;
+  /** The gown room at station 3: whether the graduate is in it, and the piece in their locker the camera has come up to. */
+  gownRoom: { inside: boolean; focus: Piece | null };
+  onFocus: (piece: Piece | null) => void;
 }
 
 /** The whole 3D journey: one world the camera travels through. */
@@ -175,6 +178,8 @@ export default function World({
   paused = false,
   loadAllScenes = true,
   onReady,
+  gownRoom,
+  onFocus,
 }: Props) {
   const [slow, setSlow] = useState(false);
   return (
@@ -194,7 +199,9 @@ export default function World({
         <group position={ground(PLACES.registry)}><Registry profile={profile} motion={motion} reducedMotion={reducedMotion} /></group>
         {loadAllScenes && (
           <LandingRiser motion={motion} reducedMotion={reducedMotion}>
-            <group position={ground(PLACES.gowns)}><Gowns profile={profile} /></group>
+            <group position={ground(PLACES.gowns)}>
+              <Gowns profile={profile} motion={motion} reducedMotion={reducedMotion} room={gownRoom} onFocus={onFocus} />
+            </group>
             <group position={ground(PLACES.invitations)}><Invitations profile={profile} motion={motion} reducedMotion={reducedMotion} /></group>
           </LandingRiser>
         )}

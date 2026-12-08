@@ -398,7 +398,10 @@
   transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease;
 }
 
-/* On the campus map, where a drag moves the map, the way on to the next or back to the previous station. */
+/*
+ * On the campus map, where a drag moves the map, the way on to the next or back to the previous station. At the gown
+ * pickup, the way out of the gown room and back in, or back from a piece to the whole locker.
+ */
 .stepButton {
   flex: none;
   gap: 2px;
@@ -416,6 +419,26 @@
   border-color: var(--yellow);
   background: var(--yellow);
   color: var(--turquoise);
+}
+
+.stepButton[data-call] {
+  gap: 6px;
+  border-color: var(--yellow);
+  background: var(--yellow);
+  color: var(--turquoise);
+}
+
+/* An invitation to step into the gown room breathes gently, until reduced motion asks it to stay still. */
+@media (prefers-reduced-motion: no-preference) {
+  .stepButton[data-call] {
+    animation: invite 2.4s ease-in-out infinite;
+  }
+}
+
+@keyframes invite {
+  50% {
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--yellow) 35%, transparent);
+  }
 }
 
 .cardToggle {
@@ -716,7 +739,8 @@
   .stop {
     justify-content: center;
     align-items: flex-start;
-    padding-block: 130px 40px;
+    /* Never under the header, which grows while the top bar's tip shows. A card as tall as the gown room's reaches it. */
+    padding-block: max(130px, calc(var(--header-height) + 16px)) 40px;
   }
 
   .stop > * {

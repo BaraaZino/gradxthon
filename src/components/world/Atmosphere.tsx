@@ -59,6 +59,7 @@ export function Atmosphere({ motion, shadows }: Props) {
 
   useFrame(({ camera }) => {
     const { focus } = motion;
+    const outdoors = 1 - motion.indoors;
     const stop = Math.min(Math.floor(motion.current), lookOfStop.length - 1);
     const t = MathUtils.smoothstep(motion.current - stop, 0.15, 0.85);
     const from = LOOKS[lookOfStop[stop]];
@@ -75,7 +76,7 @@ export function Atmosphere({ motion, shadows }: Props) {
     if (sun.current) {
       const reach = focus.radius * 1.5 + 4;
       sun.current.color.lerpColors(from.sun, to.sun, t);
-      sun.current.intensity = MathUtils.lerp(from.sunPower, to.sunPower, t);
+      sun.current.intensity = MathUtils.lerp(from.sunPower, to.sunPower, t) * outdoors;
       sun.current.target.position.set(focus.x, focus.y, focus.z);
       sun.current.target.updateMatrixWorld();
       sun.current.position.set(focus.x, focus.y, focus.z).addScaledVector(SUN_OFFSET, reach * 1.6);
@@ -90,9 +91,9 @@ export function Atmosphere({ motion, shadows }: Props) {
     if (fill.current) {
       fill.current.color.lerpColors(from.fill, to.fill, t);
       fill.current.groundColor.lerpColors(from.bounce, to.bounce, t);
-      fill.current.intensity = MathUtils.lerp(from.fillPower, to.fillPower, t);
+      fill.current.intensity = MathUtils.lerp(from.fillPower, to.fillPower, t) * outdoors;
     }
-    if (stage.current) stage.current.intensity = MathUtils.lerp(from.stage, to.stage, t);
+    if (stage.current) stage.current.intensity = MathUtils.lerp(from.stage, to.stage, t) * outdoors;
   });
 
   return (

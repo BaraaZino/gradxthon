@@ -16,6 +16,8 @@ interface Props {
   profile: Profile | null;
   now: number | null;
   isToday: boolean;
+  /** Anything this station adds under its answer and date, before the details. */
+  children?: ReactNode;
 }
 
 /** Where this step stands today. It names the step, so its start date isn't read as the date of the event itself. */
@@ -76,7 +78,7 @@ export function StationHead({ station, now, isToday }: Omit<Props, 'profile'>) {
  * some need, such as the dress code or the guests' gates, folds away under its own name. On a phone the card has half
  * the screen, so the answer and the date come first, where they show without scrolling.
  */
-export function StationCard({ station, profile, now, isToday }: Props) {
+export function StationCard({ station, profile, now, isToday, children }: Props) {
   const picked = pickedMarkerStore.use();
   // A car park or bus stop picked on the map takes the card's answer over, until it is let go.
   const pick = profile ? pickedFacts(station.id, profile.gender, picked?.label) : null;
@@ -155,6 +157,8 @@ export function StationCard({ station, profile, now, isToday }: Props) {
           {left && <em>باقي {left}</em>}
         </p>
       )}
+
+      {children}
 
       {station.steps.length > 0 && (
         <section className={styles.steps} aria-labelledby={`${station.id}-steps`}>

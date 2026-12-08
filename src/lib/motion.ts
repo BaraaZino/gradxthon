@@ -5,6 +5,15 @@ export interface FollowedView {
   azimuth: number;
   elevation: number;
   radius: number;
+  /** Puts the camera exactly here, looking at the target, instead of framing the radius. */
+  eye?: [x: number, y: number, z: number];
+  /**
+   * How much of the stop's own view this replaces, from 0 to 1. Unset, it fades out as the camera leaves the stop.
+   * Set, the camera keeps to it exactly, without smoothing, so a scene can script a move through a doorway.
+   */
+  weight?: number;
+  /** The share of the visitor's own turning and zooming that applies here, from 0 to 1. Unset, all of it. */
+  freedom?: number;
 }
 
 /**
@@ -46,6 +55,8 @@ export class JourneyMotion {
   /** Latest short tap (< 8 px move) on the 3D scene in client pixels, with a monotonic counter. */
   pointerTap: { x: number; y: number; seq: number } | null = null;
   private tapSeq = 0;
+  /** How far the camera is inside a building, from 0 to 1. Indoors, the sun and the sky's light go out. */
+  indoors = 0;
   /** A stop whose celebration waits for the camera to get there. */
   private celebrateAt: number | null = null;
   private listeners = new Set<() => void>();
@@ -67,6 +78,11 @@ export class JourneyMotion {
 
   lookAt(target: { x: number; y: number; z: number }, radius: number, distance: number) {
     Object.assign(this.focus, { x: target.x, y: target.y, z: target.z, radius, distance });
+  }
+
+  /** Called by a scene that takes the camera inside, with how far in it is, from 0 to 1. */
+  setIndoors(amount: number) {
+    this.indoors = amount;
   }
 
   followView(view: FollowedView | null) {
