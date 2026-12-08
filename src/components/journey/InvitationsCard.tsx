@@ -7,6 +7,7 @@ import { formatDay, formatTime, fromRiyadh, timeLeft } from '@/lib/time';
 import type { Profile, Station } from '@/lib/types';
 import { GuestCardPreview, GuestPager } from './GuestsPanel';
 import styles from './InvitationsCard.module.css';
+import { MoreBelow } from './MoreBelow';
 import { StationHead } from './StationCard';
 import cardStyles from './StationCard.module.css';
 
@@ -138,6 +139,7 @@ export function InvitationsCard({ station, profile, now, isToday }: Props) {
           </>
         )}
       </div>
+      <MoreBelow />
     </article>
   );
 }

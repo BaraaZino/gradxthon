@@ -14,15 +14,23 @@ export function MoreBelow() {
     const scroller = ref.current?.parentElement;
     if (!scroller) return;
     const update = () => setMore(scroller.scrollTop + scroller.clientHeight < scroller.scrollHeight - 8);
-    update();
     scroller.addEventListener('scroll', update, { passive: true });
     // The card's own size changes with the screen, and its content with an opened fold.
-    const observer = new ResizeObserver(update);
-    observer.observe(scroller);
-    for (const child of scroller.children) observer.observe(child);
+    const sizes = new ResizeObserver(update);
+    const watch = () => {
+      sizes.disconnect();
+      sizes.observe(scroller);
+      for (const child of scroller.children) sizes.observe(child);
+      update();
+    };
+    watch();
+    // A card that swaps its content, such as the invitations card's guest views, brings new parts to watch.
+    const swaps = new MutationObserver(watch);
+    swaps.observe(scroller, { childList: true });
     return () => {
       scroller.removeEventListener('scroll', update);
-      observer.disconnect();
+      sizes.disconnect();
+      swaps.disconnect();
     };
   }, []);
 
