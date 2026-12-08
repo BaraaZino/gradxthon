@@ -2,7 +2,7 @@
 
 import { Canvas, useFrame } from '@react-three/fiber';
 import { useRef, useState, type ReactNode } from 'react';
-import { Color, Group } from 'three';
+import { Color, Group, type Object3D } from 'three';
 import { stations } from '@/lib/data';
 import type { JourneyMotion } from '@/lib/motion';
 import type { Profile } from '@/lib/types';
@@ -13,6 +13,7 @@ import { Celebration } from './Celebration';
 import { Chevrons } from './Chevrons';
 import { Greenery } from './Greenery';
 import { BRAND, cloud, Model } from './kit';
+import { landingCloudScale, landingLineVisible, landingRise } from './landingTransition';
 import { LINE, PLACES, type Point, type StadiumViewMode } from './layout';
 import { GroundPath } from './paths';
 import { CampusBoard } from './scenes/CampusBoard';
@@ -51,13 +52,45 @@ function SlowDeviceGuard({ onSlow }: { onSlow: () => void }) {
   return null;
 }
 
-function Line({ motion }: { motion: JourneyMotion }) {
+/**
+ * Uploads Station 1's meshes, trees, clouds, arrows and shadow map onto the GPU once on initial mount (while hidden
+ * behind the welcome room) so crossing the cut triggers zero shader compiles or buffer uploads.
+ */
+function ReadySignal({ onReady }: { onReady?: () => void }) {
+  const fired = useRef(false);
+
+  useFrame(({ gl, scene, camera }) => {
+    if (fired.current) return;
+    const restored: { obj: Object3D; visible: boolean; scaleY: number }[] = [];
+    scene.traverse((obj) => {
+      if (obj.userData.landingWarmup) {
+        restored.push({ obj, visible: obj.visible, scaleY: obj.scale.y });
+        obj.visible = true;
+        obj.scale.y = 1;
+      }
+    });
+    gl.compile(scene, camera);
+    if (restored.length) {
+      // One occluded render uploads Building 57, trees, signs, clouds, arrows and builds the initial shadow map.
+      gl.render(scene, camera);
+      for (const { obj, visible, scaleY } of restored) {
+        obj.visible = visible;
+        obj.scale.y = scaleY;
+      }
+    }
+    fired.current = true;
+    if (onReady) requestAnimationFrame(onReady);
+  });
+  return null;
+}
+
+function Line({ motion, reducedMotion }: { motion: JourneyMotion; reducedMotion: boolean }) {
   const group = useRef<Group>(null);
   useFrame(() => {
-    if (group.current) group.current.visible = motion.current < 5.8;
+    if (group.current) group.current.visible = motion.current < 5.8 && landingLineVisible(motion, reducedMotion);
   });
   return (
-    <group ref={group}>
+    <group ref={group} userData={{ landingWarmup: true }}>
       <Chevrons
         path={linePath}
         spacing={1.7}
@@ -80,18 +113,35 @@ function PreCeremonyScenes({ motion, children }: { motion: JourneyMotion; childr
   useFrame(() => {
     if (group.current) group.current.visible = motion.current < 5.8;
   });
-  return <group ref={group}>{children}</group>;
+  return <group ref={group} userData={{ landingWarmup: true }}>{children}</group>;
 }
 
-function Clouds() {
+/** Rises neighbouring pre-ceremony scenes alongside Building 57 so nothing tall stands over the flat map at the cut. */
+function LandingRiser({ motion, reducedMotion, children }: { motion: JourneyMotion; reducedMotion: boolean; children: ReactNode }) {
+  const group = useRef<Group>(null);
+  useFrame(() => {
+    if (!group.current) return;
+    const scaleY = landingRise(motion, reducedMotion);
+    group.current.scale.y = scaleY;
+    group.current.visible = scaleY > 0.005;
+  });
+  return <group ref={group} userData={{ landingWarmup: true }}>{children}</group>;
+}
+
+function Clouds({ motion, reducedMotion }: { motion: JourneyMotion; reducedMotion: boolean }) {
   const group = useRef<Group>(null);
   useFrame(({ clock }) => {
-    group.current?.children.forEach((child, i) => {
+    if (!group.current) return;
+    const scale = landingCloudScale(motion, reducedMotion);
+    group.current.visible = scale > 0.005;
+    if (!group.current.visible) return;
+    group.current.children.forEach((child, i) => {
       child.position.x = CLOUDS[i][0] + Math.sin(clock.elapsedTime * 0.08 + i * 2) * 2.5;
+      child.scale.setScalar(CLOUDS[i][3] * scale);
     });
   });
   return (
-    <group ref={group}>
+    <group ref={group} userData={{ landingWarmup: true }}>
       {CLOUDS.map(([x, y, z, size]) => (
         <Model key={x} geometry={cloud} position={[x, y, z]} scale={size} castShadow={false} receiveShadow={false} />
       ))}
@@ -106,33 +156,45 @@ interface Props {
   profile: Profile | null;
   stadiumView: StadiumViewMode;
   reducedMotion: boolean;
+  /** Drawn once and then held still, as when it waits, already built, behind the welcome room. */
+  paused?: boolean;
+  /** Mounts later stations (Gowns, Invitations, CampusBoard, Stadium) once the landing entrance is done. */
+  loadAllScenes?: boolean;
+  /** Called once the first cut frame has been rendered to the GPU. */
+  onReady?: () => void;
 }
 
 /** The whole 3D journey: one world the camera travels through. */
-export default function World({ motion, profile, stadiumView, reducedMotion }: Props) {
+export default function World({ motion, profile, stadiumView, reducedMotion, paused = false, loadAllScenes = true, onReady }: Props) {
   const [slow, setSlow] = useState(false);
   return (
     <Canvas
       flat
       shadows
       dpr={slow ? 1 : [1, 1.5]}
-      frameloop={reducedMotion ? 'demand' : 'always'}
+      frameloop={reducedMotion || paused ? 'demand' : 'always'}
       camera={{ fov: FIELD_OF_VIEW, near: 1, far: 700 }}
     >
       <CameraRig motion={motion} profile={profile} stadiumView={stadiumView} reducedMotion={reducedMotion} />
       <Atmosphere motion={motion} shadows={!slow} />
-      <Line motion={motion} />
-      <Clouds />
+      <Line motion={motion} reducedMotion={reducedMotion} />
+      <Clouds motion={motion} reducedMotion={reducedMotion} />
       <Greenery motion={motion} reducedMotion={reducedMotion} />
       <PreCeremonyScenes motion={motion}>
         <group position={ground(PLACES.registry)}><Registry profile={profile} motion={motion} reducedMotion={reducedMotion} /></group>
-        <group position={ground(PLACES.gowns)}><Gowns profile={profile} /></group>
-        <group position={ground(PLACES.invitations)}><Invitations profile={profile} motion={motion} reducedMotion={reducedMotion} /></group>
+        {loadAllScenes && (
+          <LandingRiser motion={motion} reducedMotion={reducedMotion}>
+            <group position={ground(PLACES.gowns)}><Gowns profile={profile} /></group>
+            <group position={ground(PLACES.invitations)}><Invitations profile={profile} motion={motion} reducedMotion={reducedMotion} /></group>
+          </LandingRiser>
+        )}
       </PreCeremonyScenes>
-      <CampusBoard motion={motion} gender={profile?.gender ?? 'ذكر'} reducedMotion={reducedMotion} />
-      <group position={ground(PLACES.stadium)}><Stadium motion={motion} profile={profile} reducedMotion={reducedMotion} /></group>
+      {loadAllScenes && <CampusBoard motion={motion} gender={profile?.gender ?? 'ذكر'} reducedMotion={reducedMotion} />}
+      {loadAllScenes && <group position={ground(PLACES.stadium)}><Stadium motion={motion} profile={profile} reducedMotion={reducedMotion} /></group>}
       {!reducedMotion && <Celebration motion={motion} />}
-      {!slow && !reducedMotion && <SlowDeviceGuard onSlow={() => setSlow(true)} />}
+      {!slow && !reducedMotion && !paused && <SlowDeviceGuard onSlow={() => setSlow(true)} />}
+      {/* Mounted last so its useFrame runs after rising groups hide themselves and before R3F's final render. */}
+      <ReadySignal onReady={onReady} />
     </Canvas>
   );
 }

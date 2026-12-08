@@ -518,6 +518,12 @@
   translate: 0 40px;
 }
 
+/* When a returning graduate flies straight past the cut to a later station, bring the header in smoothly on lift-off. */
+.journey[data-flying] .header,
+.journey[data-flying] .fade {
+  transition: opacity 0.5s ease 0.25s;
+}
+
 /* On a phone a compact row under the header, so the stadium stays in view between it and the card. */
 .sceneTools {
   position: fixed;
@@ -636,3 +642,65 @@
     translate: calc(100% + 48px) 0;
   }
 }
+
+/* A warm pool of lamplight in a dark room, rather than flat black. */
+.welcomeRoom {
+  position: fixed;
+  z-index: 1;
+  inset: 0;
+  height: 100lvh;
+  background: radial-gradient(ellipse 70% 60% at 38% 42%, #2b2621 0%, #15130f 55%, #08090b 100%);
+  cursor: grab;
+  touch-action: none;
+}
+
+.welcomeRoom:active {
+  cursor: grabbing;
+}
+
+.welcomeScene {
+  position: absolute;
+  inset: 0;
+}
+
+/* Parked behind station 1 until the user swipes back past the cut, where WelcomeRoom reveals it synchronously. */
+.welcomeRoom[data-parked] {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.journey[data-intro] {
+  background: #08090b;
+}
+
+@media (min-width: 900px) {
+  .welcomeRoom {
+    background: radial-gradient(ellipse 55% 65% at 34% 46%, #2b2621 0%, #15130f 55%, #08090b 100%);
+  }
+}
+
+/* Initial SSR hide; once mounted, useJourneyPager drives both header and .fade opacity together over the last third. */
+.journey[data-intro] .header {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.journey[data-intro] .fade {
+  opacity: 0;
+}
+
+.journey[data-intro] .main {
+  z-index: 2;
+}
+
+@media (min-width: 900px) {
+  .stop:first-child {
+    padding: 0 clamp(40px, 6vw, 104px);
+  }
+
+  .stop:first-child > * {
+    width: min(31vw, 420px);
+  }
+}
+
+

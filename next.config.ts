@@ -12,4 +12,7 @@ const nextConfig: NextConfig = pagesBasePath !== undefined
   ? { output: 'export', basePath: pagesBasePath, trailingSlash: true }
   : { allowedDevOrigins };
 
-export default nextConfig;
+export default {
+  ...nextConfig,
+  env: { NEXT_PUBLIC_JOURNEY_BASE: pagesBasePath ?? '' },
+} satisfies NextConfig;
