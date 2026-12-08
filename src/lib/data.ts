@@ -13,6 +13,9 @@ export const phases: string[] = [...new Set(stations.map((station) => station.ph
 /** The graduates' car parks and buses, the building everyone gathers at and their gate. Both the campus map and the cards use it. */
 export { transport };
 
+/** A place in Google Maps: the app on a phone, the website on a laptop. */
+export const mapsLink = ({ lat, lon }: { lat: number; lon: number }) => `https://www.google.com/maps/search/?api=1&query=${lat},${lon}`;
+
 export const colleges: College[] = seatingJson.colleges;
 export const maxSeatsPerLine = seatingJson.max_seats_per_line;
 export const seatsPerRow = seatingJson.seats_per_row;

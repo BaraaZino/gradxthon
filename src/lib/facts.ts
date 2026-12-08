@@ -1,7 +1,7 @@
 import { collegeByCode, meta, shortCollegeName, transport } from './data';
 import { categoryOf, marchOrder } from './seating';
 import { formatDay, formatTime, fromRiyadh } from './time';
-import type { GenderDetails, Profile, Station } from './types';
+import type { Gender, GenderDetails, Profile, Station } from './types';
 
 /** One answer on a station card, such as "your lot: P71". */
 export interface Fact {
@@ -46,6 +46,22 @@ function marchFact(profile: Profile): Fact {
 }
 
 const gatherFact = (label: string): Fact => ({ label, value: `مبنى ${transport.gather.building}` });
+
+/** A bus stop picked on the campus map: its name, its line, where the bus drops you and where you walk then. Null for any other marker. */
+export function stopFacts(gender: Gender, label: string | undefined) {
+  for (const line of transport[gender].lines) {
+    const at = line.stops.findIndex((stop) => stop.label === label);
+    if (at === -1) continue;
+    const stop = line.stops[at];
+    const facts: Fact[] = [
+      { label: 'محطة الركوب', value: stop.label, detail: line.stops.length > 1 ? `${line.name}، المحطة ${at + 1} من ${line.stops.length}` : line.name },
+      { label: 'تنزل الحافلة عند', value: line.dropoff.label },
+      gatherFact('ثم امشِ إلى'),
+    ];
+    return { stop, facts };
+  }
+  return null;
+}
 
 /** Facts that need more than the station's own text. Each is used only when its station is shown. */
 const PERSONAL_FACTS: Record<string, (profile: Profile, station: Station) => Fact[]> = {

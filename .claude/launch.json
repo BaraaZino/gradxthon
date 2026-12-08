@@ -1,4 +1,7 @@
 {
   "version": "0.0.1",
-  "configurations": [{ "name": "site", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev"], "port": 3000 }]
+  "configurations": [
+    { "name": "site", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev"], "port": 3000 },
+    { "name": "site-phone", "runtimeExecutable": "npm", "runtimeArgs": ["run", "start", "--", "-p", "3002"], "port": 3002 }
+  ]
 }
