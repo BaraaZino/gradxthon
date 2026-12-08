@@ -3,10 +3,28 @@
 import { Environment, Lightformer } from '@react-three/drei';
 import { Canvas, useFrame, useLoader, useThree } from '@react-three/fiber';
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from 'react';
-import { BufferAttribute, DoubleSide, Group, MathUtils, Mesh, MeshStandardMaterial, Spherical, SpotLight, Vector3, type PerspectiveCamera } from 'three';
+import { BufferAttribute, DoubleSide, Group, MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial, Spherical, SpotLight, Vector3, type PerspectiveCamera } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { isWide } from '@/lib/freeArea';
 import { FIELD_OF_VIEW } from './camera';
+import { drawLandingPaperMap, drawLandingSharpMap } from './campusMap';
+import {
+  BUILDING57_OVERRIDE,
+  LANDING_CENTER_M,
+  LANDING_SHARP_HALF_M,
+  PAPER_BACK,
+  PAPER_BOUNDS_M,
+  PAPER_DEPTH,
+  PAPER_HEIGHT,
+  PAPER_X,
+  PAPER_Z,
+  PRINT_DEPTH,
+  PRINT_WIDTH,
+  ROOM_B57_X,
+  ROOM_B57_Z,
+  SHARP_MAP_ROOM_SIZE,
+  SHARP_MAP_ROOM_Y,
+} from './landingTransition';
 import { HangingRegalia, KfupmPin } from './RoomRegalia';
 
 const MODEL = `${process.env.NEXT_PUBLIC_JOURNEY_BASE ?? ''}/journey/welcome-room.glb`;
@@ -17,17 +35,10 @@ const SEAT = new Vector3(1.3, 2.75, 3.4);
 const TURN = { yaw: 0.42, pitch: 0.16 };
 /** On a laptop the view also leans gently towards the mouse. */
 const LEAN = { yaw: 0.07, pitch: 0.035 };
-// These dimensions are the tabletop sheet generated in build-welcome-room.py.
-const PAPER_X = -0.42;
-const PAPER_Z = 0.18;
-const PAPER_DEPTH = 0.52;
-const PAPER_BACK = PAPER_Z - PAPER_DEPTH / 2;
-const PAPER_HEIGHT = 0.976;
+// Tabletop scroll geometry comes from landingTransition.ts (matching build-welcome-room.py).
 const SCROLL_RADIUS = 0.056;
 /** Where the KFUPM pin lies on the desk, in x and z: front right, clear of the cap and the open map. */
 const PIN = [0.45, 0.33] as const;
-/** The campus printed inside the map shows only faintly, as a hint, so the eye goes straight through it. */
-const PRINT_OPACITY = 0.2;
 /** The middle of the opened map, and the camera's last position, close above it, as it enters. */
 const PAPER_MIDDLE = new Vector3(PAPER_X, PAPER_HEIGHT, PAPER_Z);
 const CLOSE_UP = new Vector3(PAPER_X + 0.04, PAPER_HEIGHT + 0.32, PAPER_Z + 0.11);
@@ -52,21 +63,32 @@ interface ScrollSurface {
   normal: BufferAttribute;
   flatPosition: ArrayLike<number>;
   flatNormal: ArrayLike<number>;
+  /** Flat resting height when the paper waves relax before the sharp map takes over. */
+  levelY: number;
 }
 
-function unroll(surfaces: ScrollSurface[], progress: number) {
+function unroll(surfaces: ScrollSurface[], progress: number, flatten = 0) {
   const edge = PAPER_BACK + PAPER_DEPTH * progress;
   const outerRadius = SCROLL_RADIUS - progress * 0.018;
-  for (const { position, normal, flatPosition, flatNormal } of surfaces) {
+  for (const { position, normal, flatPosition, flatNormal, levelY } of surfaces) {
     for (let vertex = 0; vertex < position.count; vertex++) {
       const i = 3 * vertex;
       const x = flatPosition[i];
-      const y = flatPosition[i + 1];
+      const y = flatten ? MathUtils.lerp(flatPosition[i + 1], levelY, flatten) : flatPosition[i + 1];
       const z = flatPosition[i + 2];
       const remaining = Math.max(0, z - edge);
       if (!remaining || progress === 1) {
         position.setXYZ(vertex, x, y, z);
-        normal.setXYZ(vertex, flatNormal[i], flatNormal[i + 1], flatNormal[i + 2]);
+        if (flatten) {
+          normal.setXYZ(
+            vertex,
+            MathUtils.lerp(flatNormal[i], 0, flatten),
+            MathUtils.lerp(flatNormal[i + 1], 1, flatten),
+            MathUtils.lerp(flatNormal[i + 2], 0, flatten),
+          );
+        } else {
+          normal.setXYZ(vertex, flatNormal[i], flatNormal[i + 1], flatNormal[i + 2]);
+        }
         continue;
       }
 
@@ -102,13 +124,30 @@ interface RoomProps extends IntroProps {
 function Table({ entering, duration, fadeRef }: IntroProps) {
   const { scene } = useLoader(GLTFLoader, MODEL);
   const model = useMemo(() => scene.clone(true), [scene]);
+  const paperMap = useMemo(
+    () => drawLandingPaperMap(1536, Math.round(1536 * (PRINT_DEPTH / PRINT_WIDTH)), PAPER_BOUNDS_M, BUILDING57_OVERRIDE),
+    [],
+  );
+  const sharpMap = useMemo(
+    () => drawLandingSharpMap(1536, LANDING_CENTER_M, LANDING_SHARP_HALF_M, BUILDING57_OVERRIDE),
+    [],
+  );
+  useEffect(() => () => {
+    paperMap.dispose();
+    sharpMap.dispose();
+  }, [paperMap, sharpMap]);
+
   const scrollRef = useRef<ScrollSurface[]>([]);
   const openingRef = useRef(0);
+  const sharpMesh = useRef<Mesh>(null);
+  const sharpMaterial = useRef<MeshBasicMaterial>(null);
 
   useLayoutEffect(() => {
     const surfaces: ScrollSurface[] = [];
     const materials: MeshStandardMaterial[] = [];
     const originalGeometries: { part: Mesh; geometry: Mesh['geometry'] }[] = [];
+    const printMinX = PAPER_X - PRINT_WIDTH / 2;
+    const printMinZ = PAPER_Z - PRINT_DEPTH / 2;
     model.traverse((part) => {
       if (!(part instanceof Mesh)) return;
       const isPrint = part.name === 'ScrollPrint';
@@ -117,8 +156,12 @@ function Table({ entering, duration, fadeRef }: IntroProps) {
       if (!isPrint && part.name !== 'ScrollPaper') return;
       if (isPrint && part.material instanceof MeshStandardMaterial) {
         part.material = part.material.clone();
-        Object.assign(part.material, { transparent: true, opacity: PRINT_OPACITY, depthWrite: false });
-        if (part.material.map) part.material.map.anisotropy = 8;
+        part.material.color.set('#ffffff');
+        part.material.map = paperMap;
+        part.material.roughness = 0.9;
+        part.material.transparent = false;
+        part.material.opacity = 1;
+        part.material.needsUpdate = true;
         materials.push(part.material);
       }
 
@@ -127,9 +170,26 @@ function Table({ entering, duration, fadeRef }: IntroProps) {
       part.frustumCulled = false;
       const position = part.geometry.getAttribute('position');
       const normal = part.geometry.getAttribute('normal');
+      if (isPrint && position instanceof BufferAttribute) {
+        // Recompute linear UVs over the printed rectangle (the GLB's baked UVs had an aspect crop for its old screenshot).
+        const uv = part.geometry.getAttribute('uv');
+        if (uv instanceof BufferAttribute) {
+          for (let vertex = 0; vertex < position.count; vertex++) {
+            const u = (position.getX(vertex) - printMinX) / PRINT_WIDTH;
+            const v = 1 - (position.getZ(vertex) - printMinZ) / PRINT_DEPTH;
+            uv.setXY(vertex, u, v);
+          }
+          uv.needsUpdate = true;
+        }
+      }
       if (position instanceof BufferAttribute && normal instanceof BufferAttribute) {
-        surfaces.push({ position, normal, flatPosition: position.array.slice(),
-          flatNormal: normal.array.slice() });
+        surfaces.push({
+          position,
+          normal,
+          flatPosition: position.array.slice(),
+          flatNormal: normal.array.slice(),
+          levelY: isPrint ? PAPER_HEIGHT + 0.002 : PAPER_HEIGHT,
+        });
       }
     });
     scrollRef.current = surfaces;
@@ -143,7 +203,7 @@ function Table({ entering, duration, fadeRef }: IntroProps) {
       materials.forEach((material) => material.dispose());
       scrollRef.current = [];
     };
-  }, [model]);
+  }, [model, paperMap]);
 
   const invalidate = useThree((state) => state.invalidate);
   const gl = useThree((state) => state.gl);
@@ -258,6 +318,17 @@ function Table({ entering, duration, fadeRef }: IntroProps) {
     <>
       <primitive object={model} />
       <KfupmPin position={[PIN[0], 0.967, PIN[1]]} turn={0.3} />
+      {/* Flat high-resolution map over Building 57, matching the 3D world's ground plane pixel-for-pixel at the cut. */}
+      <mesh
+        ref={sharpMesh}
+        position={[ROOM_B57_X, SHARP_MAP_ROOM_Y, ROOM_B57_Z]}
+        rotation-x={-Math.PI / 2}
+        visible={false}
+        renderOrder={10}
+      >
+        <planeGeometry args={[SHARP_MAP_ROOM_SIZE, SHARP_MAP_ROOM_SIZE]} />
+        <meshBasicMaterial ref={sharpMaterial} map={sharpMap} toneMapped={false} transparent opacity={0} depthWrite={false} fog={false} />
+      </mesh>
       {/* The map starts closed: rolled up and tied with a KFUPM green ribbon and a gold seal. */}
       <group position={[PAPER_X, PAPER_HEIGHT + SCROLL_RADIUS, PAPER_BACK]}>
         <group ref={ribbon}>
