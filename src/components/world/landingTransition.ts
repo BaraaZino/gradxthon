@@ -5,7 +5,7 @@ import { poseOf, type Pose } from './camera';
 import { PLACES, type Shot } from './layout';
 
 /** Duration of the full stop 0 <-> 1 landing entrance trip, in seconds. */
-export const LANDING_TRIP_SECONDS = 2.2;
+export const LANDING_TRIP_SECONDS = 3.2;
 
 /** Fraction of the stop 0 <-> 1 trip where the top-down paper cuts seamlessly to the 3D campus world. */
 export const LANDING_CUT = 0.5;

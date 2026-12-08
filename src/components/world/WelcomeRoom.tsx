@@ -353,11 +353,11 @@ function Table({ motion, reducedMotion, roomRef }: TableProps) {
     const cutOffsetX = view.width / 2 - (area.left + area.width / 2);
     const cutOffsetY = view.height / 2 - (area.top + area.height / 2);
 
-    // Centre the target on the map early and keep momentum through the cut so the camera never stalls above Building 57.
-    const uTarget = smoother(t, 0.04, 0.28);
-    const uAz = smoother(t, 0.05, 0.36);
-    const uElev = smoother(t, 0.05, 0.4);
-    const uDist = MathUtils.smoothstep(t, 0.08, LANDING_CUT);
+    // Centre the target on the map early so the camera glides straight over the unrolling campus instead of bare tabletop wood.
+    const uTarget = smoother(t, 0.04, 0.3);
+    const uAz = smoother(t, 0.05, 0.38);
+    const uElev = smoother(t, 0.05, 0.42);
+    const uDist = smoother(t, 0.1, LANDING_CUT);
 
     target.current.copy(OVERVIEW).lerp(cutPose.target, uTarget);
     const azimuth = MathUtils.lerp(restAzimuth, cutPose.azimuth, uAz);
