@@ -45,6 +45,8 @@ export function Journey() {
    * frame is ready before the entrance reaches the cut.
    */
   const [warm, setWarm] = useState(false);
+  /** Heavy later-station scenes (CampusBoard 2048px map, Stadium + 2,986 seats) mount after the landing entrance settles so 0 -> 1 never hitches. */
+  const [allScenesReady, setAllScenesReady] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLElement>(null);
   const fadeBandRef = useRef<HTMLDivElement>(null);
@@ -80,6 +82,15 @@ export function Journey() {
 
   const intro = active === 0;
   const keepRoom = reducedMotion ? active === 0 : active <= 1;
+  const loadAllScenes = allScenesReady || flying || active >= 2 || reducedMotion;
+
+  // Once the user arrives on Station 1, wait for the landing glide to finish (~1.8s past active=1) before mounting later scenes.
+  useEffect(() => {
+    if (allScenesReady || active === 0) return;
+    if (flying || active >= 2 || reducedMotion) return;
+    const timer = setTimeout(() => setAllScenesReady(true), 1900);
+    return () => clearTimeout(timer);
+  }, [active, allScenesReady, flying, reducedMotion]);
   const activeStation = active > 0 ? stations[active - 1] : null;
   const activeStationId = activeStation?.id ?? null;
   const onStadium = activeStationId !== null && STADIUM_STATIONS.has(activeStationId);
@@ -171,6 +182,7 @@ export function Journey() {
               stadiumView={effectiveStadiumView}
               reducedMotion={reducedMotion}
               paused={intro && !reducedMotion}
+              loadAllScenes={loadAllScenes}
               onReady={onWorldReady}
             />
           </SceneBoundary>

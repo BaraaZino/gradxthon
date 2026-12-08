@@ -7,8 +7,8 @@ import { PLACES, type Shot } from './layout';
 /** Duration of the full stop 0 <-> 1 landing entrance trip, in seconds. */
 export const LANDING_TRIP_SECONDS = 3.2;
 
-/** Fraction of the stop 0 <-> 1 trip where the top-down paper cuts seamlessly to the 3D campus world. */
-export const LANDING_CUT = 0.5;
+/** Fraction of the stop 0 <-> 1 trip where the top-down paper cuts seamlessly to the 3D campus world (matches gateTransition.ts, cleanly separate from active=1 at 0.50). */
+export const LANDING_CUT = 0.44;
 
 /** Board metres directly under the middle of Building 57's 3D model. */
 export const LANDING_CENTER_M: MetrePoint = [240, -955];
@@ -127,7 +127,7 @@ export function landingRise(motion: JourneyMotion, reducedMotion: boolean): numb
   const t = landingTransitionProgress(motion, reducedMotion);
   if (t === null) return 1;
   if (t <= LANDING_CUT) return 0.001;
-  return MathUtils.lerp(0.001, 1, easeOut((t - LANDING_CUT) / 0.22, 1.8));
+  return MathUtils.lerp(0.001, 1, easeOut((t - LANDING_CUT) / 0.28, 1.8));
 }
 
 /** Opacity (`0..1`) of the crisp flat map laid on the world ground at Building 57. Drawn at `1` at/before the cut so the pre-rendered cut frame is ready. */
@@ -140,26 +140,26 @@ export function landingMapOpacity(motion: JourneyMotion, reducedMotion: boolean)
 
 /** Opacity (`0..1`) of the flat sharp map plane over the tabletop paper inside the welcome room. */
 export function roomSharpMapOpacity(t: number): number {
-  return MathUtils.smoothstep(t, 0.26, 0.44);
+  return MathUtils.smoothstep(t, 0.24, 0.4);
 }
 
 /** How flat the tabletop paper relaxes (`0..1`) as the camera closes in and the sharp map fades in. */
 export function paperFlatten(t: number): number {
-  return MathUtils.smootherstep(t, 0.22, 0.36);
+  return MathUtils.smootherstep(t, 0.2, 0.34);
 }
 
 /** Smooth scale (`0..1`) for the sky clouds so they stay clear of the top-down map lens and emerge as the camera tilts. */
 export function landingCloudScale(motion: JourneyMotion, reducedMotion: boolean): number {
   const t = landingTransitionProgress(motion, reducedMotion);
   if (t === null) return 1;
-  if (t < 0.52) return 0;
-  return MathUtils.smoothstep(t, 0.52, 0.8);
+  if (t < 0.48) return 0;
+  return MathUtils.smoothstep(t, 0.48, 0.78);
 }
 
 /** Keeps the ground path arrows hidden until the flat map has mostly dissolved into grass. */
 export function landingLineVisible(motion: JourneyMotion, reducedMotion: boolean): boolean {
   const t = landingTransitionProgress(motion, reducedMotion);
-  return t === null || t > 0.66;
+  return t === null || t > 0.64;
 }
 
 /** Geometric interpolation for camera distances across wide zoom ratios, giving constant perceptual zoom speed. */

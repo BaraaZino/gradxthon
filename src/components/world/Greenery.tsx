@@ -92,7 +92,7 @@ export function Greenery({ motion, reducedMotion }: { motion: JourneyMotion; red
     group.current.visible = scaleY > 0.005;
   });
   return (
-    <group ref={group}>
+    <group ref={group} userData={{ landingWarmup: true }}>
       <Scatter geometry={treeGeometry} places={trees} castShadow />
       <Scatter geometry={bush} places={bushes} />
     </group>

@@ -130,7 +130,7 @@ function Table({ motion, reducedMotion, roomRef }: TableProps) {
   const { scene } = useLoader(GLTFLoader, MODEL);
   const model = useMemo(() => scene.clone(true), [scene]);
   const paperMap = useMemo(
-    () => drawLandingPaperMap(1536, Math.round(1536 * (PRINT_DEPTH / PRINT_WIDTH)), PAPER_BOUNDS_M, BUILDING57_OVERRIDE),
+    () => drawLandingPaperMap(1024, Math.round(1024 * (PRINT_DEPTH / PRINT_WIDTH)), PAPER_BOUNDS_M, BUILDING57_OVERRIDE),
     [],
   );
   const sharpMap = useMemo(
@@ -224,6 +224,16 @@ function Table({ motion, reducedMotion, roomRef }: TableProps) {
   const orbit = useRef({ offset: new Vector3(), spherical: new Spherical() });
   const last = useRef(0);
   const drawnCut = useRef(false);
+  const viewMetrics = useMemo(() => {
+    const cutPose = poseOf(CUT_ROOM_SHOT, size.width, size.height);
+    const area = freeArea(size.width, size.height);
+    return {
+      rest: restFraming(size.width, size.height),
+      cutPose,
+      cutOffsetX: size.width / 2 - (area.left + area.width / 2),
+      cutOffsetY: size.height / 2 - (area.top + area.height / 2),
+    };
+  }, [size.width, size.height]);
 
   // If the viewport resizes while parked at station 1, re-render one fresh cut frame so going back stays matched.
   useEffect(() => {
@@ -290,7 +300,7 @@ function Table({ motion, reducedMotion, roomRef }: TableProps) {
     };
   }, [gl, invalidate, motion]);
 
-  useFrame(({ camera, size: view }) => {
+  useFrame(({ camera, gl: renderer, size: view }) => {
     const now = performance.now();
     const delta = Math.min(0.1, last.current ? (now - last.current) / 1000 : 1 / 60);
     last.current = now;
@@ -305,33 +315,38 @@ function Table({ motion, reducedMotion, roomRef }: TableProps) {
     const t = reducedMotion ? 0 : MathUtils.clamp(raw, 0, LANDING_CUT);
     if (pastCut) drawnCut.current = true;
 
-    // 0 -> 0.10: ribbon slips off.
-    const untie = smoother(t, 0, 0.1);
+    // 0 -> 0.09: ribbon slips off.
+    const untie = smoother(t, 0, 0.09);
     if (ribbon.current) {
       ribbon.current.visible = untie < 1;
       ribbon.current.position.y = untie * 0.06;
       ribbon.current.scale.setScalar(1 - untie * 0.6);
     }
 
-    // 0.04 -> 0.32: scroll unrolls; 0.25 -> 0.38: waves relax flat under the sharp map plane.
-    const opening = smoother(t, 0.04, 0.32);
+    // 0.04 -> 0.28: scroll unrolls; 0.20 -> 0.34: waves relax flat under the sharp map plane.
+    const opening = smoother(t, 0.04, 0.28);
     const flatten = paperFlatten(t);
-    if (opening !== openingRef.current || flatten !== flattenRef.current) {
+    const geometryChanged = opening !== openingRef.current || flatten !== flattenRef.current;
+    if (geometryChanged) {
       openingRef.current = opening;
       flattenRef.current = flatten;
       unroll(scrollRef.current, opening, flatten);
     }
+    // Only refresh the tabletop shadow map when the scroll or ribbon is actually moving (saves full shadow pass during dive).
+    const shadowsMoving = geometryChanged || (untie > 0 && untie < 1);
+    renderer.shadowMap.autoUpdate = shadowsMoving;
+    if (shadowsMoving) renderer.shadowMap.needsUpdate = true;
 
-    // 0.30 -> 0.45: crisp high-resolution map fades in over the tabletop print.
+    // 0.24 -> 0.40: crisp high-resolution map fades in over the tabletop print.
     const sharpOpacity = roomSharpMapOpacity(t);
     if (sharpMesh.current) sharpMesh.current.visible = sharpOpacity > 0.002;
     if (sharpMaterial.current) sharpMaterial.current.opacity = sharpOpacity;
 
     // Visitor drag/lean eases in at rest and settles completely to zero before the cut.
     const state = turn.current;
-    const settle = 1 - smoother(t, 0, 0.16);
+    const settle = 1 - smoother(t, 0, 0.14);
     const ease = 1 - Math.exp(-6 * delta);
-    if (t >= 0.2) {
+    if (t >= 0.18) {
       state.shownYaw = state.shownPitch = 0;
     } else {
       state.shownYaw += ((state.yaw + state.leanYaw) * settle - state.shownYaw) * ease;
@@ -339,7 +354,8 @@ function Table({ motion, reducedMotion, roomRef }: TableProps) {
     }
 
     // Rest pose beside (or above) the landing card, smoothly rising above the map and zooming straight into CUT_ROOM_SHOT.
-    const { fit, offsetX: restOffsetX, offsetY: restOffsetY } = restFraming(view.width, view.height);
+    const { rest, cutPose, cutOffsetX, cutOffsetY } = viewMetrics;
+    const { fit, offsetX: restOffsetX, offsetY: restOffsetY } = rest;
     const { offset, spherical } = orbit.current;
     offset.copy(SEAT).sub(OVERVIEW).multiplyScalar(fit);
     spherical.setFromVector3(offset);
@@ -350,16 +366,11 @@ function Table({ motion, reducedMotion, roomRef }: TableProps) {
     const restElevation = Math.PI / 2 - spherical.phi;
     const restDistance = spherical.radius;
 
-    const cutPose = poseOf(CUT_ROOM_SHOT, view.width, view.height);
-    const area = freeArea(view.width, view.height);
-    const cutOffsetX = view.width / 2 - (area.left + area.width / 2);
-    const cutOffsetY = view.height / 2 - (area.top + area.height / 2);
-
     // Centre the target on the map early and match zoom velocity across LANDING_CUT so the camera flows right through with zero pause.
-    const uTarget = smoother(t, 0.04, 0.34);
-    const uAz = smoother(t, 0.05, 0.4);
-    const uElev = smoother(t, 0.05, 0.44);
-    const distStart = 0.08;
+    const uTarget = smoother(t, 0.04, 0.3);
+    const uAz = smoother(t, 0.05, 0.36);
+    const uElev = smoother(t, 0.05, 0.4);
+    const distStart = 0.06;
     const distSpan = LANDING_CUT - distStart;
     const logRatio = Math.max(0.5, Math.log(restDistance / cutPose.distance));
     const endSlope = MathUtils.clamp((CUT_LOG_ZOOM_SPEED * distSpan) / logRatio, 0.4, 1.4);
@@ -386,11 +397,13 @@ function Table({ motion, reducedMotion, roomRef }: TableProps) {
       view.height,
     );
 
-    const turning = !pastCut && t < 0.2 && (
+    const turning = !pastCut && t < 0.18 && (
       Math.abs(state.shownYaw - (state.yaw + state.leanYaw) * settle) > 0.0005 ||
       Math.abs(state.shownPitch - (state.pitch + state.leanPitch) * settle) > 0.0005
     );
-    if (turning) invalidate();
+    // Stay locked to VSync while actively moving through the entrance instead of relying on cross-rAF invalidation.
+    const diving = !pastCut && t > 0.0005;
+    if (diving || turning) invalidate();
     else last.current = 0;
   });
 
@@ -447,7 +460,7 @@ function DeskLight() {
       penumbra={0.75}
       decay={1.6}
       castShadow
-      shadow-mapSize={[2048, 2048]}
+      shadow-mapSize={[1024, 1024]}
       shadow-camera-near={0.5}
       shadow-camera-far={7}
       shadow-bias={-0.0002}

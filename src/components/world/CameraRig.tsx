@@ -89,6 +89,8 @@ export function CameraRig({ motion, profile, stadiumView, reducedMotion }: Props
         } else {
           motion.settleView(1 - Math.exp(-16 * delta));
         }
+        // Between LANDING_CUT (0.44) and active=1 (0.50), World is still in demand mode: stay VSync-locked until frameloop='always' kicks in.
+        if (landingT >= LANDING_CUT && landingT < 0.52) invalidate();
       } else {
         const inGateTrip = !reducedMotion && Math.min(motion.current, motion.target) >= BUSES_STOP - 0.01 && Math.max(motion.current, motion.target) <= GATE_STOP + 0.01 && Math.abs(motion.target - motion.current) > 0.0005;
         const settled = reducedMotion || Math.abs(motion.target - motion.current) < 0.0005;

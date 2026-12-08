@@ -81,7 +81,7 @@ export function Registry({ profile, motion, reducedMotion }: Props) {
   return (
     <group>
       <LandingMapOverlay motion={motion} reducedMotion={reducedMotion} />
-      <group ref={rising}>
+      <group ref={rising} userData={{ landingWarmup: true }}>
         <Plinth radius={13} />
         <Building57 position={[0.8, 0.32, -4.2]} />
 

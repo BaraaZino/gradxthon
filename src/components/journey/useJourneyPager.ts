@@ -155,7 +155,7 @@ export function useJourneyPager(motion: JourneyMotion, reducedMotion: boolean, o
         state.goal = LANDING_CUT;
         state.velocity = 0;
         state.pendingFlight = stop;
-        state.trip = { from: state.position, seconds: LANDING_TRIP_SECONDS * left, started: performance.now() };
+        state.trip = { from: state.position, seconds: LANDING_TRIP_SECONDS * left, started: 0 };
       } else if (Math.abs(state.goal - stop) <= 1.01) {
         state.travel(stop);
       } else {
@@ -204,7 +204,16 @@ export function useJourneyPager(motion: JourneyMotion, reducedMotion: boolean, o
           // Station cards leave in the first third of a trip and arrive in the last, so the scene has the screen while travelling.
           opacity = Math.max(0, 1 - Math.abs(away) * 3);
         }
-        section.style.visibility = opacity > 0.001 ? 'visible' : 'hidden';
+        const visible = opacity > 0.001;
+        if (!visible) {
+          if (section.style.visibility !== 'hidden') {
+            section.style.visibility = 'hidden';
+            section.style.opacity = '0';
+            section.inert = true;
+          }
+          return;
+        }
+        section.style.visibility = 'visible';
         section.style.opacity = String(opacity);
         const shift = i === 0 ? -away * 42 : -away * 26;
         section.style.transform = `translate3d(0, ${shift.toFixed(2)}svh, 0)`;
@@ -250,6 +259,7 @@ export function useJourneyPager(motion: JourneyMotion, reducedMotion: boolean, o
       lastTime = time;
       let holdingAtCut = false;
       if (state.trip && !state.held) {
+        if (!state.trip.started) state.trip.started = time;
         const { from, seconds, started } = state.trip;
         const share = Math.min(1, Math.max(0, time - started) / 1000 / seconds);
         const next = from + (state.goal - from) * share;
@@ -301,7 +311,7 @@ export function useJourneyPager(motion: JourneyMotion, reducedMotion: boolean, o
       if (left < 0.0005) return;
       // A trip already partly done by a drag takes only the time that is left, but never feels abrupt.
       const seconds = Math.max(0.55, tripSeconds(Math.floor(Math.min(stop, state.position)), Math.ceil(Math.max(stop, state.position))) * left);
-      state.trip = { from: state.position, seconds, started: performance.now() };
+      state.trip = { from: state.position, seconds, started: 0 };
       state.wake();
     };
 
