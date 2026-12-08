@@ -29,6 +29,10 @@
   transition: background-color 0.8s ease;
 }
 
+.journey[data-flat] {
+  --fade: 18px;
+}
+
 .world {
   position: fixed;
   inset: 0;

@@ -29,6 +29,8 @@ export class JourneyMotion {
   onMap = false;
   /** Goes up by one each time there is something to celebrate. */
   celebrations = 0;
+  /** The last celebration count already played by the 3D confetti, so remounting from 2D never replays an old burst. */
+  celebrationsShown = 0;
   /** What the camera is looking at, so light and shadows can follow it. */
   readonly focus = { x: 0, y: 0, z: 0, radius: 10, distance: 40 };
   /** Set while a scene moves the camera itself at its stop. */
@@ -76,6 +78,11 @@ export class JourneyMotion {
   celebrate() {
     this.celebrations += 1;
     this.changed();
+  }
+
+  /** Marks all pending celebrations as shown once 3D confetti starts them. */
+  consumeCelebration() {
+    this.celebrationsShown = this.celebrations;
   }
 
   /** Celebrates once the camera reaches the stop, not while it is still on the way. */

@@ -23,7 +23,7 @@ const piece = new Object3D();
 export function Celebration({ motion }: { motion: JourneyMotion }) {
   const group = useRef<Group>(null);
   const mesh = useRef<InstancedMesh>(null);
-  const burst = useRef({ seen: 0, until: 0, amount: 0 });
+  const burst = useRef({ until: 0, amount: 0 });
 
   useLayoutEffect(() => {
     pieces.forEach((_, i) => mesh.current?.setColorAt(i, COLORS[i % COLORS.length]));
@@ -32,7 +32,10 @@ export function Celebration({ motion }: { motion: JourneyMotion }) {
   useFrame(({ camera, clock, size }, delta) => {
     if (!group.current || !mesh.current) return;
     const time = clock.elapsedTime;
-    if (motion.celebrations !== burst.current.seen) burst.current = { ...burst.current, seen: motion.celebrations, until: time + BURST_SECONDS };
+    if (motion.celebrations !== motion.celebrationsShown) {
+      motion.consumeCelebration();
+      burst.current.until = time + BURST_SECONDS;
+    }
     const wanted = time < burst.current.until ? 1 : motion.current > lastStop - 0.4 ? STEADY : 0;
     burst.current.amount += (wanted - burst.current.amount) * Math.min(1, delta * 2.5);
     group.current.visible = burst.current.amount > 0.02;
