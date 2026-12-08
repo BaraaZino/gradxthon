@@ -3,6 +3,7 @@ import { Backpack, CalendarClock, Check, ChevronDown, ChevronRight, Ticket, Tria
 import { GoogleMapsLogo } from '@/components/GoogleMapsLogo';
 import { mapsLink, stations } from '@/lib/data';
 import { factsFor, perkFor, pickedFacts } from '@/lib/facts';
+import { arabicList, gateName } from '@/lib/guests';
 import { stationStatus } from '@/lib/journey';
 import { pickedMarkerStore } from '@/lib/stores';
 import { formatDay, formatShortDay, formatTime, fromRiyadh, timeLeft } from '@/lib/time';
@@ -50,6 +51,25 @@ function Fold({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
+/** The card's top line: where the station sits in the journey, and where its step stands today. */
+export function StationHead({ station, now, isToday }: Omit<Props, 'profile'>) {
+  const status = now === null ? 'upcoming' : stationStatus(station, now);
+  // One countdown at a time: to the step's start until it opens, then to its deadline, further down the card.
+  const untilStart = status === 'upcoming' && now !== null ? timeLeft(now, fromRiyadh(station.opens_at)) : null;
+  return (
+    <div className={styles.head}>
+      <p className={styles.place}>
+        المحطة {station.order} من {stations.length}
+        <span>{station.phase}</span>
+      </p>
+      <p className={styles.status} data-status={isToday ? 'today' : status}>
+        {statusText(station, now, isToday)}
+        {untilStart && <span className={styles.count}>بعد {untilStart}</span>}
+      </p>
+    </div>
+  );
+}
+
 /**
  * One station, in the order a graduate asks: the answer, the next date, what to do now and what to bring. What only
  * some need, such as the dress code or the guests' gates, folds away under its own name. On a phone the card has half
@@ -65,22 +85,11 @@ export function StationCard({ station, profile, now, isToday }: Props) {
   const details = profile && (profile.gender === 'ذكر' ? station.male : station.female);
   const deadline = station.next_deadline && { ...station.next_deadline, time: fromRiyadh(station.next_deadline.at) };
   const status = now === null ? 'upcoming' : stationStatus(station, now);
-  // One countdown at a time: to the step's start until it opens, then to its deadline.
-  const untilStart = status === 'upcoming' && now !== null ? timeLeft(now, fromRiyadh(station.opens_at)) : null;
   const left = deadline && status === 'open' && now !== null ? timeLeft(now, deadline.time) : null;
 
   return (
     <article className={styles.card} data-card>
-      <div className={styles.head}>
-        <p className={styles.place}>
-          المحطة {station.order} من {stations.length}
-          <span>{station.phase}</span>
-        </p>
-        <p className={styles.status} data-status={isToday ? 'today' : status}>
-          {statusText(station, now, isToday)}
-          {untilStart && <span className={styles.count}>بعد {untilStart}</span>}
-        </p>
-      </div>
+      <StationHead station={station} now={now} isToday={isToday} />
       <h2 className={styles.question}>{station.question}</h2>
 
       {facts.length > 0 && (
@@ -197,15 +206,17 @@ export function StationCard({ station, profile, now, isToday }: Props) {
       {station.guests && (
         <Fold title="بوابات ضيوفك">
           <dl className={styles.gates}>
-            {Object.entries(station.guests.stadium_gates).map(([who, gate]) => (
-              <div key={who}>
-                <dt>{who}</dt>
-                <dd>{gate}</dd>
+            {station.guests.stadium_gates.map((kind) => (
+              <div key={kind.kind}>
+                <dt>{kind.group}</dt>
+                <dd>{gateName(kind)}</dd>
               </div>
             ))}
           </dl>
-          <p>{station.guests.arrival}</p>
-          <p>{station.guests.activities}</p>
+          <p>يبدأ استقبال الضيوف والفعاليات الساعة {formatTime(fromRiyadh(station.guests.arrival))}.</p>
+          <p>
+            {station.guests.activities.where}: {arabicList(station.guests.activities.items)}.
+          </p>
         </Fold>
       )}
     </article>

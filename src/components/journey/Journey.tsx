@@ -5,7 +5,7 @@ import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { StadiumViewMode } from '@/components/world/layout';
 import { StadiumMap2D } from '@/components/world/StadiumMap2D';
-import { collegeByCode, GRADUATE_STATION, phases, shortCollegeName, stations } from '@/lib/data';
+import { collegeByCode, GRADUATE_STATION, INVITATIONS_STATION, phases, shortCollegeName, stations } from '@/lib/data';
 import { currentStationIndex } from '@/lib/journey';
 import { JourneyMotion } from '@/lib/motion';
 import { previewTimeStore, profileStore, useNow, useReducedMotion } from '@/lib/stores';
@@ -13,6 +13,7 @@ import { ceremonyStart, formatShortDay, timeLeft } from '@/lib/time';
 import type { Profile } from '@/lib/types';
 import { DateDialog, StationListDialog } from './Dialogs';
 import { GraduateCard } from './GraduateCard';
+import { InvitationsCard } from './InvitationsCard';
 import styles from './Journey.module.css';
 import { RibbonBar } from './RibbonBar';
 import { SceneBoundary } from './SceneBoundary';
@@ -286,6 +287,8 @@ export function Journey() {
               <div id={`${station.id}-card`} className={styles.cardWrap} data-tucked={tucked || undefined} inert={tucked}>
                 {station.id === GRADUATE_STATION ? (
                   <GraduateCard station={station} profile={profile} now={now} onConfirm={() => motion.celebrate()} />
+                ) : station.id === INVITATIONS_STATION ? (
+                  <InvitationsCard station={station} profile={profile} now={now} isToday={i === today} />
                 ) : (
                   <StationCard station={station} profile={profile} now={now} isToday={i === today} />
                 )}
