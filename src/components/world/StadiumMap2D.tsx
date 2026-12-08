@@ -3,7 +3,7 @@
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { BUILDING_54_M, CAR_PARK_54_POLY_M, CROSSING_M, NEIGHBOR_BUILDINGS_M, REAL_ROADS_M } from '@/lib/campusCoord';
 import { collegeByCode } from '@/lib/data';
-import { PROCESSION_M, ROADS_M, SE_TUNNEL, STADIUM_M, SW_TUNNEL, type MetrePoint } from '@/lib/routes';
+import { PROCESSION_M, ROADS_M, SE_TUNNEL, SIDEWALK_M, STADIUM_M, SW_TUNNEL, type MetrePoint } from '@/lib/routes';
 import { seatZones, STAGE_METRES, zoneOf } from '@/lib/seating';
 import { stadiumMapView } from '@/lib/stadiumMap';
 import type { Profile } from '@/lib/types';
@@ -31,9 +31,15 @@ const ground = (
     <path d={pathD(CAR_PARK_54_POLY_M, true)} fill="#66737d" opacity={0.55} />
     <g fill="none" stroke="#4c5a66" strokeLinecap="round" strokeLinejoin="round">
       <path d={pathD(ROADS_M.schools)} strokeWidth={11} />
-      <path d={pathD(ROADS_M.access)} strokeWidth={8.5} />
       {REAL_ROADS_M.extra.map((road, i) => (
         <path key={i} d={pathD(road.points)} strokeWidth={road.widthM} opacity={0.85} />
+      ))}
+    </g>
+    {/* Perimeter pedestrian sidewalk and branches to gates 1, 2 and 4 */}
+    <g fill="none" stroke="#dfd2ba" strokeLinecap="round" strokeLinejoin="round">
+      <path d={pathD(SIDEWALK_M.main)} strokeWidth={3.6} />
+      {SIDEWALK_M.branches.map((branch, i) => (
+        <path key={i} d={pathD(branch)} strokeWidth={3.2} />
       ))}
     </g>
     {/* Pedestrian crossing across Schools Rd */}

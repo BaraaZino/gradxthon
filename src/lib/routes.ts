@@ -84,18 +84,18 @@ export const STADIUM_GATES: GateSpec[] = [
     id: 1,
     name: gateName(1, 'البوابة الغربية'),
     role: 'الضيوف العوائل',
-    at: ovalEdgeM('west', -46, STADIUM_M.standsOuter),
-    outer: ovalEdgeM('west', -46, STADIUM_M.standsOuter + 10),
-    facing: Math.atan2(-Math.cos(-46 * DEG), Math.sin(-46 * DEG)),
+    at: ovalEdgeM('west', -67, STADIUM_M.standsOuter),
+    outer: ovalEdgeM('west', -67, STADIUM_M.standsOuter + 10),
+    facing: Math.atan2(-Math.cos(-67 * DEG), Math.sin(-67 * DEG)),
     isGraduates: false,
   },
   {
     id: 2,
     name: gateName(2, 'البوابة الشمالية'),
     role: 'الضيوف الأفراد',
-    at: ovalEdgeM('east', -46, STADIUM_M.standsOuter),
-    outer: ovalEdgeM('east', -46, STADIUM_M.standsOuter + 10),
-    facing: Math.atan2(Math.cos(-46 * DEG), Math.sin(-46 * DEG)),
+    at: ovalEdgeM('east', -63, STADIUM_M.standsOuter),
+    outer: ovalEdgeM('east', -63, STADIUM_M.standsOuter + 10),
+    facing: Math.atan2(Math.cos(-63 * DEG), Math.sin(-63 * DEG)),
     isGraduates: false,
   },
   {
@@ -112,9 +112,9 @@ export const STADIUM_GATES: GateSpec[] = [
     id: 4,
     name: gateName(4, 'البوابة الجنوبية'),
     role: 'ذوو الإعاقة',
-    at: [-24, STADIUM_M.standsOuter],
-    outer: [-24, STADIUM_M.standsOuter + 12],
-    facing: 0,
+    at: ovalEdgeM('west', 66, STADIUM_M.standsOuter),
+    outer: ovalEdgeM('west', 66, STADIUM_M.standsOuter + 10),
+    facing: Math.atan2(-Math.cos(66 * DEG), Math.sin(66 * DEG)),
     isGraduates: false,
   },
 ];
@@ -134,10 +134,37 @@ export const STADIUM_EXITS: Record<Gender, { name: string; inner: MetrePoint; ou
   },
 };
 
-/** The real OpenStreetMap roads around Building 36, in stadium-local metres (derived from board.json). */
-export const ROADS_M: { schools: MetrePoint[]; access: MetrePoint[] } = {
+/** Primary Schools Rd carriageway around Building 36, in stadium-local metres (derived from board.json). */
+export const ROADS_M: { schools: MetrePoint[] } = {
   schools: REAL_ROADS_M.schools,
-  access: REAL_ROADS_M.access,
+};
+
+/** Perimeter pedestrian sidewalk wrapping north and west around the stadium, with branches into gates 1, 2 and 4. */
+export const SIDEWALK_M: { main: MetrePoint[]; branches: MetrePoint[][] } = {
+  main: [
+    [130, 56],
+    [131, 42],
+    [135, 9],
+    [135, -16],
+    [127, -46],
+    [106, -74],
+    [81, -92],
+    [62, -104],
+    [40, -112],
+    [-17, -115],
+    [-74, -118],
+    [-113, -118],
+    [-129, -110],
+    [-153, -63],
+    [-166, -33],
+    [-170, -5],
+    [-173, 12],
+  ],
+  branches: [
+    [[81, -92], STADIUM_GATES[1].at],
+    [[-74, -118], STADIUM_GATES[0].at],
+    [[-70.8, 88.5], STADIUM_GATES[3].at],
+  ],
 };
 
 export const mToWorld = ([x, z]: MetrePoint): [number, number] => [x * SCALE, z * SCALE];

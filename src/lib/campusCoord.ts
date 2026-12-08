@@ -215,31 +215,25 @@ export interface RoadLineM {
   dashed?: boolean;
 }
 
-/** Real roads around Building 36 and Building 54 extracted from board.json and nudged clear of the stands. */
+/** Real roads around Building 36, Building 54, and the KFUPM Main Gate extracted from board.json. */
 function derivePrecinctRoads() {
   const roadAt = (index: number) => {
     const entry = board.roads[index];
     return entry ? flatToStadium(entry.slice(1)) : [];
   };
 
-  // Schools Rd northbound (R#93) & southbound (R#120) — trimmed right past University Blvd junction so they stay well clear of Invitations
-  const schoolsNorth = clipPolyline(roadAt(93), -125, 205, 0, 115).map(clearStadium);
-  const schoolsSouth = clipPolyline(roadAt(120), -135, 205, 5, 120).map(clearStadium);
+  // Schools Rd northbound (R#93) & southbound (R#120), continuing just past the University Blvd junction
+  const schoolsNorth = [[248, -24] as MetrePoint, ...clipPolyline(roadAt(93), -135, 225, -10, 115)].map(clearStadium);
+  const schoolsSouth = [...clipPolyline(roadAt(120), -135, 225, -10, 120), [254, -15] as MetrePoint].map(clearStadium);
 
-  // Stadium Access Rd wrapping the west and north of Building 36 (R#204 -> R#205 -> R#208 -> connector to Schools Rd)
-  const accessWest = [
-    ...roadAt(204).reverse(),
-    ...roadAt(205).slice(2),
-    ...roadAt(208),
-    [118, -86] as MetrePoint,
-    [168, -44] as MetrePoint,
-    [199, 1] as MetrePoint,
-  ].map(clearStadium);
+  // Short SW connector road from Schools Rd (board road 204), kept as a real asphalt road
+  const swConnector = roadAt(204).map(clearStadium);
 
-  // University Blvd (north-east background beyond the car park, R#4 — stops just past the Schools Rd junction)
-  const universityBlvd = clipPolyline(roadAt(4), 175, 275, -18, 115);
+  // Both carriageways of University Blvd (R#4 southbound, R#121 northbound) framing the University Gate junction
+  const universityBlvdSouth = clipPolyline(roadAt(4), 115, 275, -120, 115);
+  const universityBlvdNorth = clipPolyline(roadAt(121), 115, 275, -125, 115);
 
-  // Car park access lanes & connector by Building 54 (R#105, R#109, R#114, R#119, R#221, R#222)
+  // Car park access lanes & slip lane by Building 54 (R#105, R#109, R#114, R#119, R#221, R#222)
   const carParkLanes: RoadLineM[] = [
     { points: roadAt(221), widthM: 7.2 },
     { points: roadAt(222), widthM: 6.8 },
@@ -251,16 +245,24 @@ function derivePrecinctRoads() {
 
   return {
     schools: schoolsNorth,
-    access: accessWest,
     extra: [
       { points: schoolsSouth, widthM: 8.5, dashed: true },
-      { points: universityBlvd, widthM: 12.0, dashed: true },
+      { points: swConnector, widthM: 7.8, dashed: true },
+      { points: universityBlvdSouth, widthM: 11.5, dashed: true },
+      { points: universityBlvdNorth, widthM: 11.5, dashed: true },
       ...carParkLanes,
     ] as RoadLineM[],
   };
 }
 
 export const REAL_ROADS_M = derivePrecinctRoads();
+
+/** KFUPM Main University Gate (بوابة الجامعة) spanning both Schools Rd carriageways NE of East Gate (3). */
+export const UNIVERSITY_GATE_M = {
+  center: [166.1, 32.5] as MetrePoint,
+  /** Local +z faces SW along Schools Rd toward East Gate; local +x spans SE across both carriageways. */
+  rotationY: Math.atan2(-0.806, 0.592),
+};
 
 /** Car park apron polygon between Building 54, University Blvd, and Schools Rd, derived from the OSM lanes. */
 export const CAR_PARK_54_POLY_M: MetrePoint[] = [

@@ -1,9 +1,9 @@
 import { useFrame } from '@react-three/fiber';
 import { useLayoutEffect, useRef } from 'react';
 import { Group, IcosahedronGeometry, InstancedMesh, Object3D, type BufferGeometry } from 'three';
-import { BUILDING_54_M, CAR_PARK_54_POLY_M, NEIGHBOR_BUILDINGS_M, REAL_ROADS_M } from '@/lib/campusCoord';
+import { BUILDING_54_M, CAR_PARK_54_POLY_M, NEIGHBOR_BUILDINGS_M, REAL_ROADS_M, UNIVERSITY_GATE_M } from '@/lib/campusCoord';
 import type { JourneyMotion } from '@/lib/motion';
-import { gateArrivalMetres, mToWorld, ROADS_M, type MetrePoint } from '@/lib/routes';
+import { gateArrivalMetres, mToWorld, ROADS_M, SIDEWALK_M, type MetrePoint } from '@/lib/routes';
 import { precinctRise } from './gateTransition';
 import { COLORS, model, treeGeometry, vertexPaint } from './kit';
 import { BOARD, inStadium, LINE, PLACES, STADIUM, type Point } from './layout';
@@ -20,14 +20,16 @@ const random = (seed: number) => {
   return value - Math.floor(value);
 };
 
-/** The roads around the stadium and the graduates' way in, as lines on the ground. */
+/** The roads, perimeter sidewalk and the graduates' way in, as lines on the ground. */
 const roads = [
   ROADS_M.schools,
-  ROADS_M.access,
+  SIDEWALK_M.main,
+  ...SIDEWALK_M.branches,
   ...REAL_ROADS_M.extra.map(({ points }) => points),
   gateArrivalMetres(),
 ].map((points) => GroundPath.rounded(points.map((point) => inStadium(mToWorld(point)))));
 const ROADSIDE = 4;
+const uniGateWorld = inStadium(mToWorld(UNIVERSITY_GATE_M.center));
 
 /** Axis-aligned footprints (with margin) for real Building 54, closed Building 60, neighbours, and the car park. */
 const footprintBoxes = [BUILDING_54_M.corners, CAR_PARK_54_POLY_M, ...NEIGHBOR_BUILDINGS_M.map(({ outline }) => outline)].map(
@@ -49,6 +51,7 @@ const clear = (x: number, z: number) => {
   if (Math.hypot(Math.max(0, Math.abs(x - stadium[0]) - STADIUM.straight), z - stadium[1]) < STADIUM.outer + 12) return false;
   if (Math.max(Math.abs(x - board[0]), Math.abs(z - board[1])) < BOARD.size / 2 + 3) return false;
   if (footprintBoxes.some((b) => x >= b.minX && x <= b.maxX && z >= b.minZ && z <= b.maxZ)) return false;
+  if (Math.hypot(x - uniGateWorld[0], z - uniGateWorld[1]) < 8.5) return false;
   if (roads.some((road) => road.closestTo([x, z]).gap < ROADSIDE)) return false;
   if (Object.values(others).some(([px, pz]) => Math.hypot(x - px, z - pz) < 14)) return false;
   return LINE.every(({ point: [px, pz] }) => Math.hypot(x - px, z - pz) > 9);
