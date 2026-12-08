@@ -27,6 +27,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { GoogleMapsLogo } from '@/components/GoogleMapsLogo';
 import board from '@/data/board.json';
 import { mapsLink, stations, transport } from '@/lib/data';
+import { placesOn } from '@/lib/facts';
 import { pickedMarkerStore } from '@/lib/stores';
 import type { JourneyMotion } from '@/lib/motion';
 import type { Gender } from '@/lib/types';
@@ -170,7 +171,7 @@ const shownInScene = (object: Object3D | null) => {
 };
 
 /**
- * On a phone the link to a bus stop in Google Maps sits beside its marker, mirroring the name tag on the other side: just the logo
+ * On a phone the link to a car park or bus stop in Google Maps sits beside its marker, mirroring the name tag on the other side: just the logo
  * on a white disc as tall as the tag. A clear border around it makes it easier to tap than it looks.
  */
 const MAPS_LINK: React.CSSProperties = {
@@ -194,7 +195,7 @@ if (typeof window !== 'undefined') window.addEventListener('pointerdown', (event
 
 /**
  * A marker on a short pin, facing the camera and the same size on screen at any distance. Its name shows while a mouse points at
- * it and stays once it is picked, by a click or a tap, until the next one. On a phone a picked bus stop also offers Google Maps.
+ * it and stays once it is picked, by a click or a tap, until the next one. On a phone a picked car park or bus stop also offers Google Maps.
  */
 function Marker({ point: [x, z], icon, label, color, pixels = 30, href }: { point: Point; icon: Icon; label: string; color: string; pixels?: number; href?: string }) {
   const picture = useMemo(() => iconTexture(icon, color), [icon, color]);
@@ -365,12 +366,13 @@ function Lots({ gender, shown }: { gender: Gender; shown: RefObject<number> }) {
   // Each lot is tinted by the whole shapes it covers on the map, worked out by scripts/board.py.
   const lots = board.lots[gender];
   const outlines = useMemo(() => lots.flatMap(({ outlines }) => outlines.map(pairs)), [lots]);
+  const inGoogleMaps = new Map(placesOn('parking', gender).map((place) => [place.label, mapsLink(place)]));
   return (
     <>
       <Tint outlines={outlines} color={YOURS} shown={shown} />
       <Shown shown={shown} above={0.6}>
         {lots.map(({ name, pin: [x, z] }) => (
-          <Marker key={`${name}-${x}-${z}`} point={fromBoardMetres(x, z)} icon="parking" label={`مواقف ${name}`} color={YOURS} pixels={26} />
+          <Marker key={`${name}-${x}-${z}`} point={fromBoardMetres(x, z)} icon="parking" label={`مواقف ${name}`} color={YOURS} pixels={26} href={inGoogleMaps.get(`مواقف ${name}`)} />
         ))}
       </Shown>
     </>
@@ -384,7 +386,7 @@ function Buses({ gender, shown }: { gender: Gender; shown: RefObject<number> }) 
   const routes = useMemo(() => lines.map(({ path }) => band(pairs(path), LINE_WIDTH, TOP + 0.04)), [lines]);
   const walks = useMemo(() => board.walks[gender].map((path) => band(pairs(path), WALK_WIDTH, TOP + 0.05)), [gender]);
   // Lines that end at the same place share one drop-off marker.
-  const inGoogleMaps = new Map(transport[gender].lines.flatMap(({ stops }) => stops).map((stop) => [stop.label, mapsLink(stop)]));
+  const inGoogleMaps = new Map(placesOn('buses', gender).map((place) => [place.label, mapsLink(place)]));
   const dropoffs = lines.map(({ dropoff }) => dropoff).filter((dropoff, i, all) => all.findIndex(({ at }) => at[0] === dropoff.at[0] && at[1] === dropoff.at[1]) === i);
   useFrame(({ clock }) => {
     for (const material of [ride, walk]) {

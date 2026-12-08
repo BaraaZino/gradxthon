@@ -63,8 +63,8 @@ function createValue<T>() {
 }
 
 /**
- * The marker picked on the campus map, by its name: its name stays shown, and a picked bus stop fills the buses card. Picked by a
- * finger, a bus stop also shows its Google Maps link beside it.
+ * The marker picked on the campus map, by its name: its name stays shown, and a picked car park or bus stop fills its card. Picked by a
+ * finger, it also shows its Google Maps link beside it.
  */
 export const pickedMarkerStore = createValue<{ label: string; touch: boolean }>();
 
