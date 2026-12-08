@@ -1,5 +1,5 @@
 import type { ThreeElements } from '@react-three/fiber';
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import {
   BoxGeometry,
   BufferAttribute,
@@ -170,6 +170,8 @@ export function Sign({ width, height, lines, background = COLORS.white, backgrou
     result.anisotropy = 4;
     return result;
   }, [width, height, content, background, backgroundEnd]);
+  // Text that changes, such as a guest's name as it is typed, makes a new texture each time; the old one is freed.
+  useEffect(() => () => texture.dispose(), [texture]);
   return (
     <mesh {...props}>
       <planeGeometry args={[width, height]} />

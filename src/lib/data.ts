@@ -8,10 +8,15 @@ export const meta: JourneyMeta = stationsJson.meta;
 export const stations: Station[] = [...(stationsJson.stations as Station[])].sort((a, b) => a.order - b.order);
 /** "Am I a graduate?" is answered with the graduate's own record, and it is where their avatar celebrates. */
 export const GRADUATE_STATION = 'graduation-status';
+/** Where the graduate names a guest for each invitation, and the scene sends each one an invitation. */
+export const INVITATIONS_STATION = 'invitations';
 export const phases: string[] = [...new Set(stations.map((station) => station.phase))];
 
 /** The graduates' car parks and buses, the building everyone gathers at and their gate. Both the campus map and the cards use it. */
 export { transport };
+
+/** A place in Google Maps: the app on a phone, the website on a laptop. */
+export const mapsLink = ({ lat, lon }: { lat: number; lon: number }) => `https://www.google.com/maps/search/?api=1&query=${lat},${lon}`;
 
 export const colleges: College[] = seatingJson.colleges;
 export const maxSeatsPerLine = seatingJson.max_seats_per_line;

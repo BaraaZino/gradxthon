@@ -5,16 +5,18 @@ import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { StadiumViewMode } from '@/components/world/layout';
 import { StadiumMap2D } from '@/components/world/StadiumMap2D';
-import { collegeByCode, GRADUATE_STATION, phases, shortCollegeName, stations } from '@/lib/data';
+import { collegeByCode, GRADUATE_STATION, INVITATIONS_STATION, phases, satinOf, shortCollegeName, stations } from '@/lib/data';
 import { currentStationIndex } from '@/lib/journey';
 import { JourneyMotion } from '@/lib/motion';
-import { previewTimeStore, profileStore, useNow, useReducedMotion } from '@/lib/stores';
+import { movedStationsStore, previewTimeStore, profileStore, ribbonTipStore, useNow, useReducedMotion } from '@/lib/stores';
 import { ceremonyStart, formatShortDay, timeLeft } from '@/lib/time';
 import type { Profile } from '@/lib/types';
 import { DateDialog, StationListDialog } from './Dialogs';
 import { GraduateCard } from './GraduateCard';
+import { InvitationsCard } from './InvitationsCard';
 import styles from './Journey.module.css';
 import { RibbonBar } from './RibbonBar';
+import { RibbonTip } from './RibbonTip';
 import { SceneBoundary } from './SceneBoundary';
 import { StationCard } from './StationCard';
 import { useJourneyPager } from './useJourneyPager';
@@ -23,6 +25,7 @@ import { Welcome } from './Welcome';
 
 /** Loaded after the text, so a slow connection can read the page first. */
 const World = dynamic(() => import('@/components/world/World'), { ssr: false });
+const WelcomeRoom = dynamic(() => import('@/components/world/WelcomeRoom'), { ssr: false });
 
 /** Where a graduate lands once their ID is found. Stop 0 is the welcome screen, so station i is stop i + 1. */
 const GRADUATE_STOP = stations.findIndex(({ id }) => id === GRADUATE_STATION) + 1;
@@ -45,11 +48,21 @@ export function Journey() {
   const [freeCamera, setFreeCamera] = useState(false);
   /** Counts the IDs found, so each one sends the camera to station 1 for the celebration. */
   const [arrivals, setArrivals] = useState(0);
+  /**
+   * The campus world loads behind the welcome room as soon as the graduate reaches for the form, so its pre-drawn cut
+   * frame is ready before the entrance reaches the cut.
+   */
+  const [warm, setWarm] = useState(false);
+  /** Heavy later-station scenes (CampusBoard 2048px map, Stadium + 2,986 seats) mount after the landing entrance settles so 0 -> 1 never hitches. */
+  const [allScenesReady, setAllScenesReady] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLElement>(null);
+  const fadeBandRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDialogElement>(null);
   const dateRef = useRef<HTMLDialogElement>(null);
-  const opened = useRef(false);
+  const roomRef = useRef<HTMLDivElement>(null);
+  const worldReadyRef = useRef(false);
+  const canCrossCutRef = useRef(false);
 
   const reducedMotion = useReducedMotion();
   const tucked = cardsTucked;
@@ -57,11 +70,40 @@ export function Journey() {
   const previewTime = previewTimeStore.use();
   const now = useNow();
   const today = now === null ? null : currentStationIndex(stations, now);
-  const { mainRef, pullRef, pull, active, flying, goTo } = useJourneyPager(motion, reducedMotion);
-  useSceneGestures(rootRef, motion);
 
   useEffect(() => motion.onFreeCameraChange(setFreeCamera), [motion]);
 
+  // If 3D fails or reduced motion is on, never hold at the cut; otherwise wait for World's first cut frame.
+  useEffect(() => {
+    canCrossCutRef.current = worldReadyRef.current || sceneFailed || reducedMotion;
+  }, [sceneFailed, reducedMotion]);
+
+  const onWorldReady = useCallback(() => {
+    worldReadyRef.current = true;
+    canCrossCutRef.current = true;
+  }, []);
+
+  const { mainRef, pullRef, pull, active, flying, goTo } = useJourneyPager(motion, reducedMotion, {
+    headerRef,
+    fadeRef: fadeBandRef,
+    canCrossCutRef,
+  });
+  useSceneGestures(rootRef, motion);
+  const movedStations = movedStationsStore.use();
+  const ribbonTipSeen = ribbonTipStore.use();
+  const lastStop = useRef(active);
+
+  const intro = active === 0;
+  const keepRoom = reducedMotion ? active === 0 : active <= 1;
+  const loadAllScenes = allScenesReady || flying || active >= 2 || reducedMotion;
+
+  // Once the user arrives on Station 1, wait for the landing glide to finish (~1.8s past active=1) before mounting later scenes.
+  useEffect(() => {
+    if (allScenesReady || active === 0) return;
+    if (flying || active >= 2 || reducedMotion) return;
+    const timer = setTimeout(() => setAllScenesReady(true), 1900);
+    return () => clearTimeout(timer);
+  }, [active, allScenesReady, flying, reducedMotion]);
   const activeStation = active > 0 ? stations[active - 1] : null;
   const activeStationId = activeStation?.id ?? null;
   const onStadium = activeStationId !== null && STADIUM_STATIONS.has(activeStationId);
@@ -71,18 +113,25 @@ export function Journey() {
   const effectiveStadiumView: StadiumViewMode = activeStationId === 'seating' && profile ? stadiumView : 'default';
   const showFlatMap = onStadium && (flatMap || sceneFailed);
   const showRecenter = freeCamera && onFreeStadium && !showFlatMap && !flying && !sceneFailed;
+  /**
+   * Until someone has moved from one station to another, a cue says the journey goes on below. Not on the last station,
+   * nor on the campus map, where a drag moves the map and its own buttons step on.
+   * Until this graduate has used the top bar once, a tip under it says what it does. One hint at a time, so it waits
+   * for the swipe cue to be done with and hides while the free-camera banner occupies the top of the viewport.
+   */
+  const tipKey = profile ? (profile.graduate?.graduate_id ?? 'guest') : null;
+  const showRibbonTip = tipKey !== null && active > 0 && movedStations === true && !ribbonTipSeen?.includes(tipKey) && !showRecenter;
+  const showSwipeCue =
+    movedStations !== true && activeStation !== null && active < stations.length && !MAP_STATIONS.has(activeStation.id) && !flying && !pull && !freeCamera;
 
   // Stop 0 is the welcome screen, so station i is stop i + 1.
   const goToStation = useCallback((index: number) => goTo(index + 1), [goTo]);
 
-  // Someone who has been here before lands on today's station, or on the one the link names.
+  // Moving from one station to another, by any means, shows the journey goes on, so the cue isn't needed again.
   useEffect(() => {
-    if (opened.current || today === null) return;
-    opened.current = true;
-    const linked = stations.findIndex(({ id }) => `#${id}` === location.hash);
-    if (profile) goToStation(linked === -1 ? today : linked);
-  }, [goToStation, profile, today]);
-
+    if (lastStop.current > 0 && active > 0 && active !== lastStop.current) movedStationsStore.set(true);
+    lastStop.current = active;
+  }, [active]);
   // The band's fade continues below the header, behind the cards, so it needs to know where the header ends.
   useEffect(() => {
     const header = headerRef.current;
@@ -104,6 +153,11 @@ export function Journey() {
     return () => window.removeEventListener('keydown', onKey);
   }, [active, goTo]);
 
+  const ribbonUsed = () => {
+    const seen = ribbonTipStore.read() ?? [];
+    if (tipKey && !seen.includes(tipKey)) ribbonTipStore.set([...seen, tipKey]);
+  };
+
   const toggleStadiumView = (mode: Exclude<StadiumViewMode, 'default'>) => {
     setFlatMap(false);
     motion.resetView();
@@ -111,7 +165,16 @@ export function Journey() {
   };
 
   const identify = (next: Profile) => {
+    const studentId = next.graduate?.student_id;
+    const returning = studentId !== undefined && profile?.graduate?.student_id === studentId;
+    setWarm(true);
     profileStore.set(next);
+    // Someone coming back goes on to today's station, or to the one the link names.
+    if (returning) {
+      const linked = stations.findIndex(({ id }) => `#${id}` === location.hash);
+      goToStation(linked === -1 ? (today ?? 0) : linked);
+      return;
+    }
     // The confetti waits for the camera to reach the building, where the graduate celebrates too.
     motion.celebrateOnArrival(GRADUATE_STOP);
     setArrivals((count) => count + 1);
@@ -121,6 +184,13 @@ export function Journey() {
   useEffect(() => {
     if (arrivals) goTo(GRADUATE_STOP);
   }, [arrivals, goTo]);
+
+  // Preload and mount the 3D world right after the landing room's first paint so its cut frame is already ready before ابدأ.
+  useEffect(() => {
+    void import('@/components/world/World');
+    const frame = requestAnimationFrame(() => setWarm(true));
+    return () => cancelAnimationFrame(frame);
+  }, []);
 
   const changeDate = (time: number | null) => {
     previewTimeStore.set(time);
@@ -132,7 +202,11 @@ export function Journey() {
   const daysLeft = now === null ? null : timeLeft(now, ceremonyStart);
 
   return (
-    <div ref={rootRef} className={styles.journey} data-phase={phase} data-flying={flying || undefined} data-flat={showFlatMap || undefined}>
+    <div
+      ref={rootRef}
+      onFocusCapture={() => setWarm(true)}
+      onPointerDownCapture={() => setWarm(true)}
+      className={styles.journey} data-phase={phase} data-flying={flying || undefined} data-flat={showFlatMap || undefined} data-intro={intro || undefined}>
       <div className={styles.world} aria-hidden={!showFlatMap}>
         {showFlatMap && (
           <StadiumMap2D
@@ -142,7 +216,7 @@ export function Journey() {
             onZoneInspect={() => setZoneHintSeen(true)}
           />
         )}
-        {!showFlatMap && !sceneFailed && (
+        {(profile || warm) && !showFlatMap && !sceneFailed && (
           <SceneBoundary onFail={() => setSceneFailed(true)}>
             <World
               motion={motion}
@@ -150,11 +224,24 @@ export function Journey() {
               stadiumView={effectiveStadiumView}
               reducedMotion={reducedMotion}
               onZoneInspect={() => setZoneHintSeen(true)}
+              paused={intro && !reducedMotion}
+              loadAllScenes={loadAllScenes}
+              onReady={onWorldReady}
             />
           </SceneBoundary>
         )}
-        <div className={styles.fade} />
+        <div ref={fadeBandRef} className={styles.fade} />
       </div>
+
+      {keepRoom && (
+        <div ref={roomRef} className={styles.welcomeRoom} data-no-page data-parked={!intro || undefined} aria-hidden>
+          <div className={styles.welcomeScene}>
+            <SceneBoundary onFail={() => {}}>
+              <WelcomeRoom motion={motion} reducedMotion={reducedMotion} roomRef={roomRef} satin={satinOf(profile)} />
+            </SceneBoundary>
+          </div>
+        </div>
+      )}
 
       <header ref={headerRef} className={styles.header}>
         <RibbonBar
@@ -162,9 +249,16 @@ export function Journey() {
           active={active - 1}
           today={today}
           locked={!profile}
-          onSelect={goToStation}
-          onOpenList={() => listRef.current?.showModal()}
+          onSelect={(index) => {
+            ribbonUsed();
+            goToStation(index);
+          }}
+          onOpenList={() => {
+            ribbonUsed();
+            listRef.current?.showModal();
+          }}
         />
+        {profile && <RibbonTip open={showRibbonTip} active={active} onClose={ribbonUsed} />}
         <div className={styles.info}>
           <p>
             {profile ? (
@@ -246,14 +340,29 @@ export function Journey() {
       <main ref={mainRef} className={styles.main}>
         <section className={styles.stop}>
           <div className={styles.cardWrap}>
-            <Welcome profile={profile} onIdentify={identify} />
+            {/* Keyed by the graduate, so a returning one finds their ID already filled in once it loads from storage. */}
+            <Welcome key={profile?.graduate?.student_id ?? 'new'} profile={profile} onIdentify={identify} />
           </div>
         </section>
         {/* The stations are only on the page once a graduate is found, so before that nothing can scroll, swipe, tap or link to one. */}
         {profile &&
           stations.map((station, i) => (
             <section key={station.id} id={station.id} className={styles.stop}>
-              {station.id === 'seating' && !zoneHintSeen && !tucked && (
+              {showSwipeCue && i === active - 1 && (
+                <div className={styles.cueSlot}>
+                  <button type="button" className={styles.swipeCue} onClick={() => goTo(active + 1)}>
+                    <span className={styles.onTouch}>
+                      <ChevronUp size={18} aria-hidden />
+                      اسحب للأعلى للمحطة التالية
+                    </span>
+                    <span className={styles.onPointer}>
+                      مرّر للأسفل للمحطة التالية
+                      <ChevronDown size={18} aria-hidden />
+                    </span>
+                  </button>
+                </div>
+              )}
+              {station.id === 'seating' && !zoneHintSeen && !tucked && !showSwipeCue && !showRibbonTip && (
                 <p className={styles.zoneHint}>اضغط على أي منطقة لترى كليتها</p>
               )}
               <div className={styles.toggleRow} data-card>
@@ -338,6 +447,8 @@ export function Journey() {
               <div id={`${station.id}-card`} className={styles.cardWrap} data-tucked={tucked || undefined} inert={tucked}>
                 {station.id === GRADUATE_STATION ? (
                   <GraduateCard station={station} profile={profile} now={now} onConfirm={() => motion.celebrate()} />
+                ) : station.id === INVITATIONS_STATION ? (
+                  <InvitationsCard station={station} profile={profile} now={now} isToday={i === today} />
                 ) : (
                   <StationCard station={station} profile={profile} now={now} isToday={i === today} />
                 )}

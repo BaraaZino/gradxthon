@@ -4,7 +4,7 @@ import type { JourneyMotion } from '@/lib/motion';
 const TURN_PER_PIXEL = 0.006;
 const TILT_PER_PIXEL = 0.005;
 const TAP_MAX_MOVE = 8;
-const UI_SELECTOR = '[data-card], header, dialog';
+const UI_SELECTOR = '[data-card], [data-no-page], header, dialog';
 
 /**
  * Scene gestures:

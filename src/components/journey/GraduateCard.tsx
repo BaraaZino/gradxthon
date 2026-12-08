@@ -1,9 +1,11 @@
 import { CalendarClock, CircleCheck } from 'lucide-react';
+import { stations } from '@/lib/data';
 import { graduateFacts } from '@/lib/facts';
 import { attendanceStore } from '@/lib/stores';
 import { ceremonyStart, formatDay, formatTime, fromRiyadh } from '@/lib/time';
 import type { Graduate, Profile, Station } from '@/lib/types';
 import styles from './GraduateCard.module.css';
+import { MoreBelow } from './MoreBelow';
 
 interface AttendanceProps {
   graduate: Graduate;
@@ -75,6 +77,10 @@ export function GraduateCard({ station, profile, now, onConfirm }: Props) {
   const name = profile.graduate?.name.split(' ')[0];
   return (
     <article className={styles.card} data-card>
+      <p className={styles.place}>
+        المحطة {station.order} من {stations.length}
+        <span>{station.phase}</span>
+      </p>
       <h2>{name ? `مبارك يا ${name}` : 'مبارك لك'}</h2>
       <dl className={styles.facts}>
         {graduateFacts(profile).map((fact) => (
@@ -87,6 +93,7 @@ export function GraduateCard({ station, profile, now, onConfirm }: Props) {
       {profile.graduate && station.next_deadline && (
         <Attendance graduate={profile.graduate} deadline={station.next_deadline} now={now} onConfirm={onConfirm} />
       )}
+      <MoreBelow />
     </article>
   );
 }

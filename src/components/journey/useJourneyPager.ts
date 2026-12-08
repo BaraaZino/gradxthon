@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
+import { LANDING_CUT, LANDING_TRIP_SECONDS } from '@/components/world/landingTransition';
 import { shotsFor } from '@/components/world/layout';
 import type { JourneyMotion } from '@/lib/motion';
 
@@ -39,6 +40,7 @@ const WHEEL_COOLDOWN = 450;
 const TRIP_SECONDS = (() => {
   const shots = shotsFor(null, 'default', false);
   return shots.slice(1).map((shot, i) => {
+    if (i === 0) return LANDING_TRIP_SECONDS;
     const [ax, , az] = shots[i].target;
     const [bx, , bz] = shot.target;
     return Math.min(2.6, Math.max(1.1, 1.1 + Math.hypot(bx - ax, bz - az) * 0.016));
@@ -97,6 +99,15 @@ const beyondDeadZone = (pixels: number) => Math.sign(pixels) * Math.max(0, Math.
 const canScroll = (el: HTMLElement, forward: boolean) =>
   forward ? el.scrollTop + el.clientHeight < el.scrollHeight - 1 : el.scrollTop > 1;
 
+export interface PagerOptions {
+  /** Header element faded in on the same clock as Station 1's card so there is no hard cut under it. */
+  headerRef?: RefObject<HTMLElement | null>;
+  /** Top sky-fade overlay inside `.world`, faded in lockstep with the header. */
+  fadeRef?: RefObject<HTMLElement | null>;
+  /** True once the 3D world has drawn its pre-rendered cut frame (or failed/reduced motion). Holds right before the cut while false. */
+  canCrossCutRef?: RefObject<boolean>;
+}
+
 /**
  * Moves between stops one at a time, like pages held by a magnet.
  * A short or slow drag pulls the camera a little way and springs back; a long drag or a quick flick moves to the
@@ -104,7 +115,8 @@ const canScroll = (el: HTMLElement, forward: boolean) =>
  * trackpad's coasting to end before they can move again. The page itself never scrolls: only a card taller than its
  * space scrolls inside, and once it reaches its end the next swipe moves on.
  */
-export function useJourneyPager(motion: JourneyMotion, reducedMotion: boolean) {
+export function useJourneyPager(motion: JourneyMotion, reducedMotion: boolean, options: PagerOptions = {}) {
+  const { headerRef, fadeRef, canCrossCutRef } = options;
   const mainRef = useRef<HTMLElement>(null);
   const [active, setActive] = useState(0);
   const [flying, setFlying] = useState(false);
@@ -120,9 +132,13 @@ export function useJourneyPager(motion: JourneyMotion, reducedMotion: boolean) {
     held: false,
     /** A trip under way to the next stop: from where, how long it takes, and when it began. */
     trip: null as { from: number; seconds: number; started: number } | null,
+    /** A returning graduate's destination stop, launched as a normal flight as soon as the entrance reaches the cut. */
+    pendingFlight: null as number | null,
     wake: () => {},
     /** Sets off for a neighbouring stop from wherever the camera is now. */
     travel: (stop: number) => void stop,
+    /** Launches an immediate long-distance camera flight to `stop`. */
+    launchFlight: (stop: number) => void stop,
   });
 
   const count = () => mainRef.current?.children.length ?? 1;
@@ -131,24 +147,25 @@ export function useJourneyPager(motion: JourneyMotion, reducedMotion: boolean) {
     (stop: number) => {
       const state = engine.current;
       if (stop < 0 || stop >= count()) return;
+      state.pendingFlight = null;
       if (reducedMotion) {
-        Object.assign(state, { position: stop, goal: stop, velocity: 0 });
+        Object.assign(state, { position: stop, goal: stop, velocity: 0, trip: null });
+      } else if (state.position < LANDING_CUT && stop > 1) {
+        // Returning graduate (or distant jump from the welcome room): dive into the map to the cut, then fly on.
+        const left = Math.max(0.01, LANDING_CUT - state.position);
+        state.held = false;
+        state.goal = LANDING_CUT;
+        state.velocity = 0;
+        state.pendingFlight = stop;
+        state.trip = { from: state.position, seconds: LANDING_TRIP_SECONDS * left, started: 0 };
       } else if (Math.abs(state.goal - stop) <= 1.01) {
         state.travel(stop);
       } else {
-        // Far away: the camera flies there in one go while the cards wait.
-        motion.flyTo(stop);
-        setFlying(true);
-        clearTimeout(flightTimer.current);
-        flightTimer.current = setTimeout(() => {
-          motion.land();
-          setFlying(false);
-        }, FLIGHT_TIME);
-        Object.assign(state, { position: stop, goal: stop, velocity: 0, trip: null });
+        state.launchFlight(stop);
       }
       state.wake();
     },
-    [motion, reducedMotion],
+    [reducedMotion],
   );
 
   useEffect(() => {
@@ -168,18 +185,69 @@ export function useJourneyPager(motion: JourneyMotion, reducedMotion: boolean) {
       timer: undefined as ReturnType<typeof setTimeout> | undefined,
     };
 
-    /** Places every card for the camera's position: the one at hand in full, its neighbours sliding and fading. */
+    state.launchFlight = (stop: number) => {
+      motion.flyTo(stop);
+      setFlying(true);
+      clearTimeout(flightTimer.current);
+      flightTimer.current = setTimeout(() => {
+        motion.land();
+        setFlying(false);
+      }, FLIGHT_TIME);
+      Object.assign(state, { position: stop, goal: stop, velocity: 0, trip: null, pendingFlight: null });
+    };
+
+    /** Places every card, plus the header and top fade band, on the exact same clock as the 3D scene. */
     const paint = () => {
       const sections = [...(root?.children ?? [])] as HTMLElement[];
       sections.forEach((section, i) => {
         const away = state.position - i;
-        const near = Math.abs(away) < 1;
-        section.style.visibility = near ? 'visible' : 'hidden';
-        // Cards leave in the first third of a trip and arrive in the last, so the scene has the screen while travelling.
-        section.style.opacity = String(Math.max(0, 1 - Math.abs(away) * 3));
-        section.style.transform = `translate3d(0, ${(-away * 26).toFixed(2)}svh, 0)`;
-        section.inert = Math.abs(away) > 0.5;
+        let opacity: number;
+        if (i === 1 && state.pendingFlight !== null) {
+          opacity = 0;
+        } else if (reducedMotion) {
+          opacity = Math.abs(away) < 0.5 ? 1 : 0;
+        } else if (i === 0) {
+          // The landing card leaves promptly while the ribbon slips off (0 -> 0.12), clearing the tabletop map.
+          opacity = Math.max(0, 1 - Math.abs(away) / 0.12);
+        } else {
+          // Station cards leave in the first third of a trip and arrive in the last, so the scene has the screen while travelling.
+          opacity = Math.max(0, 1 - Math.abs(away) * 3);
+        }
+        const visible = opacity > 0.001;
+        if (!visible) {
+          if (section.style.visibility !== 'hidden') {
+            section.style.visibility = 'hidden';
+            section.style.opacity = '0';
+            section.inert = true;
+          }
+          return;
+        }
+        section.style.visibility = 'visible';
+        section.style.opacity = String(opacity);
+        const shift = i === 0 ? -away * 42 : -away * 26;
+        section.style.transform = `translate3d(0, ${shift.toFixed(2)}svh, 0)`;
+        section.inert = opacity < 0.5;
       });
+
+      const chrome = reducedMotion
+        ? state.position >= 0.5
+          ? 1
+          : 0
+        : state.position >= 1
+          ? 1
+          : state.pendingFlight !== null
+            ? 0
+            : Math.max(0, (state.position - 0.667) * 3);
+      const header = headerRef?.current;
+      if (header) {
+        header.style.opacity = String(chrome);
+        header.style.visibility = chrome > 0.001 ? 'visible' : 'hidden';
+        header.style.pointerEvents = chrome > 0.5 ? 'auto' : 'none';
+      }
+      const fade = fadeRef?.current;
+      if (fade) {
+        fade.style.opacity = String(chrome);
+      }
     };
 
     const show = () => {
@@ -198,12 +266,31 @@ export function useJourneyPager(motion: JourneyMotion, reducedMotion: boolean) {
       // Real time, even on a slow phone's long frames, so a trip always takes as long as it should.
       let dt = Math.min(0.25, lastTime ? (time - lastTime) / 1000 : 1 / 60);
       lastTime = time;
+      let holdingAtCut = false;
       if (state.trip && !state.held) {
+        if (!state.trip.started) state.trip.started = time;
         const { from, seconds, started } = state.trip;
-        const share = Math.min(1, (time - started) / 1000 / seconds);
-        state.position = from + (state.goal - from) * share;
-        state.velocity = 0;
-        if (share === 1) state.trip = null;
+        const share = Math.min(1, Math.max(0, time - started) / 1000 / seconds);
+        const next = from + (state.goal - from) * share;
+        const crossingCut = !reducedMotion && from < LANDING_CUT && state.goal >= LANDING_CUT && next >= LANDING_CUT;
+        if (crossingCut && canCrossCutRef && !canCrossCutRef.current) {
+          // Hold on the full-screen sharp map just before the cut until the 3D world has rendered its matching cut frame.
+          state.position = LANDING_CUT - 0.002;
+          state.trip.started += dt * 1000;
+          holdingAtCut = true;
+        } else {
+          state.position = next;
+          state.velocity = 0;
+          if (share === 1) {
+            state.trip = null;
+            if (state.pendingFlight !== null) {
+              const dest = state.pendingFlight;
+              // Sync the cut frame first so the welcome room hides and the world departs from the exact cut pose.
+              motion.moveTo(LANDING_CUT);
+              state.launchFlight(dest);
+            }
+          }
+        }
       } else if (!state.held) {
         // Semi-implicit Euler on a critically damped spring, in small steps so long frames stay stable.
         for (; dt > 0; dt -= STEP) {
@@ -218,7 +305,7 @@ export function useJourneyPager(motion: JourneyMotion, reducedMotion: boolean) {
         }
       }
       show();
-      const resting = !state.held && state.position === state.goal;
+      const resting = !holdingAtCut && !state.held && state.position === state.goal;
       frame = resting ? 0 : requestAnimationFrame(tick);
       if (resting) lastTime = 0;
     };
@@ -228,11 +315,12 @@ export function useJourneyPager(motion: JourneyMotion, reducedMotion: boolean) {
     state.travel = (stop) => {
       const left = Math.abs(stop - state.position);
       state.held = false;
+      state.pendingFlight = null;
       state.goal = stop;
       if (left < 0.0005) return;
       // A trip already partly done by a drag takes only the time that is left, but never feels abrupt.
       const seconds = Math.max(0.55, tripSeconds(Math.floor(Math.min(stop, state.position)), Math.ceil(Math.max(stop, state.position))) * left);
-      state.trip = { from: state.position, seconds, started: performance.now() };
+      state.trip = { from: state.position, seconds, started: 0 };
       state.wake();
     };
 
@@ -313,6 +401,7 @@ export function useJourneyPager(motion: JourneyMotion, reducedMotion: boolean) {
         if (drag.axis === 'y') {
           motion.paging = true;
           state.trip = null;
+          state.pendingFlight = null;
           state.held = true;
           state.velocity = 0;
           state.wake();
@@ -412,6 +501,7 @@ export function useJourneyPager(motion: JourneyMotion, reducedMotion: boolean) {
       showPull(anchor, Math.sign(wheel.sum), Math.abs(wheel.sum) / WHEEL_COMMIT, 'wheel');
       state.held = true;
       state.trip = null;
+      state.pendingFlight = null;
       state.velocity = 0;
       state.position = pulled(anchor, (wheel.sum / WHEEL_COMMIT) * 0.12);
       state.wake();
@@ -442,7 +532,7 @@ export function useJourneyPager(motion: JourneyMotion, reducedMotion: boolean) {
       window.removeEventListener('touchcancel', onTouchEnd);
       window.removeEventListener('wheel', onWheel);
     };
-  }, [motion, reducedMotion]);
+  }, [canCrossCutRef, fadeRef, headerRef, motion, reducedMotion]);
 
   useEffect(() => () => clearTimeout(flightTimer.current), []);
 

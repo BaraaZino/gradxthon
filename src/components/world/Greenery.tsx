@@ -5,6 +5,7 @@ import { BUILDING_54_M, CAR_PARK_54_POLY_M, NEIGHBOR_BUILDINGS_M, REAL_ROADS_M, 
 import type { JourneyMotion } from '@/lib/motion';
 import { gateArrivalMetres, mToWorld, ROADS_M, SIDEWALK_M, type MetrePoint } from '@/lib/routes';
 import { precinctRise } from './gateTransition';
+import { landingRise } from './landingTransition';
 import { COLORS, model, treeGeometry, vertexPaint } from './kit';
 import { BOARD, inStadium, LINE, PLACES, STADIUM, type Point } from './layout';
 import { GroundPath } from './paths';
@@ -84,17 +85,17 @@ function Scatter({ geometry, places, castShadow = false }: { geometry: BufferGeo
   return <instancedMesh ref={mesh} args={[geometry, vertexPaint, places.length]} castShadow={castShadow} receiveShadow />;
 }
 
-/** Trees and bushes across the lawn. They move out of the way when a place in layout.ts moves, and rise cleanly on station 7 -> 8. */
+/** Trees and bushes across the lawn. They move out of the way when a place in layout.ts moves, and rise cleanly on 0 -> 1 and 7 -> 8. */
 export function Greenery({ motion, reducedMotion }: { motion: JourneyMotion; reducedMotion: boolean }) {
   const group = useRef<Group>(null);
   useFrame(() => {
     if (!group.current) return;
-    const scaleY = precinctRise(motion, reducedMotion);
+    const scaleY = Math.min(precinctRise(motion, reducedMotion), landingRise(motion, reducedMotion));
     group.current.scale.y = scaleY;
     group.current.visible = scaleY > 0.005;
   });
   return (
-    <group ref={group}>
+    <group ref={group} userData={{ landingWarmup: true }}>
       <Scatter geometry={treeGeometry} places={trees} castShadow />
       <Scatter geometry={bush} places={bushes} />
     </group>

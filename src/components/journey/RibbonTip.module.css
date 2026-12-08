@@ -1,0 +1,95 @@
+/* Opens to its height after the graduate has had a moment to take in the station, and folds away once used. */
+.row {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 0.4s ease, opacity 0.25s ease;
+}
+
+.row[data-open] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transition-delay: 1.6s;
+}
+
+.clip {
+  min-height: 0;
+  overflow: hidden;
+  /* Laid out from the left, so --x, measured from the left, moves the tip without taking room from its text. */
+  direction: ltr;
+}
+
+/* The same dark pill as the swipe cue and the pull hint, with a pointer up at the current station. */
+.tip {
+  --x: 0px;
+  --caret: 50%;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  left: var(--x);
+  width: fit-content;
+  max-width: min(100%, 560px);
+  margin-block: 9px 10px;
+  direction: rtl;
+  padding: 7px 8px 7px 6px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--deep) 90%, transparent);
+  color: #fff;
+}
+
+.tip::before {
+  content: '';
+  position: absolute;
+  top: -6px;
+  left: calc(var(--caret) - 7px);
+  width: 14px;
+  height: 7px;
+  background: inherit;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+
+.tip p {
+  margin: 0;
+  padding-inline-start: 8px;
+  font: 500 13px/1.5 var(--font-body);
+}
+
+.short {
+  display: none;
+}
+
+@media (max-width: 899px) {
+  .tip .long {
+    display: none;
+  }
+
+  .tip .short {
+    display: block;
+  }
+}
+
+.tip button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 12%);
+  color: inherit;
+  cursor: pointer;
+}
+
+.tip button:focus-visible {
+  outline: 3px solid var(--yellow);
+  outline-offset: 1px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .row {
+    transition: none;
+  }
+}

@@ -6,7 +6,7 @@ export type Category = 'MB' | 'MG' | 'FB' | 'FG';
 export interface GenderDetails {
   window?: string;
   location?: string;
-  dress_code?: string;
+  dress_code?: string[];
   not_allowed?: string[];
   parking?: string;
   pickup?: string;
@@ -25,6 +25,9 @@ export interface Station {
   closes_at: string;
   summary: string;
   steps: string[];
+  /** A reward worth calling out, such as the extra invitation for attending the rehearsal. "{ordinal}" becomes the
+   * graduate's next invitation as a word, such as ثالثة. */
+  perk?: string;
   male: GenderDetails | null;
   female: GenderDetails | null;
   location: string;
@@ -33,14 +36,54 @@ export interface Station {
   note?: string;
   next_deadline: { label: string; at: string } | null;
   links: { label: string; url: string }[];
+  /** Invitations earned on top of guest_tickets, and the station that earns them. */
+  bonus_invitations?: { count: number; for: string };
+  /** The points a station's card lists under "معلومات مهمة". Those marked for_guests go on the guests' cards too. */
+  important?: { text: string; for_guests?: boolean }[];
+  /** Where the graduate's guests come in, for the walk to the gate. */
+  guests?: GuestGuide;
 }
 
+/** One kind of guest, and the stadium gate (an id in meta.stadium_gates) they enter by. */
+export interface GuestKind {
+  kind: string;
+  label: string;
+  group: string;
+  gate: number;
+  note?: string;
+}
+
+/** A guest the graduate has named for one invitation. `kind` is a GuestKind's kind; `gender` is unset until the graduate picks one. */
+export interface Guest {
+  name: string;
+  kind: string;
+  gender?: Gender;
+}
+
+/** What a graduate's guests need on ceremony day. */
+export interface GuestGuide {
+  /** Local Riyadh time, like the stations' dates. */
+  arrival: string;
+  stadium_gates: GuestKind[];
+  parking: string;
+  bus_dropoff: string;
+  carts: string;
+  activities: { where: string; items: string[] };
+  /** Where guests meet the graduate after the ceremony, by the graduate's gender. */
+  meet_after: Record<Gender, string>;
+  leaving: string;
+}
+
+/** A stadium gate. Guests' gates carry the pin they open in Google Maps. */
 export interface StadiumGateMeta {
   id: number;
   name: string;
+  lat?: number;
+  lon?: number;
 }
 
 export interface JourneyMeta {
+  university: string;
   batch: number;
   note: string;
   ceremony: { date: string; start: string; venue: string };
