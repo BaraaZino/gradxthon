@@ -286,6 +286,8 @@ export function useJourneyPager(motion: JourneyMotion, reducedMotion: boolean) {
 
     const onTouchStart = (event: TouchEvent) => {
       const target = event.target as Element;
+      // While in free camera mode, lock out touch paging completely so exploring never jumps stations accidentally.
+      if (motion.freeCamera) return;
       // On the campus map and stadium scenes (stations 6–11), dragging the scene pans the camera; swipe the card or tap the top bar to change stops.
       const onInteractiveScene = (motion.onMap || motion.onStadium) && !target.closest?.('[data-card]');
       if (event.touches.length !== 1 || motion.flyingTo !== null || onInteractiveScene || target.closest?.(IGNORE)) {
@@ -347,8 +349,8 @@ export function useJourneyPager(motion: JourneyMotion, reducedMotion: boolean) {
     };
 
     const onWheel = (event: WheelEvent) => {
-      // Pinches arrive as wheel events with ctrlKey: they zoom the map, in useSceneGestures.
-      if (event.ctrlKey || motion.flyingTo !== null || (event.target as Element).closest?.(IGNORE)) return;
+      // Pinches (ctrlKey) zoom the map/stadium, and free camera mode owns wheel events so scrolling never jumps stages accidentally.
+      if (event.ctrlKey || motion.freeCamera || motion.flyingTo !== null || (event.target as Element).closest?.(IGNORE)) return;
       const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? window.innerHeight : 1;
       const delta = event.deltaY * unit;
       if (Math.abs(event.deltaX * unit) > Math.abs(delta)) return;

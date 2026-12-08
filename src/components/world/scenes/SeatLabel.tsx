@@ -8,8 +8,9 @@ import { FIELD_OF_VIEW } from '../camera';
 import { COLORS, Sign } from '../kit';
 import { STADIUM_SCALE } from '../layout';
 
-/** The label's size and lowest place above the seat, in pixels. */
-const ABOVE = 44;
+/** The label's lowest clearance above the graduate's head, in pixels. */
+const ABOVE = 34;
+const FIGURE_HEAD_Y = 1.65;
 const EDGE = 10;
 /** Closer than this you are looking from the seat itself. */
 const FROM_SEAT = 7;
@@ -52,16 +53,16 @@ export function SeatLabel({ profile, seat, lightHeight, reducedMotion, onReach }
       return { x: ((point.x + 1) / 2) * size.width, y: ((1 - point.y) / 2) * size.height };
     };
 
-    const at = toScreen(seat.x * STADIUM_SCALE, 0.2, seat.z * STADIUM_SCALE);
+    const at = toScreen(seat.x * STADIUM_SCALE, FIGURE_HEAD_Y, seat.z * STADIUM_SCALE);
     const lightTop = at.y - toScreen(seat.x * STADIUM_SCALE, 0.2 + lightHeight, seat.z * STADIUM_SCALE).y;
-    parent.localToWorld(point.set(seat.x * STADIUM_SCALE, 0.2, seat.z * STADIUM_SCALE)).sub(camera.position);
+    parent.localToWorld(point.set(seat.x * STADIUM_SCALE, FIGURE_HEAD_Y, seat.z * STADIUM_SCALE)).sub(camera.position);
     const depth = point.dot(camera.getWorldDirection(forward));
     const area = freeArea(size.width, size.height);
     const inArea = at.x > area.left && at.x < area.left + area.width && at.y > area.top && at.y < area.top + area.height;
 
     const goal = {
       dx: MathUtils.clamp(at.x, area.left + width / 2 + EDGE, area.left + area.width - width / 2 - EDGE) - at.x,
-      dy: Math.max(at.y - ABOVE, area.top + height / 2 + EDGE) - at.y,
+      dy: Math.max(at.y - ABOVE - height / 2, area.top + height / 2 + EDGE) - at.y,
     };
 
     label.current.visible = depth > FROM_SEAT && inArea;

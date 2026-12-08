@@ -160,8 +160,8 @@ const { west, east, north, south, corner } = PROCESSION_M;
 const STRIPE_W = 10;
 const PITCH_STRIPES = Array.from({ length: Math.ceil((east - west) / STRIPE_W) }, (_, i) => west + i * STRIPE_W).filter((_, i) => i % 2 === 0);
 
-/** Pitch line dimensions in stadium metres (matching 3D buildPitchMarkings). */
-const PITCH = { hx: 52.2, hz: 33.6, circleR: 9.2, boxDepth: 16.4, boxHalfW: 20 };
+/** Pitch line dimensions in stadium metres (matching 3D buildPitchMarkings, strictly inside the grass). */
+const PITCH = { cx: 8.9, hx: 48.9, hz: 33.6, circleR: 9.2, boxDepth: 15.6, boxHalfW: 20 };
 
 const UNI_GATE_DEG = (-UNIVERSITY_GATE_M.rotationY * 180) / Math.PI;
 
@@ -307,11 +307,11 @@ const ground = (
     </g>
     {/* Crisp white pitch lines: perimeter, halfway line, centre circle, penalty boxes */}
     <g fill="none" stroke={MAP_COLORS.pitchLine} strokeWidth={0.7} opacity={0.8}>
-      <rect x={-PITCH.hx} y={-PITCH.hz} width={PITCH.hx * 2} height={PITCH.hz * 2} />
-      <line x1={0} y1={-PITCH.hz} x2={0} y2={PITCH.hz} />
-      <circle cx={0} cy={0} r={PITCH.circleR} />
-      <rect x={-PITCH.hx} y={-PITCH.boxHalfW} width={PITCH.boxDepth} height={PITCH.boxHalfW * 2} />
-      <rect x={PITCH.hx - PITCH.boxDepth} y={-PITCH.boxHalfW} width={PITCH.boxDepth} height={PITCH.boxHalfW * 2} />
+      <rect x={PITCH.cx - PITCH.hx} y={-PITCH.hz} width={PITCH.hx * 2} height={PITCH.hz * 2} />
+      <line x1={PITCH.cx} y1={-PITCH.hz} x2={PITCH.cx} y2={PITCH.hz} />
+      <circle cx={PITCH.cx} cy={0} r={PITCH.circleR} />
+      <rect x={PITCH.cx - PITCH.hx} y={-PITCH.boxHalfW} width={PITCH.boxDepth} height={PITCH.boxHalfW * 2} />
+      <rect x={PITCH.cx + PITCH.hx - PITCH.boxDepth} y={-PITCH.boxHalfW} width={PITCH.boxDepth} height={PITCH.boxHalfW * 2} />
     </g>
 
     {/* Stage: architectural deck, inner tier, east front steps, and 3 curved backdrop LED screens */}

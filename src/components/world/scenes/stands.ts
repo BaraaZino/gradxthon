@@ -207,34 +207,35 @@ export function buildStadiumArchitecture() {
   return model(parts);
 }
 
-/** Crisp field markings (pitch outline, halfway line, center circle, penalty boxes) merged into 1 draw call. */
+/** Crisp field markings (pitch outline, halfway line, center circle, penalty boxes) kept strictly inside the green grass. */
 export function buildPitchMarkings() {
   const parts: Part[] = [];
-  const hx = 18.8;
+  const cx = 3.2;
+  const hx = 17.6;
   const hz = 12.1;
   const w = 0.14;
   const h = 0.02;
   const c = COLORS.white;
 
-  parts.push({ shape: box(hx * 2, h, w, 0), color: c, position: [0, 0, -hz] });
-  parts.push({ shape: box(hx * 2, h, w, 0), color: c, position: [0, 0, hz] });
-  parts.push({ shape: box(w, h, hz * 2, 0), color: c, position: [-hx, 0, 0] });
-  parts.push({ shape: box(w, h, hz * 2, 0), color: c, position: [hx, 0, 0] });
-  parts.push({ shape: box(w, h, hz * 2, 0), color: c, position: [0, 0, 0] });
+  parts.push({ shape: box(hx * 2, h, w, 0), color: c, position: [cx, 0, -hz] });
+  parts.push({ shape: box(hx * 2, h, w, 0), color: c, position: [cx, 0, hz] });
+  parts.push({ shape: box(w, h, hz * 2, 0), color: c, position: [cx - hx, 0, 0] });
+  parts.push({ shape: box(w, h, hz * 2, 0), color: c, position: [cx + hx, 0, 0] });
+  parts.push({ shape: box(w, h, hz * 2, 0), color: c, position: [cx, 0, 0] });
 
   const r = 3.3;
   const segs = 24;
   for (let i = 0; i < segs; i++) {
     const a = ((i + 0.5) / segs) * Math.PI * 2;
     const len = (2 * Math.PI * r) / segs + 0.04;
-    parts.push({ shape: box(len, h, w, 0), color: c, position: [Math.cos(a) * r, 0, Math.sin(a) * r], rotation: [0, -a + Math.PI / 2, 0] });
+    parts.push({ shape: box(len, h, w, 0), color: c, position: [cx + Math.cos(a) * r, 0, Math.sin(a) * r], rotation: [0, -a + Math.PI / 2, 0] });
   }
   for (const side of [-1, 1]) {
-    const boxDepth = 5.9;
+    const boxDepth = 5.6;
     const boxHalfW = 7.2;
-    parts.push({ shape: box(w, h, boxHalfW * 2, 0), color: c, position: [side * (hx - boxDepth), 0, 0] });
-    parts.push({ shape: box(boxDepth, h, w, 0), color: c, position: [side * (hx - boxDepth / 2), 0, -boxHalfW] });
-    parts.push({ shape: box(boxDepth, h, w, 0), color: c, position: [side * (hx - boxDepth / 2), 0, boxHalfW] });
+    parts.push({ shape: box(w, h, boxHalfW * 2, 0), color: c, position: [cx + side * (hx - boxDepth), 0, 0] });
+    parts.push({ shape: box(boxDepth, h, w, 0), color: c, position: [cx + side * (hx - boxDepth / 2), 0, -boxHalfW] });
+    parts.push({ shape: box(boxDepth, h, w, 0), color: c, position: [cx + side * (hx - boxDepth / 2), 0, boxHalfW] });
   }
 
   return model(parts);

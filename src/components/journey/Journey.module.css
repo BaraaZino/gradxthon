@@ -96,12 +96,20 @@
   color: #fff;
 }
 
-/* Single Google Maps-style recenter pill shown only while manually exploring stations 8–11. */
-.recenterButton {
+/* Single Google Maps-style recenter pill + quiet status hint shown only while manually exploring stations 8–11. */
+.freeCamBar {
   position: fixed;
   z-index: 2;
   inset-block-end: 36px;
   inset-inline-end: var(--gutter);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.recenterButton {
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -113,12 +121,23 @@
   color: var(--turquoise);
   font: 700 13px var(--font-body);
   box-shadow: 0 8px 22px rgb(0 0 0 / 24%);
+  pointer-events: auto;
   cursor: pointer;
 }
 
 .recenterButton:focus-visible {
   outline: 3px solid #ffffff;
   outline-offset: 2px;
+}
+
+.freeCamHint {
+  margin: 0;
+  padding: 4px 10px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--deep) 82%, transparent);
+  color: rgb(255 255 255 / 92%);
+  font: 500 11px/1.35 var(--font-body);
+  white-space: nowrap;
 }
 
 .mapCredit {
@@ -158,10 +177,11 @@
     display: none;
   }
 
-  /* On phones the card fills the bottom half, so the recenter pill sits cleanly in the top corner under the header. */
-  .recenterButton {
+  /* On phones the card fills the bottom half, so the recenter pill + hint sit cleanly in the top corner under the header. */
+  .freeCamBar {
     inset-block: calc(var(--header-height) + 10px) auto;
     inset-inline: auto var(--gutter);
+    align-items: flex-end;
   }
 }
 

@@ -77,7 +77,7 @@ export function useSceneGestures(rootRef: RefObject<HTMLElement | null>, motion:
       }
 
       if (pointers.size === 2 && beforeCentre) {
-        const zoomFactor = beforeSpread / Math.max(1, spread());
+        const zoomFactor = Math.max(1, beforeSpread) / Math.max(1, spread());
         const nowCentre = middle();
         const panDx = nowCentre.x - beforeCentre.x;
         const panDy = nowCentre.y - beforeCentre.y;
@@ -111,21 +111,31 @@ export function useSceneGestures(rootRef: RefObject<HTMLElement | null>, motion:
 
     const onWheel = (event: WheelEvent) => {
       if ((event.target as Element | null)?.closest?.(UI_SELECTOR)) return;
+      const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? window.innerHeight : 1;
+      const dx = event.deltaX * unit;
+      const dy = event.deltaY * unit;
       // Trackpad pinch (ctrlKey) zooms both the campus map and the stadium free camera.
       if (event.ctrlKey) {
         if (motion.onStadium) {
           event.preventDefault();
-          motion.freeZoomBy(Math.exp(event.deltaY * 0.01));
+          motion.freeZoomBy(Math.exp(Math.max(-180, Math.min(180, dy)) * 0.009));
         } else if (motion.onMap) {
           event.preventDefault();
-          motion.zoomBy(Math.exp(event.deltaY * 0.01));
+          motion.zoomBy(Math.exp(Math.max(-180, Math.min(180, dy)) * 0.01));
         }
         return;
       }
-      // Horizontal two-finger trackpad glide on stations 8–11 pans smoothly out of auto-follow (vertical wheel still changes stations).
-      if (motion.onStadium && Math.abs(event.deltaX) > Math.abs(event.deltaY) * 1.25 && Math.abs(event.deltaX) > 2) {
+      // Once inside free camera mode, wheel/trackpad scrolling zooms like Google Maps instead of changing stages.
+      if (motion.onStadium && motion.freeCamera) {
         event.preventDefault();
-        motion.freePanBy(-event.deltaX, -event.deltaY);
+        if (Math.abs(dx) > Math.abs(dy) * 1.35) motion.freePanBy(-dx, -dy);
+        else motion.freeZoomBy(Math.exp(Math.max(-180, Math.min(180, dy)) * 0.0028));
+        return;
+      }
+      // Horizontal two-finger trackpad glide on stations 8–11 pans smoothly out of auto-follow.
+      if (motion.onStadium && Math.abs(dx) > Math.abs(dy) * 1.25 && Math.abs(dx) > 2) {
+        event.preventDefault();
+        motion.freePanBy(-dx, -dy);
       }
     };
 
