@@ -83,6 +83,7 @@ Never rely on college colour alone:
 - Colours in the world come from `BRAND` and `COLORS` in `src/components/world/kit.tsx`. Don't type new hex values into scenes.
 - The campus map's colours are in `INK` in `src/components/world/campusMap.ts`: beige paper and quiet shades of the palette, the same for men and women.
 - Real buildings are in `src/components/world/buildings/`, one file each, with their stone and glass colours at the top.
+- The gown room at station 3 is lit like the ceremony night: deep turquoise walls, a near-black floor, dark turquoise lockers fading into the dark, yellow brass and warm spotlights. Only your own locker is lit, sand and beige inside. Its colours are mixes of `BRAND` at the top of `src/components/world/scenes/GownRoom.tsx`. The college colour appears only on your own stole, so it stays yours.
 - Sky, haze, light and grass are in `Atmosphere.tsx`. Each phase's `--sky` must match its `top` there.
 - `graduateModel(gender, satinOf(profile), diploma)` in `src/components/world/avatar.ts` draws a graduate in their college's stole. It is the avatar at station 1 in fewer triangles, so every graduate in the world looks the same.
 - `purple`, `lilac` and `gold` in `COLORS` are old names. They now hold Turquoise, Sand and Yellow.

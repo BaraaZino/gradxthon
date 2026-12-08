@@ -5,7 +5,7 @@ import { useRef, useState, type ReactNode } from 'react';
 import { Color, Group } from 'three';
 import { stations } from '@/lib/data';
 import type { JourneyMotion } from '@/lib/motion';
-import type { Profile } from '@/lib/types';
+import type { Piece, Profile } from '@/lib/types';
 import { Atmosphere } from './Atmosphere';
 import { FIELD_OF_VIEW } from './camera';
 import { CameraRig } from './CameraRig';
@@ -106,10 +106,13 @@ interface Props {
   profile: Profile | null;
   stadiumView: StadiumViewMode;
   reducedMotion: boolean;
+  /** The gown room at station 3: whether the graduate is in it, and the piece in their locker the camera has come up to. */
+  gownRoom: { inside: boolean; focus: Piece | null };
+  onFocus: (piece: Piece | null) => void;
 }
 
 /** The whole 3D journey: one world the camera travels through. */
-export default function World({ motion, profile, stadiumView, reducedMotion }: Props) {
+export default function World({ motion, profile, stadiumView, reducedMotion, gownRoom, onFocus }: Props) {
   const [slow, setSlow] = useState(false);
   return (
     <Canvas
@@ -126,7 +129,9 @@ export default function World({ motion, profile, stadiumView, reducedMotion }: P
       <Greenery motion={motion} reducedMotion={reducedMotion} />
       <PreCeremonyScenes motion={motion}>
         <group position={ground(PLACES.registry)}><Registry profile={profile} motion={motion} reducedMotion={reducedMotion} /></group>
-        <group position={ground(PLACES.gowns)}><Gowns profile={profile} /></group>
+        <group position={ground(PLACES.gowns)}>
+          <Gowns profile={profile} motion={motion} reducedMotion={reducedMotion} room={gownRoom} onFocus={onFocus} />
+        </group>
         <group position={ground(PLACES.invitations)}><Invitations profile={profile} /></group>
       </PreCeremonyScenes>
       <CampusBoard motion={motion} gender={profile?.gender ?? 'ذكر'} reducedMotion={reducedMotion} />

@@ -1,6 +1,8 @@
 import type { ThreeElements } from '@react-three/fiber';
+import type { RefObject } from 'react';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { box, COLORS, model, Model, Sign, type Part } from '../kit';
+import { SlidingDoors, type Doorway } from './doors';
 
 const STONE = '#f6e3bf';
 const PANEL = '#ddb985';
@@ -88,12 +90,18 @@ const roof: Part[] = [
   ...perBay(SIDE_BAYS, DEPTH - 0.6, (z) => slab(COLORS.white, [0.8, 0.45, 1], -WIDTH / 2 + 0.6, FRIEZE.top + 0.13, z)),
 ];
 
+/** The sliding doors: the middle two of the entrance's four glass bays, standing on the paving. */
+const SILL = 0.08;
+export const DOORWAY: Doorway = { x: entranceX, bottom: SILL, z: FRONT - ENTRANCE.depth + 0.06, width: ENTRANCE.width / 2, height: ENTRANCE.door - SILL };
+
 /** A real opening: you walk under the balcony that carries the name, up to the glass doors. Centred on x = 0, with the front at z = 0. */
 const entrance: Part[] = [
-  ...[{ bottom: 0, top: ENTRANCE.door }, { bottom: 2.75, top: 3.75 }].flatMap(({ bottom, top }) => [
-    slab(GLASS, [ENTRANCE.width, top - bottom, 0.06], 0, bottom, -ENTRANCE.depth),
-    ...betweenBays(4, ENTRANCE.width, (x) => slab(STONE, [0.1, top - bottom, 0.12], x, bottom, -ENTRANCE.depth)),
-  ]),
+  // Fixed glass in the outer bays below, either side of the doors, and one long window above the balcony.
+  ...[-1, 1].map((side) => slab(GLASS, [ENTRANCE.width / 4, ENTRANCE.door, 0.06], (side * 3 * ENTRANCE.width) / 8, 0, -ENTRANCE.depth)),
+  slab(GLASS, [ENTRANCE.width, 1, 0.06], 0, 2.75, -ENTRANCE.depth),
+  // The stone mullions, but none where the doors meet.
+  ...betweenBays(4, ENTRANCE.width, (x) => slab(STONE, [0.1, ENTRANCE.door, 0.12], x, 0, -ENTRANCE.depth)).filter((_, i) => i !== 2),
+  ...betweenBays(4, ENTRANCE.width, (x) => slab(STONE, [0.1, 1, 0.12], x, 2.75, -ENTRANCE.depth)),
   slab(STONE, [ENTRANCE.width, 0.2, ENTRANCE.depth], 0, ENTRANCE.door, -ENTRANCE.depth / 2),
   slab(STONE, [ENTRANCE.width, 1.05, 0.3], 0, ENTRANCE.door, -0.15),
   ...perBay(8, ENTRANCE.width - 0.2, (x) => slab(PANEL, [0.24, 0.2, 0.04], x, ENTRANCE.door + 0.1, 0)),
@@ -113,12 +121,13 @@ const hall = mergeGeometries([
 
 /**
  * Building 54, the exhibition hall (مبنى المعارض), where men collect their gowns. Centred on its own origin, with the front facing +z.
- * A pickup building we haven't modelled borrows the same hall under its own `sign`.
+ * A pickup building we haven't modelled borrows the same hall under its own `sign`. `doorsOpen` slides its doors apart, from 0 to 1.
  */
-export function Building54({ sign = 'مبنى المعارض 54', ...props }: ThreeElements['group'] & { sign?: string }) {
+export function Building54({ sign = 'مبنى المعارض 54', doorsOpen, ...props }: ThreeElements['group'] & { sign?: string; doorsOpen?: RefObject<number> }) {
   return (
     <group {...props}>
       <Model geometry={hall} />
+      <SlidingDoors doorway={DOORWAY} glass={GLASS} handle={STONE} open={doorsOpen} />
       <Sign
         width={3.4}
         height={0.64}

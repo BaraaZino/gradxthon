@@ -81,8 +81,11 @@ export function CameraRig({ motion, profile, stadiumView, reducedMotion }: Props
       }
 
       if (motion.follow && gateT === null) {
-        const share = 1 - MathUtils.smoothstep(Math.abs(motion.current - motion.follow.stop), 0, 0.5);
+        const { weight } = motion.follow;
+        const share = weight ?? 1 - MathUtils.smoothstep(Math.abs(motion.current - motion.follow.stop), 0, 0.5);
         desired = mixPoses(desired, poseOf(motion.follow, width, height), share);
+        // A scripted move is followed exactly, so the camera never cuts a corner through a wall.
+        if (weight !== undefined) snapCut = true;
       }
     }
 
@@ -110,7 +113,12 @@ export function CameraRig({ motion, profile, stadiumView, reducedMotion }: Props
     view.current.zoom += (motion.zoom - view.current.zoom) * ease;
     view.current.panX += (motion.pan.x - view.current.panX) * ease;
     view.current.panY += (motion.pan.y - view.current.panY) * ease;
-    const shown = { ...pose, azimuth: pose.azimuth + view.current.turn, distance: pose.distance * view.current.zoom };
+    const freedom = motion.flyingTo === null ? (motion.follow?.freedom ?? 1) : 1;
+    const shown = {
+      ...pose,
+      azimuth: pose.azimuth + view.current.turn * freedom,
+      distance: pose.distance * (1 + (view.current.zoom - 1) * freedom),
+    };
     if (view.current.panX || view.current.panY) {
       // Dragged pixels become ground distance at the camera's own scale, so the map follows the finger.
       const perPixel = (2 * shown.distance * Math.tan(MathUtils.degToRad((camera as PerspectiveCamera).fov / 2))) / height;

@@ -1,19 +1,20 @@
 'use client';
 
-import { CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Eye, LocateFixed, Lock, Map as MapIcon, Minus, Plus, ZoomIn } from 'lucide-react';
+import { CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, DoorClosed, DoorOpen, Eye, LocateFixed, Lock, Map as MapIcon, Minus, Plus, ZoomIn } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { StadiumViewMode } from '@/components/world/layout';
 import { StadiumMap2D } from '@/components/world/StadiumMap2D';
-import { collegeByCode, GRADUATE_STATION, phases, shortCollegeName, stations } from '@/lib/data';
+import { collegeByCode, GOWN_ROOM_STATION, GRADUATE_STATION, phases, shortCollegeName, stations, wardrobeOf } from '@/lib/data';
 import { currentStationIndex } from '@/lib/journey';
 import { JourneyMotion } from '@/lib/motion';
 import { previewTimeStore, profileStore, useNow, useReducedMotion } from '@/lib/stores';
 import { ceremonyStart, formatShortDay, timeLeft } from '@/lib/time';
-import type { Profile } from '@/lib/types';
+import type { Piece, Profile } from '@/lib/types';
 import { DateDialog, StationListDialog } from './Dialogs';
 import { GraduateCard } from './GraduateCard';
 import styles from './Journey.module.css';
+import { LockerPieces } from './LockerPieces';
 import { RibbonBar } from './RibbonBar';
 import { SceneBoundary } from './SceneBoundary';
 import { StationCard } from './StationCard';
@@ -39,6 +40,10 @@ export function Journey() {
   const [cardsTucked, setCardsTucked] = useState(false);
   /** Counts the IDs found, so each one sends the camera to station 1 for the celebration. */
   const [arrivals, setArrivals] = useState(0);
+  /** Station 3 takes you into the gown room. This is set while you have stepped back out to see the building. */
+  const [leftRoom, setLeftRoom] = useState(false);
+  /** The piece in your locker the camera has come up to, if any. */
+  const [focus, setFocus] = useState<Piece | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLElement>(null);
   const listRef = useRef<HTMLDialogElement>(null);
@@ -61,6 +66,16 @@ export function Journey() {
   const showOsmCredit = onMap || activeStationId === 'gate';
   const effectiveStadiumView: StadiumViewMode = activeStationId === 'seating' && profile ? stadiumView : 'default';
   const showFlatMap = onStadium && (flatMap || sceneFailed);
+  const atGownRoom = activeStationId === GOWN_ROOM_STATION && profile !== null && !sceneFailed;
+  // Coming back to station 3 always takes you in again, to the whole locker.
+  if (leftRoom && !atGownRoom) setLeftRoom(false);
+  const inRoom = atGownRoom && !leftRoom;
+  if (focus && !inRoom) setFocus(null);
+  /** Choosing a piece from outside walks you in to it. */
+  const focusOn = useCallback((piece: Piece | null) => {
+    if (piece) setLeftRoom(false);
+    setFocus(piece);
+  }, []);
 
   // Stop 0 is the welcome screen, so station i is stop i + 1.
   const goToStation = useCallback((index: number) => goTo(index + 1), [goTo]);
@@ -93,6 +108,11 @@ export function Journey() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [active, goTo]);
+
+  const toggleRoom = () => {
+    motion.resetView();
+    setLeftRoom((left) => !left);
+  };
 
   const toggleStadiumView = (mode: Exclude<StadiumViewMode, 'default'>) => {
     setFlatMap(false);
@@ -127,7 +147,14 @@ export function Journey() {
         {showFlatMap && <StadiumMap2D stationId={activeStationId} profile={profile} reducedMotion={reducedMotion} />}
         {!showFlatMap && !sceneFailed && (
           <SceneBoundary onFail={() => setSceneFailed(true)}>
-            <World motion={motion} profile={profile} stadiumView={effectiveStadiumView} reducedMotion={reducedMotion} />
+            <World
+              motion={motion}
+              profile={profile}
+              stadiumView={effectiveStadiumView}
+              reducedMotion={reducedMotion}
+              gownRoom={{ inside: inRoom, focus }}
+              onFocus={focusOn}
+            />
           </SceneBoundary>
         )}
         <div className={styles.fade} />
@@ -243,6 +270,20 @@ export function Journey() {
           stations.map((station, i) => (
             <section key={station.id} id={station.id} className={styles.stop}>
               <div className={styles.toggleRow} data-card>
+                {station.id === GOWN_ROOM_STATION &&
+                  atGownRoom &&
+                  !flying &&
+                  (focus ? (
+                    <button type="button" className={styles.stepButton} aria-label="رجوع إلى الخزانة كاملة" onClick={() => setFocus(null)}>
+                      <ChevronRight size={18} aria-hidden />
+                      رجوع
+                    </button>
+                  ) : (
+                    <button type="button" className={styles.stepButton} data-call={!inRoom || undefined} onClick={toggleRoom}>
+                      {inRoom ? <DoorClosed size={17} aria-hidden /> : <DoorOpen size={17} aria-hidden />}
+                      {inRoom ? 'اخرج من الغرفة' : 'ادخل غرفة الاستلام'}
+                    </button>
+                  ))}
                 {MAP_STATIONS.has(station.id) && i > 0 && (
                   <button type="button" className={styles.stepButton} onClick={() => goToStation(i - 1)}>
                     <ChevronRight size={18} aria-hidden />
@@ -286,6 +327,10 @@ export function Journey() {
               <div id={`${station.id}-card`} className={styles.cardWrap} data-tucked={tucked || undefined} inert={tucked}>
                 {station.id === GRADUATE_STATION ? (
                   <GraduateCard station={station} profile={profile} now={now} onConfirm={() => motion.celebrate()} />
+                ) : station.id === GOWN_ROOM_STATION ? (
+                  <StationCard station={station} profile={profile} now={now} isToday={i === today}>
+                    <LockerPieces profile={profile} pieces={wardrobeOf(profile.gender)} focus={focus} onFocus={focusOn} reducedMotion={reducedMotion} />
+                  </StationCard>
                 ) : (
                   <StationCard station={station} profile={profile} now={now} isToday={i === today} />
                 )}

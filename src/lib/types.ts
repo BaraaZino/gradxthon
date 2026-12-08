@@ -3,11 +3,24 @@ export type Degree = 'بكالوريوس' | 'ماجستير' | 'دكتوراه';
 /** Men or women (M/F), bachelor's or graduate studies (B/G). */
 export type Category = 'MB' | 'MG' | 'FB' | 'FG';
 
+/** What a graduate wears to the ceremony, piece by piece. Each is drawn in the gown room's locker, in src/components/world/scenes/GownRoom.tsx. */
+export type Piece = 'bisht' | 'thobe' | 'ghutra' | 'agal' | 'gown' | 'abaya' | 'hijab' | 'cap' | 'stole' | 'shoes';
+
+/** One piece of the dress code, as the gown room's locker shows it: handed over at pickup, or brought from home. */
+export interface WardrobePiece {
+  id: Piece;
+  name: string;
+  source: 'university' | 'own';
+  note: string;
+}
+
 export interface GenderDetails {
   window?: string;
   location?: string;
   dress_code?: string;
   not_allowed?: string[];
+  /** The gown pickup station's pieces, in the locker and in the card: the university's first, then what you bring. */
+  wardrobe?: WardrobePiece[];
   parking?: string;
   pickup?: string;
   stadium_gate?: string;

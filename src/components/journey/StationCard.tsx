@@ -1,4 +1,5 @@
 import { CalendarClock, ChevronDown, X } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { cleanCopy, factsFor } from '@/lib/facts';
 import { stationStatus } from '@/lib/journey';
 import { formatDay, formatShortDay, formatTime, fromRiyadh, timeLeft } from '@/lib/time';
@@ -10,6 +11,8 @@ interface Props {
   profile: Profile | null;
   now: number | null;
   isToday: boolean;
+  /** Anything this station adds under its answer and date, before the details. */
+  children?: ReactNode;
 }
 
 function statusText(station: Station, now: number | null, isToday: boolean) {
@@ -19,7 +22,7 @@ function statusText(station: Station, now: number | null, isToday: boolean) {
 }
 
 /** Everything one station says: the answer first, then the next date, then the details for those who want them. */
-export function StationCard({ station, profile, now, isToday }: Props) {
+export function StationCard({ station, profile, now, isToday, children }: Props) {
   const [mainFact, ...otherFacts] = factsFor(station, profile);
   const details = profile && (profile.gender === 'ذكر' ? station.male : station.female);
   const deadline = station.next_deadline && { ...station.next_deadline, time: fromRiyadh(station.next_deadline.at) };
@@ -58,6 +61,8 @@ export function StationCard({ station, profile, now, isToday }: Props) {
           {left && <em>باقي {left}</em>}
         </p>
       )}
+
+      {children}
 
       <details className={styles.more}>
         <summary>

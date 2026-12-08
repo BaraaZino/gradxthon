@@ -5,6 +5,15 @@ export interface FollowedView {
   azimuth: number;
   elevation: number;
   radius: number;
+  /** Puts the camera exactly here, looking at the target, instead of framing the radius. */
+  eye?: [x: number, y: number, z: number];
+  /**
+   * How much of the stop's own view this replaces, from 0 to 1. Unset, it fades out as the camera leaves the stop.
+   * Set, the camera keeps to it exactly, without smoothing, so a scene can script a move through a doorway.
+   */
+  weight?: number;
+  /** The share of the visitor's own turning and zooming that applies here, from 0 to 1. Unset, all of it. */
+  freedom?: number;
 }
 
 /**
