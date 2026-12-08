@@ -56,7 +56,7 @@ const X1 = ROOM.width / 2;
 const Z0 = -ROOM.depth;
 
 /** Your locker: its outside, the plinth it stands on, and the lined space inside it. */
-const LOCKER = { width: 3, height: 3.5, depth: 0.85, plinth: 0.24, top: 2.98, side: 0.08, back: 0.06 };
+const LOCKER = { width: 3, height: 3.5, depth: 0.85, plinth: 0.24, top: 2.98, side: 0.08, back: 0.06, floor: 0.012 };
 const HALF = LOCKER.width / 2;
 const INNER = HALF - LOCKER.side;
 const FRONT = Z0 + LOCKER.depth;
@@ -205,7 +205,8 @@ function lockerBody(into: Sorted) {
     span([-HALF, 0, Z0], [-INNER, LOCKER.height, FRONT], BODY, 0.01),
     span([INNER, 0, Z0], [HALF, LOCKER.height, FRONT], BODY, 0.01),
     span([-INNER, LOCKER.top, Z0], [INNER, LOCKER.height, FRONT], BODY, 0.01),
-    span([-INNER, 0, Z0], [INNER, LOCKER.plinth, FRONT - 0.03], BODY_EDGE, 0.01),
+    // The plinth stops just under the locker's floor boards: a face shared with them would flicker.
+    span([-INNER, 0, Z0], [INNER, LOCKER.plinth - LOCKER.floor - 0.002, FRONT - 0.03], BODY_EDGE, 0.01),
     span([-HALF - 0.06, LOCKER.height, Z0], [HALF + 0.06, LOCKER.height + 0.07, FRONT + 0.06], BODY_EDGE, 0.015),
   );
   into.brass.push(
@@ -232,8 +233,14 @@ function lockerInside(into: Sorted) {
     span([-INNER, LOCKER.plinth, BACK], [-INNER + 0.012, LOCKER.top, FRONT], LINING_SIDE),
     span([INNER - 0.012, LOCKER.plinth, BACK], [INNER, LOCKER.top, FRONT], LINING_SIDE),
     span([-INNER, LOCKER.top - 0.02, BACK], [INNER, LOCKER.top, FRONT], LINING_SIDE),
-    span([-INNER, LOCKER.plinth - 0.01, BACK], [INNER, LOCKER.plinth, FRONT - 0.03], LINING_SIDE),
   );
+  // The floor: the same oak boards as the back, running on from it to the front, over a dark seam that shows between them.
+  const under = LOCKER.plinth - LOCKER.floor;
+  for (let i = 0; i < boards; i++) {
+    const x = -INNER + i * board;
+    into.lining.push(span([x + 0.002, under, BACK], [x + board - 0.002, LOCKER.plinth, FRONT - 0.03], LINING));
+  }
+  into.lining.push(span([-INNER, under, BACK + 0.002], [INNER, LOCKER.plinth - 0.004, FRONT - 0.032], LINING_SEAM));
   into.glow.push(span([-INNER + 0.05, LOCKER.top - 0.03, MID + 0.08], [INNER - 0.05, LOCKER.top - 0.02, MID + 0.2], ROOM_LIGHT));
   into.brass.push(
     rod(INNER * 2, 0.016, BRASS_COLOR, [0, RAIL_Y, MID], [0, 0, Math.PI / 2]),
