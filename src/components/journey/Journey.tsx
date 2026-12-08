@@ -192,17 +192,20 @@ export function Journey() {
       </header>
 
       {showRecenter && (
-        <div className={styles.freeCamBar} data-card>
+        <div className={styles.freeCamBar} role="status" data-card>
+          <span className={styles.freeCamText}>
+            <strong>وضع الاستكشاف الحر</strong>
+            <span className={styles.freeCamSub}>اخرج للانتقال بين المحطات</span>
+          </span>
           <button
             type="button"
             className={styles.recenterButton}
             aria-label="العودة للحركة التلقائية"
             onClick={() => motion.exitFreeCamera()}
           >
-            <LocateFixed size={18} aria-hidden />
+            <LocateFixed size={17} aria-hidden />
             <span>العودة للحركة</span>
           </button>
-          <p className={styles.freeCamHint}>وضع الاستكشاف الحر · اخرج للانتقال بين المحطات</p>
         </div>
       )}
       {onMap && (
