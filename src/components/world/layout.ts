@@ -7,10 +7,14 @@ import type { Gender, Profile } from '@/lib/types';
 /** World units: x runs along the line (the journey moves towards -x), z grows towards the viewer. */
 export type Point = [x: number, z: number];
 
+/**
+ * Stations 1–4 sit far apart, so each opening view shows only its own scene and the camera travels between them.
+ * The gaps are wide enough that the next scene is off screen or lost in fog.
+ */
 export const PLACES = {
-  registry: [0, 0],
-  gowns: [-27, 1],
-  invitations: [-56, -28],
+  registry: [80, -2],
+  gowns: [18, -16],
+  invitations: [-40, -50],
   stadium: [-132, 0],
   board: [-162, 86],
 } satisfies Record<string, Point>;
@@ -85,7 +89,7 @@ const at = ([x, z]: Point, [dx, y, dz]: [number, number, number], azimuth: numbe
   radius,
 });
 
-const WELCOME_SHOT = at(PLACES.registry, [-13, 4.4, 2], 68, 14, 14.5);
+const WELCOME_SHOT = at(PLACES.registry, [-3, 4.4, 1], 20, 14, 14.5);
 
 const SHOTS: Record<string, Shot> = {
   'graduation-status': at(PLACES.registry, [6.9, 2.1, 1], 38, 10, 3.8),
@@ -178,14 +182,17 @@ export function shotsFor(profile: Profile | null, stadiumView: StadiumViewMode, 
 
 /** The line on the ground through the pre-ceremony stations. Stations 6–11 each have their own campus map or stadium routes. */
 export const LINE: { point: Point; station?: string }[] = [
-  { point: [34, 16] },
-  { point: [16, 10] },
-  { point: [0, 8.4], station: 'graduation-status' },
-  { point: [-13, 10] },
-  { point: [-24, 9.5], station: 'gown-schedule' },
-  { point: [-31, 9.5], station: 'gown-pickup' },
-  { point: [-42, -7] },
-  { point: [-56, -19.5], station: 'invitations' },
-  { point: [-72, -20] },
+  { point: [114, 14] },
+  { point: [96, 8] },
+  { point: [80, 6.4], station: 'graduation-status' },
+  { point: [64, 5] },
+  { point: [42, -1] },
+  { point: [21, -6.5], station: 'gown-schedule' },
+  { point: [14, -6.5], station: 'gown-pickup' },
+  { point: [0, -16] },
+  { point: [-20, -32] },
+  { point: [-40, -41.5], station: 'invitations' },
+  { point: [-60, -38] },
+  { point: [-76, -22] },
   { point: [-84, -8], station: 'rehearsal' },
 ];

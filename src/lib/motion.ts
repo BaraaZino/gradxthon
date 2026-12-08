@@ -23,6 +23,8 @@ export class JourneyMotion {
   zoom = 1;
   /** How far the visitor has dragged the campus map, in screen pixels. */
   readonly pan = { x: 0, y: 0 };
+  /** True while a vertical swipe is moving the journey, so the scene does not also turn with the finger. */
+  paging = false;
   /** True while the camera looks at the campus map, where a drag moves the map instead of turning the scene. */
   onMap = false;
   /** Goes up by one each time there is something to celebrate. */
@@ -96,6 +98,12 @@ export class JourneyMotion {
     this.pan.x += dx;
     this.pan.y += dy;
     this.changed();
+  }
+
+  /** Holds the map's drag where the camera stopped it, at the map's edge. Called each frame, so it does not redraw. */
+  holdPan(x: number, y: number) {
+    this.pan.x = x;
+    this.pan.y = y;
   }
 
   /** Smoothly returns hand pan, turn and zoom to neutral (used before seamless camera cuts). */
