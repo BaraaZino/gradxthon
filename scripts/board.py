@@ -3,15 +3,18 @@
 It reads OpenStreetMap data for the area and src/data/transport.json, and writes the base map (buildings with
 their numbers, roads, lawns, car parks), each lot's shapes, and each bus line fitted onto the real roads with its stops on it.
 
-Get the map data first (about 5 MB):
-  curl -A campus-map -o campus.osm 'https://api.openstreetmap.org/api/0.6/map?bbox=50.135,26.296,50.162,26.320'
-Then run:
-  python3 scripts/board.py campus.osm
+After editing transport.json, run:
+  npm run map
+It uses the map data saved in scripts/campus.osm.gz (OpenStreetMap, 8 December 2026), so it needs no download and
+gives the same map every time. To refresh that data, which may move roads and buildings a little:
+  curl -A campus-map 'https://api.openstreetmap.org/api/0.6/map?bbox=50.135,26.296,50.162,26.320' | gzip -9 > scripts/campus.osm.gz
+Another file can be given instead: python3 scripts/board.py campus.osm
 
 Coordinates are metres from the board's centre: x runs east, z runs south.
 Map data © OpenStreetMap contributors, under the Open Database License.
 """
 
+import gzip
 import heapq
 import json
 import math
@@ -34,8 +37,9 @@ for group in groups:
     for line in group['lines']:
         marked += [tuple(point) for point in line['path']] + [(line['dropoff']['lat'], line['dropoff']['lon'])]
 
-lat0 = (min(lat for lat, _ in marked) + max(lat for lat, _ in marked)) / 2
-lon0 = (min(lon for _, lon in marked) + max(lon for _, lon in marked)) / 2
+# The board's centre stays put, whatever transport.json adds: the stadium scenes place the stadium and Building 54 from it
+# (BOARD_TO_STADIUM in src/lib/campusCoord.ts). Moving it would shift them off their roads.
+lat0, lon0 = 26.305906, 50.147306
 east = math.cos(math.radians(lat0)) * 111320
 south = 110540
 
@@ -48,7 +52,9 @@ xs, zs = zip(*(metres(lat, lon) for lat, lon in marked))
 half = max(max(map(abs, xs)), max(map(abs, zs))) + MARGIN
 inside = lambda x, z: abs(x) <= half and abs(z) <= half
 
-root = ET.parse(sys.argv[1]).getroot()
+source = sys.argv[1] if len(sys.argv) > 1 else 'scripts/campus.osm.gz'
+with (gzip.open if source.endswith('.gz') else open)(source, 'rb') as osm:
+    root = ET.parse(osm).getroot()
 nodes = {n.get('id'): metres(float(n.get('lat')), float(n.get('lon'))) for n in root.iter('node')}
 buildings, roads, greens, parkings = [], [], [], []
 links = {}  # Which road nodes touch which, for the walks from the buses.

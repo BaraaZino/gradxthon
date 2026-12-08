@@ -43,7 +43,8 @@ export function Gowns({ profile }: { profile: Profile | null }) {
   const gender = profile?.gender ?? 'ذكر';
   const satin = satinOf(profile) ?? COLORS.gold;
   const gown = useMemo(() => model(gownParts[gender](satin)), [gender, satin]);
-  const location = (gender === 'ذكر' ? pickup?.male : pickup?.female)?.location;
+  // The graduate's own pickup place, else their group's from the station.
+  const location = profile?.graduate?.gown_pickup_location ?? (gender === 'ذكر' ? pickup?.male : pickup?.female)?.location;
   const building = location?.match(/\d+/)?.[0];
   const day = profile?.graduate?.gown_pickup_date ?? (pickup ? toRiyadhInput(fromRiyadh(pickup.opens_at)).slice(0, 10) : '');
   const month = day && monthFormat.format(new Date(day));

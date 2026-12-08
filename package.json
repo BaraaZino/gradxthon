@@ -4,9 +4,12 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "prebuild": "node scripts/check-data.mjs",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "map": "python3 scripts/board.py",
+    "check": "node scripts/check-data.mjs"
   },
   "dependencies": {
     "@react-three/drei": "latest",

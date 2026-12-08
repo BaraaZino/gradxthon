@@ -120,6 +120,8 @@ const PERSONAL_FACTS: Record<string, (profile: Profile, station: Station) => Fac
     const hours = window?.split('، ').at(-1);
     return [{ label: 'يوم استلامك', value: formatDay(fromRiyadh(graduate.gown_pickup_date)), detail: hours }];
   },
+  // Each graduate's own pickup place, from the graduates file; the station's per-gender place covers anyone without one.
+  'gown-pickup': ({ graduate }) => (graduate ? [{ label: 'مكان الاستلام', ...splitValue(graduate.gown_pickup_location) }] : []),
   parking: ({ gender }) => {
     // Under "مواقفك", "مواقف 71" needs only its number.
     const lots = placesOn('parking', gender).map((lot) => ({ ...lot, label: lot.label.replace('مواقف ', '') }));
@@ -145,8 +147,11 @@ const PERSONAL_FACTS: Record<string, (profile: Profile, station: Station) => Fac
   certificate: (profile) => [marchFact(profile)],
 };
 
-/** Here the personal facts stand in for the station's own: your pickup day for the window, and the campus map's lots and stops for the file's. */
-const REPLACES_GENDER_FACTS = new Set(['gown-schedule', 'parking', 'buses']);
+/**
+ * Here the personal facts stand in for the station's own: your pickup day for the window, your pickup place for your
+ * group's, and the campus map's lots and stops for the file's.
+ */
+const REPLACES_GENDER_FACTS = new Set(['gown-schedule', 'parking', 'buses', 'gown-pickup']);
 
 const ORDINALS = ['أولى', 'ثانية', 'ثالثة', 'رابعة', 'خامسة', 'سادسة', 'سابعة', 'ثامنة'];
 
