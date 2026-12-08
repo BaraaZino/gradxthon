@@ -536,6 +536,7 @@
   position: fixed;
   z-index: 1;
   inset: 0;
+  height: 100lvh;
   background: radial-gradient(ellipse 70% 60% at 38% 42%, #2b2621 0%, #15130f 55%, #08090b 100%);
   cursor: grab;
   touch-action: none;
@@ -574,24 +575,12 @@
 }
 
 @media (min-width: 900px) {
-  .welcomeScene {
-    right: 27%;
-    mask-image: linear-gradient(to right, #000 86%, transparent);
-  }
-
   .journey[data-intro] .stop:first-child {
     padding: 0 clamp(40px, 6vw, 104px);
   }
 
   .journey[data-intro] .stop:first-child > * {
     width: min(31vw, 420px);
-  }
-}
-
-@media (max-width: 899px) {
-  .welcomeScene {
-    bottom: min(36svh, 300px);
-    mask-image: linear-gradient(#000 84%, transparent);
   }
 }
 

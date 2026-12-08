@@ -3,8 +3,10 @@
 import { Environment, Lightformer } from '@react-three/drei';
 import { Canvas, useFrame, useLoader, useThree } from '@react-three/fiber';
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from 'react';
-import { BufferAttribute, DoubleSide, Group, MathUtils, Mesh, MeshStandardMaterial, Spherical, SpotLight, Vector3 } from 'three';
+import { BufferAttribute, DoubleSide, Group, MathUtils, Mesh, MeshStandardMaterial, Spherical, SpotLight, Vector3, type PerspectiveCamera } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { isWide } from '@/lib/freeArea';
+import { FIELD_OF_VIEW } from './camera';
 import { HangingRegalia, KfupmPin } from './RoomRegalia';
 
 const MODEL = `${process.env.NEXT_PUBLIC_JOURNEY_BASE ?? ''}/journey/welcome-room.glb`;
@@ -29,6 +31,18 @@ const PRINT_OPACITY = 0.2;
 /** The middle of the opened map, and the camera's last position, close above it, as it enters. */
 const PAPER_MIDDLE = new Vector3(PAPER_X, PAPER_HEIGHT, PAPER_Z);
 const CLOSE_UP = new Vector3(PAPER_X + 0.04, PAPER_HEIGHT + 0.32, PAPER_Z + 0.11);
+
+/** Keeps the desk and robes at their original size now that the room shares the world's 32-degree field of view. */
+const REST_FOV_RATIO = Math.tan(MathUtils.degToRad(33 / 2)) / Math.tan(MathUtils.degToRad(FIELD_OF_VIEW / 2));
+
+/** Places the desk in the clear area beside (or above) the landing card while keeping the canvas full-screen. */
+function restFraming(width: number, height: number) {
+  const wide = isWide(width);
+  const boxW = wide ? width * 0.73 : width;
+  const boxH = wide ? height : Math.max(1, height - Math.min(height * 0.36, 300));
+  const fit = Math.max(1, 1.3 / (boxW / boxH)) * (height / boxH) * REST_FOV_RATIO;
+  return { fit, offsetX: width / 2 - boxW / 2, offsetY: height / 2 - boxH / 2 };
+}
 
 /** Eases in and out more gently than smoothstep, with no sudden start or stop. */
 const smoother = (value: number, from: number, to: number) => MathUtils.smootherstep(value, from, to);
@@ -216,8 +230,8 @@ function Table({ entering, duration, fadeRef }: IntroProps) {
     state.shownYaw += ((state.yaw + state.leanYaw) * settle - state.shownYaw) * ease;
     state.shownPitch += ((state.pitch + state.leanPitch) * settle - state.shownPitch) * ease;
 
-    // Narrow screens step back, so the whole tabletop still fits across.
-    const fit = Math.max(1, 1.3 / (size.width / size.height));
+    // Frame the tabletop beside the landing card on desktop (or above it on a phone) via view offset on the full-screen canvas.
+    const { fit, offsetX, offsetY } = restFraming(size.width, size.height);
     const { offset, spherical } = orbit.current;
     offset.copy(SEAT).sub(OVERVIEW).multiplyScalar(fit);
     spherical.setFromVector3(offset);
@@ -225,6 +239,14 @@ function Table({ entering, duration, fadeRef }: IntroProps) {
     spherical.phi = MathUtils.clamp(spherical.phi - state.shownPitch, 0.35, 1.4);
     camera.position.setFromSpherical(spherical).add(OVERVIEW).lerp(CLOSE_UP, glide);
     camera.lookAt(target.current.copy(OVERVIEW).lerp(PAPER_MIDDLE, glide));
+    (camera as PerspectiveCamera).setViewOffset(
+      size.width,
+      size.height,
+      offsetX * (1 - glide),
+      offsetY * (1 - glide),
+      size.width,
+      size.height,
+    );
 
     const turning = Math.abs(state.shownYaw - (state.yaw + state.leanYaw) * settle) > 0.0005 ||
       Math.abs(state.shownPitch - (state.pitch + state.leanPitch) * settle) > 0.0005;
@@ -285,7 +307,7 @@ function DeskLight() {
 
 export default function WelcomeRoom({ entering, duration, fadeRef, satin }: RoomProps) {
   return (
-    <Canvas dpr={[1, 1.75]} shadows="soft" frameloop="demand" camera={{ fov: 33, near: 0.045, far: 35 }} gl={{ alpha: true }}>
+    <Canvas dpr={[1, 1.5]} shadows="soft" frameloop="demand" camera={{ fov: FIELD_OF_VIEW, near: 0.02, far: 35 }} gl={{ alpha: true }}>
       {/* Soft fill from the room, warm from below, so nothing falls to black. */}
       <hemisphereLight args={['#e6edf5', '#4a3a2c', 0.7]} />
       <DeskLight />
