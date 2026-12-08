@@ -13,6 +13,7 @@ import { Celebration } from './Celebration';
 import { Chevrons } from './Chevrons';
 import { Greenery } from './Greenery';
 import { BRAND, cloud, Model } from './kit';
+import { landingCloudScale, landingLineVisible, landingRise } from './landingTransition';
 import { LINE, PLACES, type Point, type StadiumViewMode } from './layout';
 import { GroundPath } from './paths';
 import { CampusBoard } from './scenes/CampusBoard';
@@ -51,10 +52,21 @@ function SlowDeviceGuard({ onSlow }: { onSlow: () => void }) {
   return null;
 }
 
-function Line({ motion }: { motion: JourneyMotion }) {
+/** Fires once right after the world has rendered its initial frame (the pre-drawn cut frame behind the welcome room). */
+function ReadySignal({ onReady }: { onReady?: () => void }) {
+  const fired = useRef(false);
+  useFrame(() => {
+    if (fired.current || !onReady) return;
+    fired.current = true;
+    requestAnimationFrame(onReady);
+  });
+  return null;
+}
+
+function Line({ motion, reducedMotion }: { motion: JourneyMotion; reducedMotion: boolean }) {
   const group = useRef<Group>(null);
   useFrame(() => {
-    if (group.current) group.current.visible = motion.current < 5.8;
+    if (group.current) group.current.visible = motion.current < 5.8 && landingLineVisible(motion, reducedMotion);
   });
   return (
     <group ref={group}>
@@ -83,11 +95,28 @@ function PreCeremonyScenes({ motion, children }: { motion: JourneyMotion; childr
   return <group ref={group}>{children}</group>;
 }
 
-function Clouds() {
+/** Rises neighbouring pre-ceremony scenes alongside Building 57 so nothing tall stands over the flat map at the cut. */
+function LandingRiser({ motion, reducedMotion, children }: { motion: JourneyMotion; reducedMotion: boolean; children: ReactNode }) {
+  const group = useRef<Group>(null);
+  useFrame(() => {
+    if (!group.current) return;
+    const scaleY = landingRise(motion, reducedMotion);
+    group.current.scale.y = scaleY;
+    group.current.visible = scaleY > 0.005;
+  });
+  return <group ref={group}>{children}</group>;
+}
+
+function Clouds({ motion, reducedMotion }: { motion: JourneyMotion; reducedMotion: boolean }) {
   const group = useRef<Group>(null);
   useFrame(({ clock }) => {
-    group.current?.children.forEach((child, i) => {
+    if (!group.current) return;
+    const scale = landingCloudScale(motion, reducedMotion);
+    group.current.visible = scale > 0.005;
+    if (!group.current.visible) return;
+    group.current.children.forEach((child, i) => {
       child.position.x = CLOUDS[i][0] + Math.sin(clock.elapsedTime * 0.08 + i * 2) * 2.5;
+      child.scale.setScalar(CLOUDS[i][3] * scale);
     });
   });
   return (
@@ -108,10 +137,12 @@ interface Props {
   reducedMotion: boolean;
   /** Drawn once and then held still, as when it waits, already built, behind the welcome room. */
   paused?: boolean;
+  /** Called once the first cut frame has been rendered to the GPU. */
+  onReady?: () => void;
 }
 
 /** The whole 3D journey: one world the camera travels through. */
-export default function World({ motion, profile, stadiumView, reducedMotion, paused = false }: Props) {
+export default function World({ motion, profile, stadiumView, reducedMotion, paused = false, onReady }: Props) {
   const [slow, setSlow] = useState(false);
   return (
     <Canvas
@@ -122,14 +153,17 @@ export default function World({ motion, profile, stadiumView, reducedMotion, pau
       camera={{ fov: FIELD_OF_VIEW, near: 1, far: 700 }}
     >
       <CameraRig motion={motion} profile={profile} stadiumView={stadiumView} reducedMotion={reducedMotion} />
+      <ReadySignal onReady={onReady} />
       <Atmosphere motion={motion} shadows={!slow} />
-      <Line motion={motion} />
-      <Clouds />
+      <Line motion={motion} reducedMotion={reducedMotion} />
+      <Clouds motion={motion} reducedMotion={reducedMotion} />
       <Greenery motion={motion} reducedMotion={reducedMotion} />
       <PreCeremonyScenes motion={motion}>
         <group position={ground(PLACES.registry)}><Registry profile={profile} motion={motion} reducedMotion={reducedMotion} /></group>
-        <group position={ground(PLACES.gowns)}><Gowns profile={profile} /></group>
-        <group position={ground(PLACES.invitations)}><Invitations profile={profile} /></group>
+        <LandingRiser motion={motion} reducedMotion={reducedMotion}>
+          <group position={ground(PLACES.gowns)}><Gowns profile={profile} /></group>
+          <group position={ground(PLACES.invitations)}><Invitations profile={profile} /></group>
+        </LandingRiser>
       </PreCeremonyScenes>
       <CampusBoard motion={motion} gender={profile?.gender ?? 'ذكر'} reducedMotion={reducedMotion} />
       <group position={ground(PLACES.stadium)}><Stadium motion={motion} profile={profile} reducedMotion={reducedMotion} /></group>

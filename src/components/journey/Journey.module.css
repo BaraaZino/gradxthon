@@ -551,8 +551,9 @@
   inset: 0;
 }
 
-/* The room fades itself out in step with its camera (WelcomeRoom.tsx). */
-.welcomeRoom[data-entering] {
+/* Parked behind station 1 until the user swipes back past the cut, where WelcomeRoom reveals it synchronously. */
+.welcomeRoom[data-parked] {
+  visibility: hidden;
   pointer-events: none;
 }
 
@@ -566,20 +567,26 @@
   }
 }
 
+/* Initial SSR hide; once mounted, useJourneyPager drives both header and .fade opacity together over the last third. */
 .journey[data-intro] .header {
+  opacity: 0;
   visibility: hidden;
 }
 
-.journey[data-intro]:not([data-entering]) .main {
+.journey[data-intro] .fade {
+  opacity: 0;
+}
+
+.journey[data-intro] .main {
   z-index: 2;
 }
 
 @media (min-width: 900px) {
-  .journey[data-intro] .stop:first-child {
+  .stop:first-child {
     padding: 0 clamp(40px, 6vw, 104px);
   }
 
-  .journey[data-intro] .stop:first-child > * {
+  .stop:first-child > * {
     width: min(31vw, 420px);
   }
 }

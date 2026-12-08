@@ -116,9 +116,9 @@ export function landingTransitionProgress(motion: JourneyMotion, reducedMotion: 
   if (motion.flyingTo !== null) {
     return motion.current < 0.999 ? MathUtils.clamp(motion.current, 0, 1) : null;
   }
-  if (motion.target >= 0.999) return null;
-  // Don't engage while travelling down from station 2 toward station 1.
-  if (motion.current > 1.001) return null;
+  // Don't engage while travelling down from station 2 toward station 1, or once settled on station 1.
+  if (motion.current > 1.001 || motion.target > 1.001) return null;
+  if (motion.target >= 0.999 && motion.current >= 0.999) return null;
   return MathUtils.clamp(motion.target, 0, 1);
 }
 
@@ -154,6 +154,12 @@ export function landingCloudScale(motion: JourneyMotion, reducedMotion: boolean)
   if (t === null) return 1;
   if (t < 0.56) return 0;
   return MathUtils.smoothstep(t, 0.56, 0.86);
+}
+
+/** Keeps the ground path arrows hidden until the flat map has mostly dissolved into grass. */
+export function landingLineVisible(motion: JourneyMotion, reducedMotion: boolean): boolean {
+  const t = landingTransitionProgress(motion, reducedMotion);
+  return t === null || t > 0.72;
 }
 
 /** Geometric interpolation for camera distances across wide zoom ratios, giving constant perceptual zoom speed. */

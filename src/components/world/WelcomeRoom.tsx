@@ -5,23 +5,29 @@ import { Canvas, useFrame, useLoader, useThree } from '@react-three/fiber';
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from 'react';
 import { BufferAttribute, DoubleSide, Group, MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial, Spherical, SpotLight, Vector3, type PerspectiveCamera } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { isWide } from '@/lib/freeArea';
-import { FIELD_OF_VIEW } from './camera';
+import { isWide, freeArea } from '@/lib/freeArea';
+import type { JourneyMotion } from '@/lib/motion';
+import { FIELD_OF_VIEW, poseOf } from './camera';
 import { drawLandingPaperMap, drawLandingSharpMap } from './campusMap';
 import {
   BUILDING57_OVERRIDE,
+  CUT_ROOM_SHOT,
   LANDING_CENTER_M,
+  LANDING_CUT,
   LANDING_SHARP_HALF_M,
+  lerpDistance,
   PAPER_BACK,
   PAPER_BOUNDS_M,
   PAPER_DEPTH,
   PAPER_HEIGHT,
   PAPER_X,
   PAPER_Z,
+  paperFlatten,
   PRINT_DEPTH,
   PRINT_WIDTH,
   ROOM_B57_X,
   ROOM_B57_Z,
+  roomSharpMapOpacity,
   SHARP_MAP_ROOM_SIZE,
   SHARP_MAP_ROOM_Y,
 } from './landingTransition';
@@ -39,9 +45,6 @@ const LEAN = { yaw: 0.07, pitch: 0.035 };
 const SCROLL_RADIUS = 0.056;
 /** Where the KFUPM pin lies on the desk, in x and z: front right, clear of the cap and the open map. */
 const PIN = [0.45, 0.33] as const;
-/** The middle of the opened map, and the camera's last position, close above it, as it enters. */
-const PAPER_MIDDLE = new Vector3(PAPER_X, PAPER_HEIGHT, PAPER_Z);
-const CLOSE_UP = new Vector3(PAPER_X + 0.04, PAPER_HEIGHT + 0.32, PAPER_Z + 0.11);
 
 /** Keeps the desk and robes at their original size now that the room shares the world's 32-degree field of view. */
 const REST_FOV_RATIO = Math.tan(MathUtils.degToRad(33 / 2)) / Math.tan(MathUtils.degToRad(FIELD_OF_VIEW / 2));
@@ -109,19 +112,19 @@ function unroll(surfaces: ScrollSurface[], progress: number, flatten = 0) {
   }
 }
 
-interface IntroProps {
-  entering: boolean;
-  duration: number;
-  /** The room's own element, faded out on the same clock as the camera so the two never drift apart on a slow phone. */
-  fadeRef: RefObject<HTMLElement | null>;
+interface TableProps {
+  motion: JourneyMotion;
+  reducedMotion: boolean;
+  /** The room's wrapper element, hidden directly on the cut frame so React never lands a frame late. */
+  roomRef: RefObject<HTMLElement | null>;
 }
 
-interface RoomProps extends IntroProps {
+interface RoomProps extends TableProps {
   /** The graduate's college colour, once known, for the robes on the wall. */
   satin?: string;
 }
 
-function Table({ entering, duration, fadeRef }: IntroProps) {
+function Table({ motion, reducedMotion, roomRef }: TableProps) {
   const { scene } = useLoader(GLTFLoader, MODEL);
   const model = useMemo(() => scene.clone(true), [scene]);
   const paperMap = useMemo(
@@ -138,7 +141,8 @@ function Table({ entering, duration, fadeRef }: IntroProps) {
   }, [paperMap, sharpMap]);
 
   const scrollRef = useRef<ScrollSurface[]>([]);
-  const openingRef = useRef(0);
+  const openingRef = useRef(-1);
+  const flattenRef = useRef(-1);
   const sharpMesh = useRef<Mesh>(null);
   const sharpMaterial = useRef<MeshBasicMaterial>(null);
 
@@ -156,9 +160,11 @@ function Table({ entering, duration, fadeRef }: IntroProps) {
       if (!isPrint && part.name !== 'ScrollPaper') return;
       if (isPrint && part.material instanceof MeshStandardMaterial) {
         part.material = part.material.clone();
-        part.material.color.set('#ffffff');
+        // Balance against the overhead 40-intensity warm desk spot so the printed campus ink reads as warm cream, never blown out.
+        part.material.color.set('#887e72');
         part.material.map = paperMap;
-        part.material.roughness = 0.9;
+        part.material.roughness = 0.95;
+        part.material.metalness = 0;
         part.material.transparent = false;
         part.material.opacity = 1;
         part.material.needsUpdate = true;
@@ -193,8 +199,9 @@ function Table({ entering, duration, fadeRef }: IntroProps) {
       }
     });
     scrollRef.current = surfaces;
-    openingRef.current = 0;
-    unroll(surfaces, 0);
+    openingRef.current = -1;
+    flattenRef.current = -1;
+    unroll(surfaces, 0, 0);
     return () => {
       for (const { part, geometry } of originalGeometries) {
         part.geometry.dispose();
@@ -207,28 +214,50 @@ function Table({ entering, duration, fadeRef }: IntroProps) {
 
   const invalidate = useThree((state) => state.invalidate);
   const gl = useThree((state) => state.gl);
-  const start = useRef<number | null>(null);
+  const size = useThree((state) => state.size);
   const target = useRef(new Vector3());
   const ribbon = useRef<Group>(null);
   /** The visitor's turn of the view: where the drag or mouse asks for, and where the camera has eased to. */
   const turn = useRef({ yaw: 0, pitch: 0, leanYaw: 0, leanPitch: 0, shownYaw: 0, shownPitch: 0 });
   const orbit = useRef({ offset: new Vector3(), spherical: new Spherical() });
   const last = useRef(0);
+  const drawnCut = useRef(false);
 
+  // If the viewport resizes while parked at station 1, re-render one fresh cut frame so going back stays matched.
   useEffect(() => {
-    start.current = null;
+    drawnCut.current = false;
     invalidate();
-  }, [entering, invalidate]);
+  }, [size.width, size.height, invalidate]);
+
+  // One clock with the pager: redraw while before the cut, hide immediately at the cut, and stop burning frames past it.
+  useEffect(() => {
+    const sync = () => {
+      const hidden = reducedMotion ? motion.target >= 0.5 : motion.target >= LANDING_CUT;
+      const el = roomRef.current;
+      if (el) {
+        el.style.visibility = hidden ? 'hidden' : 'visible';
+        el.style.pointerEvents = !hidden && motion.target < 0.01 ? 'auto' : 'none';
+      }
+      if (!hidden || !drawnCut.current) invalidate();
+    };
+    sync();
+    return motion.onChange(sync);
+  }, [invalidate, motion, reducedMotion, roomRef]);
 
   // Drag to look around the table a little; on a laptop the view also follows the mouse.
   useEffect(() => {
     const canvas = gl.domElement;
     let drag: { x: number; y: number; yaw: number; pitch: number } | null = null;
     const down = (event: PointerEvent) => {
+      if (motion.target >= 0.01) return;
       drag = { x: event.clientX, y: event.clientY, yaw: turn.current.yaw, pitch: turn.current.pitch };
       canvas.setPointerCapture(event.pointerId);
     };
     const move = (event: PointerEvent) => {
+      if (motion.target >= 0.01) {
+        drag = null;
+        return;
+      }
       const state = turn.current;
       const { width, height, left, top } = canvas.getBoundingClientRect();
       if (drag) {
@@ -257,60 +286,105 @@ function Table({ entering, duration, fadeRef }: IntroProps) {
       canvas.removeEventListener('pointercancel', up);
       canvas.removeEventListener('pointerleave', leave);
     };
-  }, [gl, invalidate]);
+  }, [gl, invalidate, motion]);
 
-  useFrame(({ camera, size }) => {
+  useFrame(({ camera, size: view }) => {
     const now = performance.now();
     const delta = Math.min(0.1, last.current ? (now - last.current) / 1000 : 1 / 60);
     last.current = now;
-    if (entering && start.current === null) start.current = now;
-    const progress = start.current === null ? 0 : Math.min(1, (now - start.current) / duration);
 
-    // The ribbon slips off and the map opens while the camera is already diving into it; the campus takes over
-    // as the map lies open, so the visitor goes straight in and never stops to look at the paper.
-    const untie = smoother(progress, 0, 0.12);
+    const raw = motion.target;
+    const pastCut = reducedMotion ? raw >= 0.5 : raw >= LANDING_CUT;
+    const el = roomRef.current;
+    if (el) {
+      el.style.visibility = pastCut ? 'hidden' : 'visible';
+      el.style.pointerEvents = !pastCut && raw < 0.01 ? 'auto' : 'none';
+    }
+    const t = reducedMotion ? 0 : MathUtils.clamp(raw, 0, LANDING_CUT);
+    if (pastCut) drawnCut.current = true;
+
+    // 0 -> 0.10: ribbon slips off.
+    const untie = smoother(t, 0, 0.1);
     if (ribbon.current) {
       ribbon.current.visible = untie < 1;
       ribbon.current.position.y = untie * 0.06;
       ribbon.current.scale.setScalar(1 - untie * 0.6);
     }
-    const opening = smoother(progress, 0.04, 0.45);
-    if (opening !== openingRef.current) {
+
+    // 0.04 -> 0.32: scroll unrolls; 0.25 -> 0.38: waves relax flat under the sharp map plane.
+    const opening = smoother(t, 0.04, 0.32);
+    const flatten = paperFlatten(t);
+    if (opening !== openingRef.current || flatten !== flattenRef.current) {
       openingRef.current = opening;
-      unroll(scrollRef.current, opening);
+      flattenRef.current = flatten;
+      unroll(scrollRef.current, opening, flatten);
     }
-    // The camera reaches the map just as it lies open, and the campus is already coming through.
-    const glide = smoother(progress, 0, 0.62);
-    if (fadeRef.current) fadeRef.current.style.opacity = String(1 - smoother(progress, 0.32, 0.8));
 
-    // The visitor's turn eases in, and eases back out as the camera sets off, so every entrance takes the same path.
+    // 0.30 -> 0.45: crisp high-resolution map fades in over the tabletop print.
+    const sharpOpacity = roomSharpMapOpacity(t);
+    if (sharpMesh.current) sharpMesh.current.visible = sharpOpacity > 0.002;
+    if (sharpMaterial.current) sharpMaterial.current.opacity = sharpOpacity;
+
+    // Visitor drag/lean eases in at rest and settles completely to zero before the cut.
     const state = turn.current;
-    const settle = 1 - smoother(progress, 0, 0.25);
+    const settle = 1 - smoother(t, 0, 0.16);
     const ease = 1 - Math.exp(-6 * delta);
-    state.shownYaw += ((state.yaw + state.leanYaw) * settle - state.shownYaw) * ease;
-    state.shownPitch += ((state.pitch + state.leanPitch) * settle - state.shownPitch) * ease;
+    if (t >= 0.2) {
+      state.shownYaw = state.shownPitch = 0;
+    } else {
+      state.shownYaw += ((state.yaw + state.leanYaw) * settle - state.shownYaw) * ease;
+      state.shownPitch += ((state.pitch + state.leanPitch) * settle - state.shownPitch) * ease;
+    }
 
-    // Frame the tabletop beside the landing card on desktop (or above it on a phone) via view offset on the full-screen canvas.
-    const { fit, offsetX, offsetY } = restFraming(size.width, size.height);
+    // Rest pose beside (or above) the landing card, smoothly rising above the map and zooming straight into CUT_ROOM_SHOT.
+    const { fit, offsetX: restOffsetX, offsetY: restOffsetY } = restFraming(view.width, view.height);
     const { offset, spherical } = orbit.current;
     offset.copy(SEAT).sub(OVERVIEW).multiplyScalar(fit);
     spherical.setFromVector3(offset);
     spherical.theta += state.shownYaw;
     spherical.phi = MathUtils.clamp(spherical.phi - state.shownPitch, 0.35, 1.4);
-    camera.position.setFromSpherical(spherical).add(OVERVIEW).lerp(CLOSE_UP, glide);
-    camera.lookAt(target.current.copy(OVERVIEW).lerp(PAPER_MIDDLE, glide));
+
+    const restAzimuth = spherical.theta;
+    const restElevation = Math.PI / 2 - spherical.phi;
+    const restDistance = spherical.radius;
+
+    const cutPose = poseOf(CUT_ROOM_SHOT, view.width, view.height);
+    const area = freeArea(view.width, view.height);
+    const cutOffsetX = view.width / 2 - (area.left + area.width / 2);
+    const cutOffsetY = view.height / 2 - (area.top + area.height / 2);
+
+    // Centre the target on the map early so the camera glides straight over the unrolling campus instead of bare tabletop wood.
+    const uTarget = smoother(t, 0.04, 0.3);
+    const uAz = smoother(t, 0.05, 0.38);
+    const uElev = smoother(t, 0.05, 0.42);
+    const uDist = smoother(t, 0.1, LANDING_CUT);
+
+    target.current.copy(OVERVIEW).lerp(cutPose.target, uTarget);
+    const azimuth = MathUtils.lerp(restAzimuth, cutPose.azimuth, uAz);
+    const elevation = MathUtils.lerp(restElevation, cutPose.elevation, uElev);
+    const distance = lerpDistance(restDistance, cutPose.distance, uDist);
+
+    const flat = Math.cos(elevation) * distance;
+    camera.position.set(
+      target.current.x + Math.sin(azimuth) * flat,
+      target.current.y + Math.sin(elevation) * distance,
+      target.current.z + Math.cos(azimuth) * flat,
+    );
+    camera.lookAt(target.current);
     (camera as PerspectiveCamera).setViewOffset(
-      size.width,
-      size.height,
-      offsetX * (1 - glide),
-      offsetY * (1 - glide),
-      size.width,
-      size.height,
+      view.width,
+      view.height,
+      MathUtils.lerp(restOffsetX, cutOffsetX, uAz),
+      MathUtils.lerp(restOffsetY, cutOffsetY, uAz),
+      view.width,
+      view.height,
     );
 
-    const turning = Math.abs(state.shownYaw - (state.yaw + state.leanYaw) * settle) > 0.0005 ||
-      Math.abs(state.shownPitch - (state.pitch + state.leanPitch) * settle) > 0.0005;
-    if ((entering && progress < 1) || turning) invalidate();
+    const turning = !pastCut && t < 0.2 && (
+      Math.abs(state.shownYaw - (state.yaw + state.leanYaw) * settle) > 0.0005 ||
+      Math.abs(state.shownPitch - (state.pitch + state.leanPitch) * settle) > 0.0005
+    );
+    if (turning) invalidate();
     else last.current = 0;
   });
 
@@ -376,7 +450,7 @@ function DeskLight() {
   );
 }
 
-export default function WelcomeRoom({ entering, duration, fadeRef, satin }: RoomProps) {
+export default function WelcomeRoom({ motion, reducedMotion, roomRef, satin }: RoomProps) {
   return (
     <Canvas dpr={[1, 1.5]} shadows="soft" frameloop="demand" camera={{ fov: FIELD_OF_VIEW, near: 0.02, far: 35 }} gl={{ alpha: true }}>
       {/* Soft fill from the room, warm from below, so nothing falls to black. */}
@@ -399,7 +473,7 @@ export default function WelcomeRoom({ entering, duration, fadeRef, satin }: Room
         <meshBasicMaterial color="#000000" />
       </mesh>
       <Suspense fallback={null}>
-        <Table entering={entering} duration={duration} fadeRef={fadeRef} />
+        <Table motion={motion} reducedMotion={reducedMotion} roomRef={roomRef} />
       </Suspense>
     </Canvas>
   );

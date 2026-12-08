@@ -24,8 +24,6 @@ import { Welcome } from './Welcome';
 /** Loaded after the text, so a slow connection can read the page first. */
 const World = dynamic(() => import('@/components/world/World'), { ssr: false });
 const WelcomeRoom = dynamic(() => import('@/components/world/WelcomeRoom'), { ssr: false });
-/** The welcome room's entrance: untie the map, unroll it, glide down into it, then fade into the campus. */
-const INTRO_DURATION = 2000;
 
 /** Where a graduate lands once their ID is found. Stop 0 is the welcome screen, so station i is stop i + 1. */
 const GRADUATE_STOP = stations.findIndex(({ id }) => id === GRADUATE_STATION) + 1;
@@ -42,17 +40,19 @@ export function Journey() {
   const [cardsTucked, setCardsTucked] = useState(false);
   /** Counts the IDs found, so each one sends the camera to station 1 for the celebration. */
   const [arrivals, setArrivals] = useState(0);
-  const [entering, setEntering] = useState(false);
   /**
-   * The campus world loads behind the welcome room as soon as the graduate reaches for the form, so its first heavy
-   * frame is over before the entrance starts rather than stuttering in the middle of it.
+   * The campus world loads behind the welcome room as soon as the graduate reaches for the form, so its pre-drawn cut
+   * frame is ready before the entrance reaches the cut.
    */
   const [warm, setWarm] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLElement>(null);
+  const fadeBandRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDialogElement>(null);
   const dateRef = useRef<HTMLDialogElement>(null);
   const roomRef = useRef<HTMLDivElement>(null);
+  const worldReadyRef = useRef(false);
+  const canCrossCutRef = useRef(false);
 
   const reducedMotion = useReducedMotion();
   const tucked = cardsTucked;
@@ -60,10 +60,26 @@ export function Journey() {
   const previewTime = previewTimeStore.use();
   const now = useNow();
   const today = now === null ? null : currentStationIndex(stations, now);
-  const { mainRef, pullRef, pull, active, flying, goTo } = useJourneyPager(motion, reducedMotion);
+
+  // If 3D fails or reduced motion is on, never hold at the cut; otherwise wait for World's first cut frame.
+  useEffect(() => {
+    canCrossCutRef.current = worldReadyRef.current || sceneFailed || reducedMotion;
+  }, [sceneFailed, reducedMotion]);
+
+  const onWorldReady = useCallback(() => {
+    worldReadyRef.current = true;
+    canCrossCutRef.current = true;
+  }, []);
+
+  const { mainRef, pullRef, pull, active, flying, goTo } = useJourneyPager(motion, reducedMotion, {
+    headerRef,
+    fadeRef: fadeBandRef,
+    canCrossCutRef,
+  });
   useSceneGestures(rootRef, motion);
 
-  const intro = active === 0 || entering;
+  const intro = active === 0;
+  const keepRoom = reducedMotion ? active === 0 : active <= 1;
   const activeStation = active > 0 ? stations[active - 1] : null;
   const activeStationId = activeStation?.id ?? null;
   const onStadium = activeStationId !== null && STADIUM_STATIONS.has(activeStationId);
@@ -74,14 +90,6 @@ export function Journey() {
 
   // Stop 0 is the welcome screen, so station i is stop i + 1.
   const goToStation = useCallback((index: number) => goTo(index + 1), [goTo]);
-
-  // Every visit opens on the welcome room. Leaving it by a swipe or a key, as someone already signed in can, plays the
-  // same entrance as ابدأ, so the room never just vanishes.
-  const [shownStop, setShownStop] = useState(active);
-  if (shownStop !== active) {
-    setShownStop(active);
-    if (shownStop === 0 && !reducedMotion) setEntering(true);
-  }
 
   // The band's fade continues below the header, behind the cards, so it needs to know where the header ends.
   useEffect(() => {
@@ -113,7 +121,7 @@ export function Journey() {
   const identify = (next: Profile) => {
     const studentId = next.graduate?.student_id;
     const returning = studentId !== undefined && profile?.graduate?.student_id === studentId;
-    if (!reducedMotion) setEntering(true);
+    setWarm(true);
     profileStore.set(next);
     // Someone coming back goes on to today's station, or to the one the link names.
     if (returning) {
@@ -136,13 +144,6 @@ export function Journey() {
     void import('@/components/world/World');
   }, []);
 
-  useEffect(() => {
-    if (!entering) return;
-    // A little past the entrance, so the room's own fade always finishes first.
-    const timer = setTimeout(() => setEntering(false), reducedMotion ? 0 : INTRO_DURATION + 250);
-    return () => clearTimeout(timer);
-  }, [entering, reducedMotion]);
-
   const changeDate = (time: number | null) => {
     previewTimeStore.set(time);
     goToStation(currentStationIndex(stations, time ?? Date.now()));
@@ -157,22 +158,29 @@ export function Journey() {
       ref={rootRef}
       onFocusCapture={() => setWarm(true)}
       onPointerDownCapture={() => setWarm(true)}
-      className={styles.journey} data-phase={phase} data-flying={flying || undefined} data-flat={showFlatMap || undefined} data-intro={intro || undefined} data-entering={entering || undefined}>
+      className={styles.journey} data-phase={phase} data-flying={flying || undefined} data-flat={showFlatMap || undefined} data-intro={intro || undefined}>
       <div className={styles.world} aria-hidden={!showFlatMap}>
         {showFlatMap && <StadiumMap2D stationId={activeStationId} profile={profile} reducedMotion={reducedMotion} />}
         {(profile || warm) && !showFlatMap && !sceneFailed && (
           <SceneBoundary onFail={() => setSceneFailed(true)}>
-            <World motion={motion} profile={profile} stadiumView={effectiveStadiumView} reducedMotion={reducedMotion} paused={intro && !entering} />
+            <World
+              motion={motion}
+              profile={profile}
+              stadiumView={effectiveStadiumView}
+              reducedMotion={reducedMotion}
+              paused={intro && !reducedMotion}
+              onReady={onWorldReady}
+            />
           </SceneBoundary>
         )}
-        <div className={styles.fade} />
+        <div ref={fadeBandRef} className={styles.fade} />
       </div>
 
-      {intro && (
-        <div ref={roomRef} className={styles.welcomeRoom} data-no-page data-entering={entering || undefined} aria-hidden>
+      {keepRoom && (
+        <div ref={roomRef} className={styles.welcomeRoom} data-no-page data-parked={!intro || undefined} aria-hidden>
           <div className={styles.welcomeScene}>
             <SceneBoundary onFail={() => {}}>
-              <WelcomeRoom entering={entering} duration={INTRO_DURATION} fadeRef={roomRef} satin={satinOf(profile)} />
+              <WelcomeRoom motion={motion} reducedMotion={reducedMotion} roomRef={roomRef} satin={satinOf(profile)} />
             </SceneBoundary>
           </div>
         </div>
