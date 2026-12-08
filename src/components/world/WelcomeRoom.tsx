@@ -11,7 +11,9 @@ import { FIELD_OF_VIEW, poseOf } from './camera';
 import { drawLandingPaperMap, drawLandingSharpMap } from './campusMap';
 import {
   BUILDING57_OVERRIDE,
+  CUT_LOG_ZOOM_SPEED,
   CUT_ROOM_SHOT,
+  hermiteToCut,
   LANDING_CENTER_M,
   LANDING_CUT,
   LANDING_SHARP_HALF_M,
@@ -353,11 +355,15 @@ function Table({ motion, reducedMotion, roomRef }: TableProps) {
     const cutOffsetX = view.width / 2 - (area.left + area.width / 2);
     const cutOffsetY = view.height / 2 - (area.top + area.height / 2);
 
-    // Centre the target on the map early so the camera glides straight over the unrolling campus instead of bare tabletop wood.
-    const uTarget = smoother(t, 0.04, 0.3);
-    const uAz = smoother(t, 0.05, 0.38);
-    const uElev = smoother(t, 0.05, 0.42);
-    const uDist = smoother(t, 0.1, LANDING_CUT);
+    // Centre the target on the map early and match zoom velocity across LANDING_CUT so the camera flows right through with zero pause.
+    const uTarget = smoother(t, 0.04, 0.34);
+    const uAz = smoother(t, 0.05, 0.4);
+    const uElev = smoother(t, 0.05, 0.44);
+    const distStart = 0.08;
+    const distSpan = LANDING_CUT - distStart;
+    const logRatio = Math.max(0.5, Math.log(restDistance / cutPose.distance));
+    const endSlope = MathUtils.clamp((CUT_LOG_ZOOM_SPEED * distSpan) / logRatio, 0.4, 1.4);
+    const uDist = hermiteToCut((t - distStart) / distSpan, endSlope);
 
     target.current.copy(OVERVIEW).lerp(cutPose.target, uTarget);
     const azimuth = MathUtils.lerp(restAzimuth, cutPose.azimuth, uAz);
