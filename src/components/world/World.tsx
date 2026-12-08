@@ -156,6 +156,7 @@ interface Props {
   profile: Profile | null;
   stadiumView: StadiumViewMode;
   reducedMotion: boolean;
+  onZoneInspect?: () => void;
   /** Drawn once and then held still, as when it waits, already built, behind the welcome room. */
   paused?: boolean;
   /** Mounts later stations (Gowns, Invitations, CampusBoard, Stadium) once the landing entrance is done. */
@@ -165,7 +166,16 @@ interface Props {
 }
 
 /** The whole 3D journey: one world the camera travels through. */
-export default function World({ motion, profile, stadiumView, reducedMotion, paused = false, loadAllScenes = true, onReady }: Props) {
+export default function World({
+  motion,
+  profile,
+  stadiumView,
+  reducedMotion,
+  onZoneInspect,
+  paused = false,
+  loadAllScenes = true,
+  onReady,
+}: Props) {
   const [slow, setSlow] = useState(false);
   return (
     <Canvas
@@ -190,7 +200,11 @@ export default function World({ motion, profile, stadiumView, reducedMotion, pau
         )}
       </PreCeremonyScenes>
       {loadAllScenes && <CampusBoard motion={motion} gender={profile?.gender ?? 'ذكر'} reducedMotion={reducedMotion} />}
-      {loadAllScenes && <group position={ground(PLACES.stadium)}><Stadium motion={motion} profile={profile} reducedMotion={reducedMotion} /></group>}
+      {loadAllScenes && (
+        <group position={ground(PLACES.stadium)}>
+          <Stadium motion={motion} profile={profile} reducedMotion={reducedMotion} onZoneInspect={onZoneInspect} />
+        </group>
+      )}
       {!reducedMotion && <Celebration motion={motion} />}
       {!slow && !reducedMotion && !paused && <SlowDeviceGuard onSlow={() => setSlow(true)} />}
       {/* Mounted last so its useFrame runs after rising groups hide themselves and before R3F's final render. */}

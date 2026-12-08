@@ -30,6 +30,8 @@ const WelcomeRoom = dynamic(() => import('@/components/world/WelcomeRoom'), { ss
 /** Where a graduate lands once their ID is found. Stop 0 is the welcome screen, so station i is stop i + 1. */
 const GRADUATE_STOP = stations.findIndex(({ id }) => id === GRADUATE_STATION) + 1;
 const STADIUM_STATIONS = new Set(['rehearsal', 'gate', 'seating', 'certificate', 'after']);
+/** Stations 8–11 support Google Maps-style free camera with a single recenter button to return to auto-follow. */
+const FREE_CAMERA_STATIONS = new Set(['gate', 'seating', 'certificate', 'after']);
 /** Stations on the campus map, which can be moved and zoomed. */
 const MAP_STATIONS = new Set(['parking', 'buses']);
 
@@ -40,6 +42,10 @@ export function Journey() {
   const [sceneFailed, setSceneFailed] = useState(false);
   /** The graduate can tuck the station cards away to see the scene; the choice holds from station to station. */
   const [cardsTucked, setCardsTucked] = useState(false);
+  /** Quiet hint on station 9 disappears once the graduate taps a block to inspect its college. */
+  const [zoneHintSeen, setZoneHintSeen] = useState(false);
+  /** True while the graduate is freely moving the 3D camera on stations 8–11 (shows the single recenter pill). */
+  const [freeCamera, setFreeCamera] = useState(false);
   /** Counts the IDs found, so each one sends the camera to station 1 for the celebration. */
   const [arrivals, setArrivals] = useState(0);
   /**
@@ -64,6 +70,8 @@ export function Journey() {
   const previewTime = previewTimeStore.use();
   const now = useNow();
   const today = now === null ? null : currentStationIndex(stations, now);
+
+  useEffect(() => motion.onFreeCameraChange(setFreeCamera), [motion]);
 
   // If 3D fails or reduced motion is on, never hold at the cut; otherwise wait for World's first cut frame.
   useEffect(() => {
@@ -99,22 +107,22 @@ export function Journey() {
   const activeStation = active > 0 ? stations[active - 1] : null;
   const activeStationId = activeStation?.id ?? null;
   const onStadium = activeStationId !== null && STADIUM_STATIONS.has(activeStationId);
+  const onFreeStadium = activeStationId !== null && FREE_CAMERA_STATIONS.has(activeStationId);
   const onMap = activeStationId !== null && MAP_STATIONS.has(activeStationId) && !sceneFailed;
   const showOsmCredit = onMap || activeStationId === 'gate';
   const effectiveStadiumView: StadiumViewMode = activeStationId === 'seating' && profile ? stadiumView : 'default';
   const showFlatMap = onStadium && (flatMap || sceneFailed);
+  const showRecenter = freeCamera && onFreeStadium && !showFlatMap && !flying && !sceneFailed;
   /**
    * Until someone has moved from one station to another, a cue says the journey goes on below. Not on the last station,
    * nor on the campus map, where a drag moves the map and its own buttons step on.
-   */
-  /**
    * Until this graduate has used the top bar once, a tip under it says what it does. One hint at a time, so it waits
-   * for the swipe cue to be done with: a phone has little room for both, and the scene would be squeezed between them.
+   * for the swipe cue to be done with and hides while the free-camera banner occupies the top of the viewport.
    */
   const tipKey = profile ? (profile.graduate?.graduate_id ?? 'guest') : null;
-  const showRibbonTip = tipKey !== null && active > 0 && movedStations === true && !ribbonTipSeen?.includes(tipKey);
+  const showRibbonTip = tipKey !== null && active > 0 && movedStations === true && !ribbonTipSeen?.includes(tipKey) && !showRecenter;
   const showSwipeCue =
-    movedStations !== true && activeStation !== null && active < stations.length && !MAP_STATIONS.has(activeStation.id) && !flying && !pull;
+    movedStations !== true && activeStation !== null && active < stations.length && !MAP_STATIONS.has(activeStation.id) && !flying && !pull && !freeCamera;
 
   // Stop 0 is the welcome screen, so station i is stop i + 1.
   const goToStation = useCallback((index: number) => goTo(index + 1), [goTo]);
@@ -200,7 +208,14 @@ export function Journey() {
       onPointerDownCapture={() => setWarm(true)}
       className={styles.journey} data-phase={phase} data-flying={flying || undefined} data-flat={showFlatMap || undefined} data-intro={intro || undefined}>
       <div className={styles.world} aria-hidden={!showFlatMap}>
-        {showFlatMap && <StadiumMap2D stationId={activeStationId} profile={profile} reducedMotion={reducedMotion} />}
+        {showFlatMap && (
+          <StadiumMap2D
+            stationId={activeStationId}
+            profile={profile}
+            reducedMotion={reducedMotion}
+            onZoneInspect={() => setZoneHintSeen(true)}
+          />
+        )}
         {(profile || warm) && !showFlatMap && !sceneFailed && (
           <SceneBoundary onFail={() => setSceneFailed(true)}>
             <World
@@ -208,6 +223,7 @@ export function Journey() {
               profile={profile}
               stadiumView={effectiveStadiumView}
               reducedMotion={reducedMotion}
+              onZoneInspect={() => setZoneHintSeen(true)}
               paused={intro && !reducedMotion}
               loadAllScenes={loadAllScenes}
               onReady={onWorldReady}
@@ -269,35 +285,23 @@ export function Journey() {
         </div>
       </header>
 
-      {onStadium && !flying && !sceneFailed && (
-        <div className={styles.sceneTools} data-card>
-          {activeStationId === 'seating' && profile && !showFlatMap && (
-            <>
-              <button
-                type="button"
-                aria-pressed={effectiveStadiumView === 'seat'}
-                onClick={() => toggleStadiumView('seat')}
-              >
-                <ZoomIn size={16} aria-hidden />
-                قرّب مقعدي
-              </button>
-              <button
-                type="button"
-                aria-pressed={effectiveStadiumView === 'pov'}
-                onClick={() => toggleStadiumView('pov')}
-              >
-                <Eye size={16} aria-hidden />
-                المنصة من مقعدي
-              </button>
-            </>
-          )}
-          <button type="button" aria-label="مخطط مبسّط" aria-pressed={showFlatMap} onClick={() => setFlatMap((prev) => !prev)}>
-            <MapIcon size={18} aria-hidden />
-            <span>مخطط مبسّط</span>
+      {showRecenter && (
+        <div className={styles.freeCamBar} role="status" data-card>
+          <span className={styles.freeCamText}>
+            <strong>وضع الاستكشاف الحر</strong>
+            <span className={styles.freeCamSub}>اخرج للانتقال بين المحطات</span>
+          </span>
+          <button
+            type="button"
+            className={styles.recenterButton}
+            aria-label="العودة للحركة التلقائية"
+            onClick={() => motion.exitFreeCamera()}
+          >
+            <LocateFixed size={17} aria-hidden />
+            <span>العودة للحركة</span>
           </button>
         </div>
       )}
-
       {onMap && (
         <div className={styles.mapControls} role="group" aria-label="التحكم في الخريطة">
           <button type="button" aria-label="تكبير الخريطة" onClick={() => motion.zoomBy(0.75)}>
@@ -358,6 +362,9 @@ export function Journey() {
                   </button>
                 </div>
               )}
+              {station.id === 'seating' && !zoneHintSeen && !tucked && !showSwipeCue && !showRibbonTip && (
+                <p className={styles.zoneHint}>اضغط على أي منطقة لترى كليتها</p>
+              )}
               <div className={styles.toggleRow} data-card>
                 {MAP_STATIONS.has(station.id) && i > 0 && (
                   <button type="button" className={styles.stepButton} onClick={() => goToStation(i - 1)}>
@@ -397,6 +404,44 @@ export function Journey() {
                     التالي
                     <ChevronLeft size={18} aria-hidden />
                   </button>
+                )}
+                {STADIUM_STATIONS.has(station.id) && !sceneFailed && (
+                  <>
+                    {station.id === 'seating' && !flatMap && (
+                      <>
+                        <button
+                          type="button"
+                          className={styles.toolButton}
+                          aria-label="قرّب مقعدي"
+                          aria-pressed={effectiveStadiumView === 'seat'}
+                          onClick={() => toggleStadiumView('seat')}
+                        >
+                          <ZoomIn size={16} aria-hidden />
+                          <span className={styles.toolLabel}>مقعدي</span>
+                        </button>
+                        <button
+                          type="button"
+                          className={styles.toolButton}
+                          aria-label="المنصة من مقعدي"
+                          aria-pressed={effectiveStadiumView === 'pov'}
+                          onClick={() => toggleStadiumView('pov')}
+                        >
+                          <Eye size={16} aria-hidden />
+                          <span className={styles.toolLabel}>المنصة</span>
+                        </button>
+                      </>
+                    )}
+                    <button
+                      type="button"
+                      className={styles.toolButton}
+                      aria-label="مخطط مبسّط"
+                      aria-pressed={showFlatMap}
+                      onClick={() => setFlatMap((prev) => !prev)}
+                    >
+                      <MapIcon size={17} aria-hidden />
+                      <span className={styles.toolLabel}>المخطط</span>
+                    </button>
+                  </>
                 )}
               </div>
               <div id={`${station.id}-card`} className={styles.cardWrap} data-tucked={tucked || undefined} inert={tucked}>

@@ -71,7 +71,7 @@ export function GateWalk({ motion, stop, profile, reducedMotion }: Props) {
   const waiting = useRef<InstancedMesh>(null);
   const gender = profile?.gender ?? 'ذكر';
   const satin = satinOf(profile);
-  const geometry = useMemo(() => graduateModel(gender, satin, false), [gender, satin]);
+  const geometry = useMemo(() => graduateModel(gender, satin), [gender, satin]);
 
   useLayoutEffect(() => {
     if (!waiting.current) return;

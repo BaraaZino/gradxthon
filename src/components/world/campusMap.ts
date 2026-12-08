@@ -4,7 +4,7 @@ import type { MetrePoint } from '@/lib/routes';
 import { BRAND, COLORS, mix } from './kit';
 
 /** The printed map's colours: the palette's beige as paper, and quiet shades of it, so only your places stand out. */
-const INK = {
+export const INK = {
   paper: mix(BRAND.beige, BRAND.white, 0.35),
   green: mix(COLORS.lawn, BRAND.beige, 0.5),
   road: BRAND.white,

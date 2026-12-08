@@ -11,6 +11,13 @@ import { BOARD, PLACES, shotsFor, type StadiumViewMode } from './layout';
 const FLIGHT_SECONDS = 1.9;
 /** How far from the campus map's centre the view can be dragged, in world units: far enough to reach every corner, never far enough to empty the screen. */
 const MAP_REACH = BOARD.size / 2 - 13;
+/** Stations 8–11 (gate, seating, certificate, after): free Google Maps-style camera bounds around the stadium precinct. */
+const STADIUM_FREE_MIN_STOP = 8;
+const STADIUM_PAN_REACH = 125;
+const STADIUM_MIN_ELEVATION = MathUtils.degToRad(10);
+const STADIUM_MAX_ELEVATION = MathUtils.degToRad(78);
+const STADIUM_MIN_DISTANCE = 9;
+const STADIUM_MAX_DISTANCE = 130;
 
 interface Props {
   motion: JourneyMotion;
@@ -28,6 +35,7 @@ export function CameraRig({ motion, profile, stadiumView, reducedMotion }: Props
   const flight = useRef<{ to: number; from: Pose; start: number; time: number } | null>(null);
   const last = useRef<Pose | null>(null);
   const smoothed = useRef<Pose | null>(null);
+  const freePose = useRef<Pose | null>(null);
   const cutSide = useRef<boolean | null>(null);
   const drawnLandingCut = useRef(false);
   const view = useRef({ turn: 0, zoom: 1, panX: 0, panY: 0 });
@@ -80,6 +88,7 @@ export function CameraRig({ motion, profile, stadiumView, reducedMotion }: Props
         cutSide.current = null;
         // Read motion.target directly so the welcome room, world and cards stay locked on the exact same frame.
         motion.arrive(landingT);
+        motion.setOnStadium(false);
         desired = landingWorldPose(landingT, poses[1], width, height);
         snapCut = true;
         if (landingT <= LANDING_CUT + 0.05) {
@@ -97,6 +106,8 @@ export function CameraRig({ motion, profile, stadiumView, reducedMotion }: Props
         const settled = reducedMotion || Math.abs(motion.target - motion.current) < 0.0005;
         const pace = inGateTrip ? 1.95 : 5.5;
         motion.arrive(settled ? (reducedMotion ? Math.round(motion.target) : motion.target) : MathUtils.damp(motion.current, motion.target, pace, delta));
+
+        motion.setOnStadium(motion.flyingTo === null && motion.current >= STADIUM_FREE_MIN_STOP - 0.35);
 
         const gateT = gateTransitionProgress(motion, reducedMotion);
         if (gateT !== null) {
@@ -118,14 +129,52 @@ export function CameraRig({ motion, profile, stadiumView, reducedMotion }: Props
           desired = poseAt(motion.current);
         }
 
-        if (motion.follow && gateT === null) {
+        if (motion.follow && gateT === null && !motion.freeCamera) {
           const share = 1 - MathUtils.smoothstep(Math.abs(motion.current - motion.follow.stop), 0, 0.5);
           desired = mixPoses(desired, poseOf(motion.follow, width, height), share);
         }
       }
     }
 
-    // Smoothly glide when switching seat view modes (default / seat zoom / stage POV) while resting on a station.
+    if (motion.flyingTo !== null) motion.setOnStadium(false);
+
+    // Google Maps-style free camera on stations 8–11: hands off from the exact live pose with zero jump.
+    if (motion.freeCamera && motion.onStadium && motion.flyingTo === null) {
+      if (!freePose.current) {
+        const seed = smoothed.current ?? desired;
+        freePose.current = {
+          target: seed.target.clone(),
+          azimuth: seed.azimuth + view.current.turn,
+          elevation: seed.elevation,
+          distance: seed.distance * view.current.zoom,
+        };
+        view.current.turn = view.current.panX = view.current.panY = 0;
+        view.current.zoom = 1;
+      }
+      const fp = freePose.current;
+      const d = motion.consumeFreeDelta();
+      if (d.turn || d.tilt || d.zoom !== 1 || d.panX || d.panY) {
+        fp.azimuth += d.turn;
+        fp.elevation = MathUtils.clamp(fp.elevation + d.tilt, STADIUM_MIN_ELEVATION, STADIUM_MAX_ELEVATION);
+        fp.distance = MathUtils.clamp(fp.distance * d.zoom, STADIUM_MIN_DISTANCE, STADIUM_MAX_DISTANCE);
+        if (d.panX || d.panY) {
+          const perPixel = (2 * fp.distance * Math.tan(MathUtils.degToRad((camera as PerspectiveCamera).fov / 2))) / Math.max(1, height);
+          const sin = Math.sin(fp.azimuth);
+          const cos = Math.cos(fp.azimuth);
+          // Scale vertical screen drag by 1/sin(elevation) so grabbing the ground tracks under the finger like Google Maps.
+          const groundScale = perPixel / Math.max(0.35, Math.sin(fp.elevation));
+          fp.target.x -= cos * d.panX * perPixel + sin * d.panY * groundScale;
+          fp.target.z -= -sin * d.panX * perPixel + cos * d.panY * groundScale;
+          fp.target.x = MathUtils.clamp(fp.target.x, PLACES.stadium[0] - STADIUM_PAN_REACH, PLACES.stadium[0] + STADIUM_PAN_REACH);
+          fp.target.z = MathUtils.clamp(fp.target.z, PLACES.stadium[1] - STADIUM_PAN_REACH, PLACES.stadium[1] + STADIUM_PAN_REACH);
+        }
+      }
+      desired = fp;
+    } else {
+      freePose.current = null;
+    }
+
+    // Smoothly glide when switching seat view modes, returning from free camera, or panning manually.
     if (!smoothed.current || motion.flyingTo !== null || reducedMotion || snapCut) {
       smoothed.current = {
         target: desired.target.clone(),
@@ -134,9 +183,11 @@ export function CameraRig({ motion, profile, stadiumView, reducedMotion }: Props
         distance: desired.distance,
       };
     } else {
-      const easePose = 1 - Math.exp(-7 * delta);
+      const easePose = 1 - Math.exp(-(motion.freeCamera ? 14 : 6.5) * delta);
       smoothed.current.target.lerp(desired.target, easePose);
-      smoothed.current.azimuth += (desired.azimuth - smoothed.current.azimuth) * easePose;
+      // Shortest-arc azimuth lerp so returning after spinning 360° never unwinds the long way round.
+      const azDiff = Math.atan2(Math.sin(desired.azimuth - smoothed.current.azimuth), Math.cos(desired.azimuth - smoothed.current.azimuth));
+      smoothed.current.azimuth += azDiff * easePose;
       smoothed.current.elevation += (desired.elevation - smoothed.current.elevation) * easePose;
       smoothed.current.distance += (desired.distance - smoothed.current.distance) * easePose;
     }

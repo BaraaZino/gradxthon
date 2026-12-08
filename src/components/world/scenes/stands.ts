@@ -1,5 +1,5 @@
 import { BufferAttribute, BufferGeometry, Color, CylinderGeometry } from 'three';
-import { mToWorld, SE_TUNNEL, STADIUM_GATES, STADIUM_M, SW_TUNNEL } from '@/lib/routes';
+import { mToWorld, SE_TUNNEL, STADIUM_M, SW_TUNNEL } from '@/lib/routes';
 import { box, BRAND, COLORS, mix, model, type Part } from '../kit';
 import { STADIUM, type Point } from '../layout';
 import { seededRandom } from '../paths';
@@ -19,16 +19,12 @@ const GLASS = mix(BRAND.turquoise, BRAND.black, 0.5);
 interface Opening {
   point: Point;
   halfWidth: number;
-  fullDepth: boolean;
 }
 
-/** Real openings in the KFUPM Stadium stands: wide SE & SW driveway tunnels, plus pedestrian gate notches. */
+/** Real full-depth openings in the KFUPM Stadium stands: wide SE & SW driveway tunnels. Seats run unbroken in front of gates 1, 2 and 4. */
 const openings: Opening[] = [
-  { point: mToWorld(SE_TUNNEL.outer), halfWidth: 3.1, fullDepth: true },
-  { point: mToWorld(SW_TUNNEL.outer), halfWidth: 3.1, fullDepth: true },
-  { point: mToWorld(STADIUM_GATES[0].at), halfWidth: 1.55, fullDepth: false },
-  { point: mToWorld(STADIUM_GATES[1].at), halfWidth: 1.55, fullDepth: false },
-  { point: mToWorld(STADIUM_GATES[3].at), halfWidth: 1.85, fullDepth: false },
+  { point: mToWorld(SE_TUNNEL.outer), halfWidth: 3.1 },
+  { point: mToWorld(SW_TUNNEL.outer), halfWidth: 3.1 },
 ];
 
 /** A point on the stadium's oval at a radius. `t` goes once around clockwise from the middle of the north side. */
@@ -55,8 +51,7 @@ function openingAt(t: number): Opening | null {
   return null;
 }
 
-const isFullGap = (t: number) => openingAt(t)?.fullDepth === true;
-const isAnyOpening = (t: number) => openingAt(t) !== null;
+const isFullGap = (t: number) => openingAt(t) !== null;
 
 /** Radial concrete staircase aisles dividing the seating bowl into distinct real-life blocks. */
 const isStairAisle = (t: number) => {
@@ -93,8 +88,7 @@ export function buildStands() {
     const t0 = i / SAMPLES;
     const t1 = (i + 1) / SAMPLES;
     const mid = (t0 + t1) / 2;
-    const opening = openingAt(mid);
-    if (opening?.fullDepth) continue;
+    if (isFullGap(mid)) continue;
 
     const stair = isStairAisle(mid);
     const corner = (t: number, radius: number, y: number) => {
@@ -105,18 +99,7 @@ export function buildStands() {
     // Front retaining wall facing inward toward the track.
     quad(corner(t0, FRONT, 0), corner(t1, FRONT, 0), corner(t1, FRONT, FRONT_WALL_H), corner(t0, FRONT, FRONT_WALL_H), frontWallColor);
 
-    const startStep = opening ? 3 : 0;
-    if (opening) {
-      quad(
-        corner(t0, FRONT, FRONT_WALL_H),
-        corner(t1, FRONT, FRONT_WALL_H),
-        corner(t1, FRONT + startStep * STEP_DEPTH, FRONT_WALL_H),
-        corner(t0, FRONT + startStep * STEP_DEPTH, FRONT_WALL_H),
-        copingColor,
-      );
-    }
-
-    for (let step = startStep; step < STEPS; step++) {
+    for (let step = 0; step < STEPS; step++) {
       const near = FRONT + step * STEP_DEPTH;
       const far = near + STEP_DEPTH;
       const low = FRONT_WALL_H + step * STEP_HEIGHT;
@@ -154,12 +137,25 @@ export function buildStands() {
 
 const STAND_TOP = FRONT_WALL_H + STEPS * STEP_HEIGHT;
 
+/** Four floodlight towers moved clear of gates 1, 2 and 4 along the outer wall. Shared by the structure and lamp faces. */
+const FLOODLIGHT_TOWERS: [x: number, z: number, yaw: number][] = (
+  [
+    [-18.5, -31.6],
+    [18.5, -31.6],
+    [-18.5, 31.8],
+    [18.5, 31.8],
+  ] as Point[]
+).map(([x, z]) => [x, z, Math.atan2(-x, -z)]);
+
+/** Coordinates for the glowing lamp faces on top of the 4 floodlight towers. */
+export const FLOODLIGHT_HEADS: [x: number, y: number, z: number, yaw: number][] = FLOODLIGHT_TOWERS.map(([x, z, yaw]) => [x, 17.15, z, yaw]);
+
 /**
  * Iconic real-life superstructures of KFUPM Stadium (Building 36), merged into ONE draw call:
  * 1. North Main Grandstand ("The Stadium"): recessed VIP gallery, cantilevered upper tier & press pavilion
  * 2. West Building 36 Sports Complex hugging the west curve behind the stage
  * 3. Two south outer concourse gatehouse booths
- * 4. Four corner floodlight towers (NW, NE, SW, SE) matching Google Maps & review photos
+ * 4. Four corner floodlight towers (NW, NE, SW, SE) clear of gates 1, 2 and 4
  */
 export function buildStadiumArchitecture() {
   const parts: Part[] = [];
@@ -201,14 +197,8 @@ export function buildStadiumArchitecture() {
     parts.push({ shape: box(5.7, 0.24, 2.7, 0.04), color: COLORS.deep, position: [bx, 2.7, STADIUM.outer + 2.0] });
   }
 
-  // 4. Four iconic diagonal floodlight towers (NW, NE, SW, SE)
-  const towerPositions: [x: number, z: number, yaw: number][] = [
-    [-25, -28.5, Math.atan2(25, 28.5)],
-    [25, -28.5, Math.atan2(-25, 28.5)],
-    [-26, 28.5, Math.atan2(26, -28.5)],
-    [24, 29.0, Math.atan2(-24, -29.0)],
-  ];
-  for (const [tx, tz, yaw] of towerPositions) {
+  // 4. Four iconic diagonal floodlight towers (NW, NE, SW, SE), clear of gates 1, 2 and 4
+  for (const [tx, tz, yaw] of FLOODLIGHT_TOWERS) {
     parts.push({ shape: box(1.8, 1.8, 1.8, 0.08), color: STONE_DARK, position: [tx, 0.9, tz], rotation: [0, yaw, 0] });
     parts.push({ shape: new CylinderGeometry(0.24, 0.44, 15.5, 8), color: COLORS.gray, position: [tx, 9.2, tz] });
     parts.push({ shape: box(3.4, 1.7, 0.45, 0.06), color: COLORS.deep, position: [tx, 17.2, tz], rotation: [0.35, yaw, 0] });
@@ -217,42 +207,35 @@ export function buildStadiumArchitecture() {
   return model(parts);
 }
 
-/** Coordinates for the glowing lamp faces on top of the 4 floodlight towers. */
-export const FLOODLIGHT_HEADS: [x: number, y: number, z: number, yaw: number][] = [
-  [-25, 17.15, -28.5, Math.atan2(25, 28.5)],
-  [25, 17.15, -28.5, Math.atan2(-25, 28.5)],
-  [-26, 17.15, 28.5, Math.atan2(26, -28.5)],
-  [24, 17.15, 29.0, Math.atan2(-24, -29.0)],
-];
-
-/** Crisp field markings (pitch outline, halfway line, center circle, penalty boxes) merged into 1 draw call. */
+/** Crisp field markings (pitch outline, halfway line, center circle, penalty boxes) kept strictly inside the green grass. */
 export function buildPitchMarkings() {
   const parts: Part[] = [];
-  const hx = 18.8;
+  const cx = 3.2;
+  const hx = 17.6;
   const hz = 12.1;
   const w = 0.14;
   const h = 0.02;
   const c = COLORS.white;
 
-  parts.push({ shape: box(hx * 2, h, w, 0), color: c, position: [0, 0, -hz] });
-  parts.push({ shape: box(hx * 2, h, w, 0), color: c, position: [0, 0, hz] });
-  parts.push({ shape: box(w, h, hz * 2, 0), color: c, position: [-hx, 0, 0] });
-  parts.push({ shape: box(w, h, hz * 2, 0), color: c, position: [hx, 0, 0] });
-  parts.push({ shape: box(w, h, hz * 2, 0), color: c, position: [0, 0, 0] });
+  parts.push({ shape: box(hx * 2, h, w, 0), color: c, position: [cx, 0, -hz] });
+  parts.push({ shape: box(hx * 2, h, w, 0), color: c, position: [cx, 0, hz] });
+  parts.push({ shape: box(w, h, hz * 2, 0), color: c, position: [cx - hx, 0, 0] });
+  parts.push({ shape: box(w, h, hz * 2, 0), color: c, position: [cx + hx, 0, 0] });
+  parts.push({ shape: box(w, h, hz * 2, 0), color: c, position: [cx, 0, 0] });
 
   const r = 3.3;
   const segs = 24;
   for (let i = 0; i < segs; i++) {
     const a = ((i + 0.5) / segs) * Math.PI * 2;
     const len = (2 * Math.PI * r) / segs + 0.04;
-    parts.push({ shape: box(len, h, w, 0), color: c, position: [Math.cos(a) * r, 0, Math.sin(a) * r], rotation: [0, -a + Math.PI / 2, 0] });
+    parts.push({ shape: box(len, h, w, 0), color: c, position: [cx + Math.cos(a) * r, 0, Math.sin(a) * r], rotation: [0, -a + Math.PI / 2, 0] });
   }
   for (const side of [-1, 1]) {
-    const boxDepth = 5.9;
+    const boxDepth = 5.6;
     const boxHalfW = 7.2;
-    parts.push({ shape: box(w, h, boxHalfW * 2, 0), color: c, position: [side * (hx - boxDepth), 0, 0] });
-    parts.push({ shape: box(boxDepth, h, w, 0), color: c, position: [side * (hx - boxDepth / 2), 0, -boxHalfW] });
-    parts.push({ shape: box(boxDepth, h, w, 0), color: c, position: [side * (hx - boxDepth / 2), 0, boxHalfW] });
+    parts.push({ shape: box(w, h, boxHalfW * 2, 0), color: c, position: [cx + side * (hx - boxDepth), 0, 0] });
+    parts.push({ shape: box(boxDepth, h, w, 0), color: c, position: [cx + side * (hx - boxDepth / 2), 0, -boxHalfW] });
+    parts.push({ shape: box(boxDepth, h, w, 0), color: c, position: [cx + side * (hx - boxDepth / 2), 0, boxHalfW] });
   }
 
   return model(parts);
@@ -269,7 +252,7 @@ export function guestPlaces() {
       const t = (i + random() * 0.45) / perRow;
       const [x, z] = ovalPoint(t, radius);
       const behindStage = x < -STADIUM.straight - 8;
-      if (behindStage || isStairAisle(t) || isAnyOpening(t) || random() < 0.22) continue;
+      if (behindStage || isStairAisle(t) || isFullGap(t) || random() < 0.22) continue;
       places.push({ x, y: FRONT_WALL_H + (step + 1) * STEP_HEIGHT, z });
     }
   }

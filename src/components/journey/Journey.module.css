@@ -29,6 +29,10 @@
   transition: background-color 0.8s ease;
 }
 
+.journey[data-flat] {
+  --fade: 18px;
+}
+
 .world {
   position: fixed;
   inset: 0;
@@ -92,6 +96,86 @@
   color: #fff;
 }
 
+/* Prominent top-centre free-camera banner + single recenter button, shown only while exploring stations 8–11. */
+.freeCamBar {
+  position: fixed;
+  z-index: 3;
+  inset-block-start: calc(var(--header-height) + 12px);
+  left: 50%;
+  translate: -50% 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100% - 2 * var(--gutter));
+  padding-block: 5px;
+  padding-inline: 14px 5px;
+  border: 2px solid var(--yellow);
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--deep) 92%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 10px 28px rgb(0 0 0 / 34%), 0 0 0 4px rgb(240 186 79 / 18%);
+  color: #ffffff;
+  animation: freeCamIn 0.22s ease-out both;
+}
+
+@keyframes freeCamIn {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.freeCamText {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.freeCamText strong {
+  font: 700 13px var(--font-body);
+  white-space: nowrap;
+}
+
+.freeCamSub {
+  color: color-mix(in srgb, var(--beige) 88%, #ffffff);
+  font: 500 11px var(--font-body);
+  white-space: nowrap;
+}
+
+.recenterButton {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding-inline: 14px;
+  border: 0;
+  border-radius: 99px;
+  background: var(--yellow);
+  color: var(--turquoise);
+  font: 700 13px var(--font-body);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform 0.15s ease, filter 0.15s ease;
+}
+
+.recenterButton:hover {
+  filter: brightness(1.05);
+  transform: translateY(-1px);
+}
+
+.recenterButton:focus-visible {
+  outline: 3px solid #ffffff;
+  outline-offset: 2px;
+}
+
 .mapCredit {
   position: fixed;
   z-index: 1;
@@ -126,6 +210,18 @@
 
   /* On a phone the hint would cover the map; dragging and pinching are familiar there. */
   .mapControls p {
+    display: none;
+  }
+
+  /* On phones keep the top-centre banner compact so it never crowds the header or scene. */
+  .freeCamBar {
+    inset-block-start: calc(var(--header-height) + 8px);
+    gap: 8px;
+    padding-block: 4px;
+    padding-inline: 12px 4px;
+  }
+
+  .freeCamSub {
     display: none;
   }
 }
@@ -258,6 +354,18 @@
   translate: 0 24px;
 }
 
+/* Quiet one-time hint on station 9 above the stadium tools until the graduate taps a seating block. */
+.zoneHint {
+  align-self: center;
+  margin: 0;
+  padding: 5px 12px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--deep) 74%, transparent);
+  color: rgb(255 255 255 / 92%);
+  font: 500 12px/1.4 var(--font-body);
+  pointer-events: none;
+}
+
 /* Like a bottom sheet's handle: centred on the card's top edge, in reach of a thumb, and the only thing left when tucked. */
 .toggleRow {
   align-self: center;
@@ -268,13 +376,15 @@
 }
 
 .cardToggle,
-.stepButton {
+.stepButton,
+.toolButton {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
   max-width: 100%;
-  min-height: 40px;
-  padding: 0 16px;
+  min-height: 44px;
+  padding: 0 14px;
   border: 1px solid rgb(255 255 255 / 30%);
   border-radius: 99px;
   background: color-mix(in srgb, var(--deep) 82%, transparent);
@@ -283,8 +393,9 @@
   box-shadow: 0 6px 20px rgb(17 95 102 / 22%);
   color: #ffffff;
   font: 600 13px var(--font-body);
+  white-space: nowrap;
   cursor: pointer;
-  transition: background-color 0.25s ease, color 0.25s ease;
+  transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease;
 }
 
 /* On the campus map, where a drag moves the map, the way on to the next or back to the previous station. */
@@ -294,13 +405,56 @@
   padding-inline: 12px;
 }
 
+.toolButton {
+  flex: none;
+  min-width: 44px;
+  gap: 5px;
+  padding-inline: 12px;
+}
+
+.toolButton[aria-pressed='true'] {
+  border-color: var(--yellow);
+  background: var(--yellow);
+  color: var(--turquoise);
+}
+
 .cardToggle {
   min-width: 0;
 }
 
-.cardToggle,
-.stepButton {
-  white-space: nowrap;
+/* On phones, stadium rows carry up to four buttons, so the hide button keeps just "إخفاء". */
+@media (max-width: 899px) {
+  .toggleRow:has(.toolButton) {
+    gap: 6px;
+  }
+
+  .toggleRow:has(.toolButton) .toggleWord {
+    display: none;
+  }
+
+  .toggleRow:has(.toolButton) .cardToggle,
+  .toggleRow:has(.toolButton) .toolButton {
+    padding-inline: 11px;
+  }
+}
+
+/* When the card is tucked away (or on very narrow phones), the handle grows for the station name and tools shrink to icons. */
+.toggleRow:has(.cardToggle[aria-expanded='false']) .toolLabel {
+  display: none;
+}
+
+.toggleRow:has(.cardToggle[aria-expanded='false']) .toolButton {
+  padding-inline: 0;
+}
+
+@media (max-width: 359px) {
+  .toggleRow .toolLabel {
+    display: none;
+  }
+
+  .toggleRow .toolButton {
+    padding-inline: 0;
+  }
 }
 
 /* On the smallest phones the map stations' row holds three buttons, so the handle says just "hide". */
@@ -328,7 +482,8 @@
 }
 
 .cardToggle:focus-visible,
-.stepButton:focus-visible {
+.stepButton:focus-visible,
+.toolButton:focus-visible {
   outline: 3px solid var(--yellow);
   outline-offset: 2px;
 }
@@ -415,7 +570,11 @@
 @media (prefers-reduced-motion: reduce) {
   .cardWrap,
   .cardToggle,
-  .pullHint {
+  .toolButton,
+  .pullHint,
+  .freeCamBar,
+  .recenterButton {
+    animation: none;
     transition: none;
   }
 }
@@ -523,55 +682,6 @@
 .journey[data-flying] .fade {
   transition: opacity 0.5s ease 0.25s;
 }
-
-/* On a phone a compact row under the header, so the stadium stays in view between it and the card. */
-.sceneTools {
-  position: fixed;
-  z-index: 2;
-  inset-block-start: calc(var(--header-height) + 10px);
-  inset-inline: var(--gutter);
-  display: flex;
-  justify-content: center;
-  gap: 8px;
-  pointer-events: none;
-}
-
-.sceneTools button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-inline-size: 44px;
-  min-block-size: 44px;
-  padding-inline: 12px;
-  border: 1px solid rgb(255 255 255 / 22%);
-  border-radius: 99px;
-  background: color-mix(in srgb, var(--deep) 88%, transparent);
-  backdrop-filter: blur(8px);
-  color: #ffffff;
-  font: 600 13px var(--font-body);
-  white-space: nowrap;
-  pointer-events: auto;
-  cursor: pointer;
-  transition: background-color 0.2s ease, color 0.2s ease;
-}
-
-/* On a phone the map button is only its icon, so all three buttons fit. */
-.sceneTools button span {
-  display: none;
-}
-
-.sceneTools button[aria-pressed='true'] {
-  border-color: var(--yellow);
-  background: var(--yellow);
-  color: var(--turquoise);
-}
-
-.sceneTools button:focus-visible {
-  outline: 3px solid var(--yellow);
-  outline-offset: 2px;
-}
-
 /* On short phones the welcome card grows up into the scene rather than off the bottom of the screen. */
 @media (max-width: 899px) {
   .stop:first-child {
@@ -588,18 +698,19 @@
     --fade: 140px;
   }
 
-  .sceneTools {
-    inset-block: auto 30px;
-    inset-inline: auto 74px;
-    justify-content: flex-end;
+  /* On desktop centre the free-camera banner cleanly over the free 3D scene area (left of the 460 px card column). */
+  .freeCamBar {
+    left: calc((100% - 460px) / 2);
+    inset-block-start: calc(var(--header-height) + 14px);
+    gap: 14px;
+    padding-block: 6px;
+    padding-inline: 18px 6px;
   }
 
-  .sceneTools button {
-    padding-inline: 16px;
-  }
-
-  .sceneTools button span {
-    display: inline;
+  .recenterButton {
+    min-height: 44px;
+    padding: 0 18px;
+    font-size: 14px;
   }
 
   .stop {
@@ -626,8 +737,21 @@
   }
 
   /* On a laptop the card stands beside the scene, so it slides away to the right, its own side, and the tab stays there. */
+  .zoneHint,
   .toggleRow {
     align-self: flex-start;
+  }
+
+  .toggleRow {
+    gap: 6px;
+  }
+
+  .toggleRow:has(.toolButton) .cardToggle {
+    padding-inline: 12px;
+  }
+
+  .toggleRow:has(.toolButton) .toolButton {
+    padding-inline: 11px;
   }
 
   .onPhone {

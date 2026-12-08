@@ -1,28 +1,118 @@
 .wrap {
   width: 100%;
   height: 100%;
-  background: #3f9a5c;
 }
 
 .map {
   display: block;
   width: 100%;
   height: 100%;
+  cursor: pointer;
 }
 
-.block {
-  fill: var(--college);
+.blockBg {
+  fill: color-mix(in srgb, var(--college) 20%, transparent);
 }
 
-.block[data-yours='true'] {
+.blockRows {
+  fill: none;
+  stroke: var(--college);
+  stroke-width: 0.72;
+  stroke-dasharray: 1.15 0.72;
+  stroke-linecap: butt;
+}
+
+.block[data-yours='true'] .blockBg {
+  fill: color-mix(in srgb, var(--yellow) 45%, #fff);
   stroke: var(--yellow);
-  stroke-width: 3px;
+  stroke-width: 2.6px;
   vector-effect: non-scaling-stroke;
 }
 
-/* The other colleges turn pale, so yours stands out. */
-.block[data-yours='false'] {
-  fill: color-mix(in srgb, var(--college) 40%, #cfe8d0);
+.block[data-yours='true'] .blockRows {
+  stroke: color-mix(in srgb, var(--college) 88%, var(--deep));
+  stroke-width: 0.85;
+}
+
+/* Other colleges step back gently onto the paper palette so yours stands out clearly. */
+.block[data-yours='false'] .blockBg {
+  fill: color-mix(in srgb, var(--college) 10%, transparent);
+}
+
+.block[data-yours='false'] .blockRows {
+  stroke: color-mix(in srgb, var(--college) 52%, var(--beige));
+}
+
+.inspectedOutline {
+  fill: color-mix(in srgb, var(--turquoise) 14%, transparent);
+  stroke: var(--deep);
+  stroke-width: 2.2px;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+.gate {
+  pointer-events: none;
+}
+
+.gate circle {
+  fill: var(--beige);
+  stroke: var(--sand);
+  stroke-width: 1.8px;
+}
+
+.gate text {
+  fill: var(--deep);
+  font-family: var(--font-display);
+  font-weight: 700;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+.gate[data-yours] circle {
+  fill: var(--green);
+  stroke: #ffffff;
+  stroke-width: 2.2px;
+}
+
+.gate[data-yours] text {
+  fill: #ffffff;
+}
+
+.exitMarker {
+  pointer-events: none;
+}
+
+.exitMarker:not([data-yours]) {
+  opacity: 0.78;
+}
+
+.exitMarker circle {
+  fill: var(--beige);
+  stroke: var(--sand);
+  stroke-width: 1.5px;
+}
+
+.exitMarker text {
+  fill: var(--deep);
+  font-family: var(--font-body);
+  font-weight: 700;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+.exitMarker[data-yours] circle {
+  fill: var(--turquoise);
+  stroke: var(--yellow);
+  stroke-width: 2px;
+}
+
+.exitMarker[data-yours] text {
+  fill: #ffffff;
+}
+
+.route {
+  pointer-events: none;
 }
 
 .route path {
@@ -32,13 +122,13 @@
   stroke-linejoin: round;
 }
 
-/* A dark edge, so the route stands out on every ground. */
+/* A dark edge so the route stands out on both grass and beige paper. */
 .route path:first-child {
   stroke: var(--deep);
 }
 
 .route[data-way-back] path:nth-child(2) {
-  stroke: #fff;
+  stroke: #ffffff;
 }
 
 .route polyline {
@@ -53,27 +143,35 @@
   fill: var(--yellow);
   stroke: var(--deep);
   stroke-width: 2.5px;
+  pointer-events: none;
 }
 
 .walker {
-  fill: #fff;
+  fill: #ffffff;
   stroke: var(--deep);
   stroke-width: 2.5px;
+  pointer-events: none;
 }
 
 .leader {
   stroke: var(--deep);
-  stroke-width: 2px;
+  stroke-width: 1.8px;
+  pointer-events: none;
+}
+
+.label,
+.inspectTip {
+  pointer-events: none;
 }
 
 .label rect {
   fill: var(--turquoise);
-  stroke: #fff;
-  stroke-width: 1px;
+  stroke: #ffffff;
+  stroke-width: 1.2px;
 }
 
 .label text {
-  fill: #fff;
+  fill: #ffffff;
   font-family: var(--font-body);
   font-weight: 600;
   text-anchor: middle;
@@ -87,4 +185,23 @@
 
 .label[data-yours] text {
   fill: var(--deep);
+}
+
+.inspectTip rect {
+  fill: var(--deep);
+  stroke: var(--yellow);
+  stroke-width: 1.5px;
+}
+
+.inspectTip text {
+  fill: #ffffff;
+  font-family: var(--font-body);
+  font-weight: 600;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+.inspectTip text[data-sub] {
+  fill: var(--yellow);
+  font-weight: 500;
 }

@@ -69,7 +69,7 @@ The guide says a college colour is an accent and two colleges' colours shouldn't
 
 - **Men:** white thobe, black bisht edged in yellow, a stole in the college colour, white ghutra and black agal.
 - **Women:** black gown, black hijab and cap with a yellow tassel, a stole in the college colour.
-- The diploma is rolled and tied in yellow. Graduates hold it at station 1's celebration, and after they have been on the stage.
+- The diploma is rolled and tied in yellow. Graduates hold it at station 1's celebration.
 - Gown colour shows the college, not honours. The data has no honours field, so we don't show honours.
 
 Never rely on college colour alone:
@@ -84,5 +84,5 @@ Never rely on college colour alone:
 - The campus map's colours are in `INK` in `src/components/world/campusMap.ts`: beige paper and quiet shades of the palette, the same for men and women.
 - Real buildings are in `src/components/world/buildings/`, one file each, with their stone and glass colours at the top.
 - Sky, haze, light and grass are in `Atmosphere.tsx`. Each phase's `--sky` must match its `top` there.
-- `graduateModel(gender, satinOf(profile), diploma)` in `src/components/world/avatar.ts` draws a graduate in their college's stole. It is the avatar at station 1 in fewer triangles, so every graduate in the world looks the same.
+- `graduateModel(gender, satinOf(profile))` in `src/components/world/avatar.ts` draws a graduate in their college's stole. It is the avatar at station 1 in fewer triangles, so every graduate in the world looks the same.
 - `purple`, `lilac` and `gold` in `COLORS` are old names. They now hold Turquoise, Sand and Yellow.

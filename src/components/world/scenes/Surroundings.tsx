@@ -1,17 +1,22 @@
-import { ExtrudeGeometry, Shape } from 'three';
+import { useFrame } from '@react-three/fiber';
+import { useRef } from 'react';
+import { CylinderGeometry, ExtrudeGeometry, Group, Shape } from 'three';
 import {
   BUILDING_54_M,
   CAR_PARK_54_POLY_M,
   CROSSING_M,
   NEIGHBOR_BUILDINGS_M,
   REAL_ROADS_M,
+  UNIVERSITY_GATE_M,
 } from '@/lib/campusCoord';
 import { transport } from '@/lib/data';
-import { mToWorld, ROADS_M, SCALE, STADIUM_GATES, type MetrePoint } from '@/lib/routes';
+import type { JourneyMotion } from '@/lib/motion';
+import { mToWorld, ROADS_M, SCALE, SIDEWALK_M, STADIUM_GATES, type GateSpec, type MetrePoint } from '@/lib/routes';
 import { Building54 } from '../buildings/Building54';
 import { buildBuilding60Parts } from '../buildings/Building60';
-import { box, BRAND, COLORS, mix, model, Model, Sign, type Part } from '../kit';
+import { Block, box, BRAND, COLORS, mix, model, Model, Sign, type Part } from '../kit';
 import { STADIUM } from '../layout';
+import { GroundPath } from '../paths';
 import { STADIUM_STAND_TOP } from './stands';
 
 const CAR_COLORS = [
@@ -66,6 +71,73 @@ function roadParts(points: MetrePoint[], width: number, y: number, dashed = true
   return parts;
 }
 
+/** Raised pale sidewalk with rounded corners and no lane markings, in stadium world units. */
+function sidewalkParts(points: MetrePoint[], width: number, y: number, height: number): Part[] {
+  const parts: Part[] = [];
+  const worldPts = points.map(mToWorld);
+  const rounded = worldPts.length > 2 ? GroundPath.rounded(worldPts, 2.2, 4).points.map(({ x, z }): [number, number] => [x, z]) : worldPts;
+  for (let i = 0; i < rounded.length - 1; i++) {
+    const [ax, az] = rounded[i];
+    const [bx, bz] = rounded[i + 1];
+    const dx = bx - ax;
+    const dz = bz - az;
+    const len = Math.hypot(dx, dz);
+    if (len < 0.05) continue;
+    parts.push({
+      shape: box(width, height, len, 0),
+      color: CURB,
+      position: [(ax + bx) / 2, y + height / 2, (az + bz) / 2],
+      rotation: [0, Math.atan2(dx, dz), 0],
+    });
+    if (i > 0) {
+      parts.push({
+        shape: new CylinderGeometry(width / 2, width / 2, height, 8),
+        color: CURB,
+        position: [ax, y + height / 2, az],
+      });
+    }
+  }
+  return parts;
+}
+
+/** Builds the KFUPM Main University Gate (بوابة الجامعة) canopy and guard booths across both Schools Rd lanes. */
+function universityGateParts(): Part[] {
+  const [gx, gz] = mToWorld(UNIVERSITY_GATE_M.center);
+  const ry = UNIVERSITY_GATE_M.rotationY;
+  const sin = Math.sin(ry);
+  const cos = Math.cos(ry);
+  const place = (lx: number, ly: number, lz: number): [number, number, number] => [
+    gx + lx * cos + lz * sin,
+    ly,
+    gz - lx * sin + lz * cos,
+  ];
+  const glass = mix(BRAND.turquoise, BRAND.black, 0.55);
+  const stone = mix(BRAND.beige, BRAND.sand, 0.16);
+  const stoneDark = mix(BRAND.beige, BRAND.sand, 0.48);
+  const parts: Part[] = [];
+
+  // Raised concrete median and outer guard islands spanning both Schools Rd carriageways
+  for (const ix of [-4.4, 0, 4.4]) {
+    const w = ix === 0 ? 1.5 : 1.25;
+    parts.push({ shape: box(w, 0.16, 4.6, 0), color: CURB, position: place(ix, 0.08, 0), rotation: [0, ry, 0] });
+    // Guard booth body + dark glass cabin + sandstone pier up to canopy
+    parts.push({ shape: box(w * 0.86, 1.35, 2.6, 0), color: stone, position: place(ix, 0.84, 0), rotation: [0, ry, 0] });
+    parts.push({ shape: box(w * 0.9, 0.85, 1.6, 0), color: glass, position: place(ix, 1.82, 0), rotation: [0, ry, 0] });
+    parts.push({ shape: box(w * 0.78, 0.8, 2.2, 0), color: stoneDark, position: place(ix, 2.55, 0), rotation: [0, ry, 0] });
+  }
+  // Security barrier arms over each carriageway (lifted cleanly for traffic)
+  for (const bx of [-2.2, 2.2]) {
+    parts.push({ shape: box(2.8, 0.1, 0.1, 0), color: COLORS.gold, position: place(bx, 1.05, 0.6), rotation: [0, ry, 0] });
+  }
+  // Cantilevered architectural gate canopy spanning both carriageways
+  parts.push({ shape: box(10.8, 0.36, 3.2, 0), color: stoneDark, position: place(0, 3.05, 0), rotation: [0, ry, 0] });
+  parts.push({ shape: box(11.3, 0.72, 3.55, 0), color: stone, position: place(0, 3.55, 0), rotation: [0, ry, 0] });
+  parts.push({ shape: box(11.5, 0.24, 3.68, 0), color: COLORS.deep, position: place(0, 4.02, 0), rotation: [0, ry, 0] });
+  parts.push({ shape: box(11.4, 0.1, 3.62, 0), color: COLORS.gold, position: place(0, 3.22, 0), rotation: [0, ry, 0] });
+
+  return parts;
+}
+
 /** Extrudes a 2D stadium-metre polygon into a flat-topped 3D block standing on y. */
 function polygonBlock(outline: MetrePoint[], height: number, color: string, y = 0): Part {
   const shape = new Shape();
@@ -107,12 +179,17 @@ const B54_HALL_HEIGHT_U = 5.65 * B54_SCALE_Y;
 const surroundingsGeometry = (() => {
   const parts: Part[] = [];
 
-  // 1. Real OpenStreetMap roads
+  // 1. Real OpenStreetMap roads (Schools Rd, SW connector, University Blvd, car park lanes) & perimeter sidewalk
   parts.push(...roadParts(ROADS_M.schools, 3.3, 0.03, true));
-  parts.push(...roadParts(ROADS_M.access, 2.7, 0.03, true));
   for (const road of REAL_ROADS_M.extra) {
     parts.push(...roadParts(road.points, road.widthM * SCALE, 0.025, Boolean(road.dashed)));
   }
+  const sidewalkWidth = 3.5 * SCALE;
+  parts.push(...sidewalkParts(SIDEWALK_M.main, sidewalkWidth, 0.04, 0.09));
+  for (const branch of SIDEWALK_M.branches) {
+    parts.push(...sidewalkParts(branch, sidewalkWidth * 0.9, 0.04, 0.09));
+  }
+  parts.push(...universityGateParts());
 
   // 2. Building 54 car park surface & curb
   parts.push(polygonBlock(CAR_PARK_54_POLY_M, 0.05, LOT, 0.005));
@@ -227,8 +304,54 @@ const surroundingsGeometry = (() => {
 const GUEST_GATES = STADIUM_GATES.filter((g) => !g.isGraduates);
 const [b54X, b54Z] = mToWorld(BUILDING_54_M.hallOriginM);
 const [doorX, doorZ] = mToWorld(BUILDING_54_M.entranceOutsideM);
+const [uniGateX, uniGateZ] = mToWorld(UNIVERSITY_GATE_M.center);
 
-export function Surroundings() {
+/** Real architectural frame for guest gates 1, 2 and 4: dark doorway, quieter than East Gate, tall enough to clear the stands (y > 6.2). */
+function GuestGateway({ gate }: { gate: GateSpec }) {
+  const [x, z] = mToWorld(gate.at);
+  return (
+    <group position={[x, 0, z]} rotation-y={gate.facing}>
+      {/* Paved threshold */}
+      <Block size={[5.2, 0.12, 2.2]} color={CURB} position={[0, 0.06, 0.9]} radius={0} />
+      {/* Dark recessed portal doorway against the outer stadium wall */}
+      <Block size={[3.5, 4.4, 0.36]} color={COLORS.night} position={[0, 2.2, 0.45]} radius={0} />
+      {/* Two tall architectural piers rising above the stands (STAND_TOP = 6.16) */}
+      {[-2.15, 2.15].map((post) => (
+        <Block key={post} size={[0.64, 7.6, 0.88]} color={COLORS.deep} position={[post, 3.8, 0.65]} radius={0.05} />
+      ))}
+      {/* Header lintel sitting cleanly above the stands with double-sided Arabic signs */}
+      <Block size={[5.5, 1.65, 0.96]} color={COLORS.deep} position={[0, 7.75, 0.65]} radius={0.06} />
+      <Sign
+        width={5.05}
+        height={1.32}
+        lines={[
+          { text: `${gate.name} (${gate.id})`, size: 0.43, color: COLORS.white },
+          { text: gate.role, size: 0.3, color: COLORS.gold },
+        ]}
+        background={COLORS.deep}
+        position={[0, 7.75, 1.15]}
+      />
+      <Sign
+        width={5.05}
+        height={1.32}
+        lines={[
+          { text: `${gate.name} (${gate.id})`, size: 0.43, color: COLORS.white },
+          { text: gate.role, size: 0.3, color: COLORS.gold },
+        ]}
+        background={COLORS.deep}
+        position={[0, 7.75, 0.15]}
+        rotation-y={Math.PI}
+      />
+    </group>
+  );
+}
+
+export function Surroundings({ motion, gatherUntil }: { motion: JourneyMotion; gatherUntil: number }) {
+  const gatherSign = useRef<Group>(null);
+  useFrame(() => {
+    if (gatherSign.current) gatherSign.current.visible = motion.current <= gatherUntil + 0.6;
+  });
+
   return (
     <group>
       <Model geometry={surroundingsGeometry} />
@@ -240,8 +363,9 @@ export function Surroundings() {
         scale={[B54_SCALE_XZ, B54_SCALE_Y, B54_SCALE_XZ]}
       />
 
-      {/* High-visibility gathering sign mounted cleanly on Building 54's front parapet so it reads clearly on phones */}
+      {/* High-visibility gathering sign mounted cleanly on Building 54's front parapet; shown only up to station 8 */}
       <group
+        ref={gatherSign}
         position={[
           doorX - BUILDING_54_M.frontNormal[0] * 1.15,
           B54_HALL_HEIGHT_U + 1.02,
@@ -276,35 +400,29 @@ export function Surroundings() {
         rotation={[-Math.PI / 2 + 0.58, Math.PI, 0]}
       />
 
-      {/* Compact numbered markers for guest gates 1 (West), 2 (North), and 4 (South) */}
-      {GUEST_GATES.map((gate) => {
-        const [x, z] = mToWorld(gate.at);
-        return (
-          <group key={gate.id} position={[x, 0, z]} rotation-y={gate.facing}>
-            <Sign
-              width={4.6}
-              height={1.15}
-              lines={[
-                { text: `${gate.name} (${gate.id})`, size: 0.42, color: COLORS.white },
-                { text: gate.role, size: 0.3, color: COLORS.gold },
-              ]}
-              background={COLORS.deep}
-              position={[0, 3.2, 0.9]}
-            />
-            <Sign
-              width={4.6}
-              height={1.15}
-              lines={[
-                { text: `${gate.name} (${gate.id})`, size: 0.42, color: COLORS.white },
-                { text: gate.role, size: 0.3, color: COLORS.gold },
-              ]}
-              background={COLORS.deep}
-              position={[0, 3.2, 0.85]}
-              rotation-y={Math.PI}
-            />
-          </group>
-        );
-      })}
+      {/* Double-sided signage on the KFUPM Main University Gate canopy */}
+      <group position={[uniGateX, 3.6, uniGateZ]} rotation-y={UNIVERSITY_GATE_M.rotationY}>
+        <Sign
+          width={5.6}
+          height={0.78}
+          lines={[{ text: 'بوابة الجامعة', size: 0.56, color: COLORS.white }]}
+          background={COLORS.deep}
+          position={[0, 0, 1.82]}
+        />
+        <Sign
+          width={5.6}
+          height={0.78}
+          lines={[{ text: 'بوابة الجامعة', size: 0.56, color: COLORS.white }]}
+          background={COLORS.deep}
+          position={[0, 0, -1.82]}
+          rotation-y={Math.PI}
+        />
+      </group>
+
+      {/* Architectural frames with dark doorways and elevated double-sided signs for guest gates 1, 2 and 4 */}
+      {GUEST_GATES.map((gate) => (
+        <GuestGateway key={gate.id} gate={gate} />
+      ))}
     </group>
   );
 }

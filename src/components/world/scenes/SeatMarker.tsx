@@ -13,8 +13,7 @@ import { GroundPath } from '../paths';
 import { SeatLabel } from './SeatLabel';
 
 const HEIGHT = 9;
-const WALK_SPEED = 4.6;
-const PAUSE_AT_SEAT = 2.4;
+const WALK_SPEED = 5.0;
 
 /** A column of light that fades out towards the top. Added light fades by going black. */
 const beam = (() => {
@@ -49,6 +48,7 @@ export function SeatMarker({ profile, showArrivalRoute, reducedMotion, lit }: Pr
   const light = useRef<Mesh>(null);
   const ring = useRef<Mesh>(null);
   const walker = useRef<Group>(null);
+  const walkStarted = useRef<number | null>(null);
   const seat = useMemo(() => seatOf(profile), [profile]);
   const zoneBox = useMemo(() => zoneBoxOf(profile), [profile]);
   const route = useMemo(() => GroundPath.rounded(gateToSeatMetres(profile).map(mToWorld), 0.9, 5), [profile]);
@@ -73,18 +73,33 @@ export function SeatMarker({ profile, showArrivalRoute, reducedMotion, lit }: Pr
     }
     if (walker.current && showArrivalRoute) {
       if (reducedMotion) {
-        walker.current.visible = false;
-      } else {
-        const walkDuration = route.length / WALK_SPEED;
-        const cycle = walkDuration + PAUSE_AT_SEAT;
-        const t = clock.elapsedTime % cycle;
-        const dist = Math.min(route.length, t * WALK_SPEED);
-        const { x, z, heading } = route.at(dist);
-        const moving = t < walkDuration;
-        const bob = moving ? Math.abs(Math.sin(clock.elapsedTime * 7)) * 0.06 : 0;
+        const end = route.at(route.length);
         walker.current.visible = true;
-        walker.current.position.set(x, 0.16 + bob, z);
-        walker.current.rotation.y = moving ? heading : -Math.PI / 2;
+        walker.current.position.set(end.x, 0.16, end.z);
+        walker.current.rotation.y = -Math.PI / 2;
+      } else {
+        // Walk cleanly once each time you visit station 9, then stay at your seat (no looping or duplicate figure).
+        let ancestor = walker.current.parent;
+        let shown = true;
+        while (ancestor) {
+          if (!ancestor.visible) { shown = false; break; }
+          ancestor = ancestor.parent;
+        }
+        if (!shown) {
+          walkStarted.current = null;
+        } else {
+          const now = clock.elapsedTime;
+          if (walkStarted.current === null) walkStarted.current = now;
+          const walkDuration = route.length / WALK_SPEED;
+          const elapsed = now - walkStarted.current;
+          const dist = Math.min(route.length, elapsed * WALK_SPEED);
+          const { x, z, heading } = route.at(dist);
+          const moving = elapsed < walkDuration;
+          const bob = moving ? Math.abs(Math.sin(now * 7)) * 0.06 : 0;
+          walker.current.visible = true;
+          walker.current.position.set(x, 0.16 + bob, z);
+          walker.current.rotation.y = moving ? heading : -Math.PI / 2;
+        }
       }
     }
   });
@@ -111,15 +126,11 @@ export function SeatMarker({ profile, showArrivalRoute, reducedMotion, lit }: Pr
           <Chevrons path={route} spacing={1.45} size={0.56} height={0.21} colorAt={goldArrowColor} />
           <group ref={walker}>
             <Model geometry={graduateModel(profile.gender, satinOf(profile))} scale={0.72} />
-            <mesh rotation-x={-Math.PI / 2} position-y={0.05}>
-              <ringGeometry args={[0.38, 0.52, 24]} />
-              <meshBasicMaterial color={COLORS.gold} />
-            </mesh>
           </group>
         </>
       )}
 
-      {/* Your exact seat marker: beam, pulsing ring and figure */}
+      {/* Your exact seat marker: beam and pulsing ring */}
       <group position={[seat.x * STADIUM_SCALE, 0.14, seat.z * STADIUM_SCALE]}>
         <mesh ref={light} geometry={beam}>
           <meshBasicMaterial vertexColors transparent blending={AdditiveBlending} side={DoubleSide} depthWrite={false} fog={false} />
@@ -128,7 +139,6 @@ export function SeatMarker({ profile, showArrivalRoute, reducedMotion, lit }: Pr
           <ringGeometry args={[0.52, 0.68, 32]} />
           <meshBasicMaterial color={COLORS.gold} transparent depthWrite={false} />
         </mesh>
-        {showArrivalRoute && profile.graduate && <Model geometry={graduateModel(profile.gender, satinOf(profile))} rotation-y={-Math.PI / 2} scale={0.62} />}
       </group>
       {showArrivalRoute && <SeatLabel profile={profile} seat={seat} lightHeight={HEIGHT} reducedMotion={reducedMotion} onReach={(share) => light.current?.scale.setY(share)} />}
     </>

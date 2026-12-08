@@ -71,8 +71,8 @@ const LINE_HEIGHT = 1.4;
 const LABEL_PADDING = 8;
 const LABEL_GAP = 5;
 const EDGE = 12;
-/** The map button stands at the bottom of the free area. */
-const TOOLS = 62;
+/** On phones the row of stadium tools sits above the card at the bottom of the free area; laptops put it in the card column. */
+const TOOLS = 48;
 const MAX_SCALE = 8;
 const CORNER = 9;
 const ARROW_SPACING = 24;
@@ -249,7 +249,8 @@ export function stadiumMapView(
   const plan = planFor(stationId, profile);
   const [textSize, weight] = isWide(screen.width) ? [16, 1.5] : [13, 1];
   const free = freeArea(screen.width, screen.height);
-  const area: Box = { x: free.left + EDGE, y: free.top + EDGE / 2, width: free.width - EDGE * 2, height: free.height - Math.min(TOOLS, free.height / 4) - EDGE / 2 };
+  const bottomInset = isWide(screen.width) ? EDGE : Math.min(TOOLS, free.height / 5) + EDGE / 2;
+  const area: Box = { x: free.left + EDGE, y: free.top + EDGE / 2, width: free.width - EDGE * 2, height: free.height - bottomInset };
 
   const inView = [...plan.show, ...plan.routes.flatMap(({ points }) => points)];
   const [west, east] = [Math.min(...inView.map(([x]) => x)), Math.max(...inView.map(([x]) => x))];

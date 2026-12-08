@@ -1,6 +1,6 @@
 import { GATE_WALK_WAYPOINTS_M, REAL_ROADS_M } from './campusCoord';
 import { meta } from './data';
-import { MEN_CROSS_AISLE_X, STAGE_METRES, seatOf, seatingPlan, type Seat } from './seating';
+import { MEN_CROSS_AISLE_X, seatOf, seatingPlan, type Seat } from './seating';
 import type { Gender, Profile } from './types';
 
 /** 2D ground point [x, z] in stadium metres (x grows east, z grows south; stage is west). */
@@ -84,18 +84,18 @@ export const STADIUM_GATES: GateSpec[] = [
     id: 1,
     name: gateName(1, 'البوابة الغربية'),
     role: 'الضيوف العوائل',
-    at: ovalEdgeM('west', -46, STADIUM_M.standsOuter),
-    outer: ovalEdgeM('west', -46, STADIUM_M.standsOuter + 10),
-    facing: Math.atan2(-Math.cos(-46 * DEG), Math.sin(-46 * DEG)),
+    at: ovalEdgeM('west', -67, STADIUM_M.standsOuter),
+    outer: ovalEdgeM('west', -67, STADIUM_M.standsOuter + 10),
+    facing: Math.atan2(-Math.cos(-67 * DEG), Math.sin(-67 * DEG)),
     isGraduates: false,
   },
   {
     id: 2,
     name: gateName(2, 'البوابة الشمالية'),
     role: 'الضيوف الأفراد',
-    at: ovalEdgeM('east', -46, STADIUM_M.standsOuter),
-    outer: ovalEdgeM('east', -46, STADIUM_M.standsOuter + 10),
-    facing: Math.atan2(Math.cos(-46 * DEG), Math.sin(-46 * DEG)),
+    at: ovalEdgeM('east', -63, STADIUM_M.standsOuter),
+    outer: ovalEdgeM('east', -63, STADIUM_M.standsOuter + 10),
+    facing: Math.atan2(Math.cos(-63 * DEG), Math.sin(-63 * DEG)),
     isGraduates: false,
   },
   {
@@ -112,9 +112,9 @@ export const STADIUM_GATES: GateSpec[] = [
     id: 4,
     name: gateName(4, 'البوابة الجنوبية'),
     role: 'ذوو الإعاقة',
-    at: [-24, STADIUM_M.standsOuter],
-    outer: [-24, STADIUM_M.standsOuter + 12],
-    facing: 0,
+    at: ovalEdgeM('west', 66, STADIUM_M.standsOuter),
+    outer: ovalEdgeM('west', 66, STADIUM_M.standsOuter + 10),
+    facing: Math.atan2(-Math.cos(66 * DEG), Math.sin(66 * DEG)),
     isGraduates: false,
   },
 ];
@@ -134,10 +134,37 @@ export const STADIUM_EXITS: Record<Gender, { name: string; inner: MetrePoint; ou
   },
 };
 
-/** The real OpenStreetMap roads around Building 36, in stadium-local metres (derived from board.json). */
-export const ROADS_M: { schools: MetrePoint[]; access: MetrePoint[] } = {
+/** Primary Schools Rd carriageway around Building 36, in stadium-local metres (derived from board.json). */
+export const ROADS_M: { schools: MetrePoint[] } = {
   schools: REAL_ROADS_M.schools,
-  access: REAL_ROADS_M.access,
+};
+
+/** Perimeter pedestrian sidewalk wrapping north and west around the stadium, with branches into gates 1, 2 and 4. */
+export const SIDEWALK_M: { main: MetrePoint[]; branches: MetrePoint[][] } = {
+  main: [
+    [130, 56],
+    [131, 42],
+    [135, 9],
+    [135, -16],
+    [127, -46],
+    [106, -74],
+    [81, -92],
+    [62, -104],
+    [40, -112],
+    [-17, -115],
+    [-74, -118],
+    [-113, -118],
+    [-129, -110],
+    [-153, -63],
+    [-166, -33],
+    [-170, -5],
+    [-173, 12],
+  ],
+  branches: [
+    [[81, -92], STADIUM_GATES[1].at],
+    [[-74, -118], STADIUM_GATES[0].at],
+    [[-70.8, 88.5], STADIUM_GATES[3].at],
+  ],
 };
 
 export const mToWorld = ([x, z]: MetrePoint): [number, number] => [x * SCALE, z * SCALE];
@@ -191,11 +218,6 @@ export function gateToSeatMetres(profile: Profile | null): MetrePoint[] {
   return [...base, [laneX, PROCESSION_START_M[1]], [laneX, seat.aisleZ], [seat.x + 0.5, seat.aisleZ], [seat.x, seat.z]];
 }
 
-/** Off the procession route, up the north half of the front steps, and to the spot where the certificate is handed over. */
-export const STAGE_STEPS_UP_M: MetrePoint[] = [[PROCESSION_M.west, -6], [PROCESSION_M.west, -2.8], [-54.6, -2.8], STAGE_METRES.certificatePoint];
-/** Down the south half of the steps and back onto the route. */
-export const STAGE_STEPS_DOWN_M: MetrePoint[] = STAGE_STEPS_UP_M.map(([x, z]): MetrePoint => [x, -z]).reverse();
-
 const eastLaneX = (gender: Gender) => (gender === 'أنثى' ? seatingPlan.eastLaneWomenX : seatingPlan.eastLaneMenX);
 
 /** The end of the walk back from the stage: off the south side of the route, up the east lane and along the aisle beside the row. */
@@ -212,7 +234,7 @@ export function southSideToSeatMetres(gender: Gender, seat: Seat): MetrePoint[] 
 
 /**
  * Station 10: Procession walk from the graduate's seat → Procession Start → counter-clockwise north
- * through بوابة المسيرة → onto the stage for the certificate → east along south track → back to seat.
+ * through بوابة المسيرة → south past the front of the stage → east along south track → back to seat.
  */
 export function processionToStageAndBackMetres(profile: Profile | null): { points: MetrePoint[]; stageIndex: number } {
   const { west: W, east: E, north: N, south: S, corner: R } = PROCESSION_M;
@@ -238,10 +260,11 @@ export function processionToStageAndBackMetres(profile: Profile | null): { point
     [PROCESSION_GATE_M[0] - 4, N],
     [W + R, N],
     ...arcM(W + R, N + R, R, -Math.PI / 2, -Math.PI).slice(1),
-    ...STAGE_STEPS_UP_M,
+    [W, -12],
+    [W, 0],
   ];
   const back: MetrePoint[] = [
-    ...STAGE_STEPS_DOWN_M.slice(1),
+    [W, 12],
     [W, S - R],
     ...arcM(W + R, S - R, R, Math.PI, Math.PI / 2).slice(1),
     ...(seat ? southSideToSeatMetres(gender, seat) : [...arcM(E - R, S - R, R, Math.PI / 2, 0), PROCESSION_START_M]),
