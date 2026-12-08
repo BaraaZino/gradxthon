@@ -35,6 +35,8 @@ const STADIUM_STATIONS = new Set(['rehearsal', 'gate', 'seating', 'certificate',
 const FREE_CAMERA_STATIONS = new Set(['gate', 'seating', 'certificate', 'after']);
 /** Stations on the campus map, which can be moved and zoomed. */
 const MAP_STATIONS = new Set(['parking', 'buses']);
+/** Where a drag moves the view, so buttons above the card lead to the next and previous stations. */
+const STEP_BUTTON_STATIONS = new Set([...MAP_STATIONS, ...FREE_CAMERA_STATIONS]);
 
 export function Journey() {
   const [motion] = useState(() => new JourneyMotion());
@@ -141,6 +143,11 @@ export function Journey() {
 
   // Stop 0 is the welcome screen, so station i is stop i + 1.
   const goToStation = useCallback((index: number) => goTo(index + 1), [goTo]);
+  /** Leaves the free camera first, so the trip starts from the station's own view. */
+  const stepTo = (index: number) => {
+    motion.exitFreeCamera();
+    goToStation(index);
+  };
 
   // Moving from one station to another, by any means, shows the journey goes on, so the cue isn't needed again.
   useEffect(() => {
@@ -388,61 +395,63 @@ export function Journey() {
                 <p className={styles.zoneHint}>اضغط على أي منطقة لترى كليتها</p>
               )}
               <div className={styles.toggleRow} data-card>
-                {station.id === GOWN_ROOM_STATION &&
-                  atGownRoom &&
-                  !flying &&
-                  (focus ? (
-                    <button type="button" className={styles.stepButton} aria-label="رجوع إلى الخزانة كاملة" onClick={() => setFocus(null)}>
+                <div className={styles.steps}>
+                  {station.id === GOWN_ROOM_STATION &&
+                    atGownRoom &&
+                    !flying &&
+                    (focus ? (
+                      <button type="button" className={styles.stepButton} aria-label="رجوع إلى الخزانة كاملة" onClick={() => setFocus(null)}>
+                        <ChevronRight size={18} aria-hidden />
+                        رجوع
+                      </button>
+                    ) : (
+                      <button type="button" className={styles.stepButton} data-call={!inRoom || undefined} onClick={toggleRoom}>
+                        {inRoom ? <DoorClosed size={17} aria-hidden /> : <DoorOpen size={17} aria-hidden />}
+                        {inRoom ? 'اخرج من الغرفة' : 'ادخل غرفة الاستلام'}
+                      </button>
+                    ))}
+                  {STEP_BUTTON_STATIONS.has(station.id) && i > 0 && (
+                    <button type="button" className={styles.stepButton} onClick={() => stepTo(i - 1)}>
                       <ChevronRight size={18} aria-hidden />
-                      رجوع
+                      السابق
                     </button>
-                  ) : (
-                    <button type="button" className={styles.stepButton} data-call={!inRoom || undefined} onClick={toggleRoom}>
-                      {inRoom ? <DoorClosed size={17} aria-hidden /> : <DoorOpen size={17} aria-hidden />}
-                      {inRoom ? 'اخرج من الغرفة' : 'ادخل غرفة الاستلام'}
-                    </button>
-                  ))}
-                {MAP_STATIONS.has(station.id) && i > 0 && (
-                  <button type="button" className={styles.stepButton} onClick={() => goToStation(i - 1)}>
-                    <ChevronRight size={18} aria-hidden />
-                    السابق
-                  </button>
-                )}
-                <button
-                  type="button"
-                  className={styles.cardToggle}
-                  data-card
-                  aria-expanded={!tucked}
-                  aria-controls={`${station.id}-card`}
-                  onClick={() => setCardsTucked((value) => !value)}
-                >
-                  {tucked ? (
-                    <>
-                      <ChevronUp size={18} className={styles.onPhone} aria-hidden />
-                      <ChevronLeft size={18} className={styles.onLaptop} aria-hidden />
-                      <span className={styles.toggleTitle}>
-                        <b>{station.order}</b> {station.title}
-                      </span>
-                      <span className={styles.toggleAction}>عرض</span>
-                    </>
-                  ) : (
-                    <>
-                      <ChevronDown size={18} className={styles.onPhone} aria-hidden />
-                      <ChevronRight size={18} className={styles.onLaptop} aria-hidden />
-                      <span>
-                        إخفاء<span className={styles.toggleWord}> البطاقة</span>
-                      </span>
-                    </>
                   )}
-                </button>
-                {MAP_STATIONS.has(station.id) && i < stations.length - 1 && (
-                  <button type="button" className={styles.stepButton} onClick={() => goToStation(i + 1)}>
-                    التالي
-                    <ChevronLeft size={18} aria-hidden />
+                  <button
+                    type="button"
+                    className={styles.cardToggle}
+                    data-card
+                    aria-expanded={!tucked}
+                    aria-controls={`${station.id}-card`}
+                    onClick={() => setCardsTucked((value) => !value)}
+                  >
+                    {tucked ? (
+                      <>
+                        <ChevronUp size={18} className={styles.onPhone} aria-hidden />
+                        <ChevronLeft size={18} className={styles.onLaptop} aria-hidden />
+                        <span className={styles.toggleTitle}>
+                          <b>{station.order}</b> {station.title}
+                        </span>
+                        <span className={styles.toggleAction}>عرض</span>
+                      </>
+                    ) : (
+                      <>
+                        <ChevronDown size={18} className={styles.onPhone} aria-hidden />
+                        <ChevronRight size={18} className={styles.onLaptop} aria-hidden />
+                        <span>
+                          إخفاء<span className={styles.toggleWord}> البطاقة</span>
+                        </span>
+                      </>
+                    )}
                   </button>
-                )}
+                  {STEP_BUTTON_STATIONS.has(station.id) && i < stations.length - 1 && (
+                    <button type="button" className={styles.stepButton} onClick={() => stepTo(i + 1)}>
+                      التالي
+                      <ChevronLeft size={18} aria-hidden />
+                    </button>
+                  )}
+                </div>
                 {STADIUM_STATIONS.has(station.id) && !sceneFailed && (
-                  <>
+                  <div className={styles.stadiumTools}>
                     {station.id === 'seating' && !flatMap && (
                       <>
                         <button
@@ -477,7 +486,7 @@ export function Journey() {
                       <MapIcon size={17} aria-hidden />
                       <span className={styles.toolLabel}>المخطط</span>
                     </button>
-                  </>
+                  </div>
                 )}
               </div>
               <div id={`${station.id}-card`} className={styles.cardWrap} data-tucked={tucked || undefined} inert={tucked}>

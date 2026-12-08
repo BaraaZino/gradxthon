@@ -370,9 +370,20 @@
 .toggleRow {
   align-self: center;
   display: flex;
+  /* When everything does not fit on one line, the stadium tools go above and the way on stays next to the card. */
+  flex-wrap: wrap-reverse;
   align-items: center;
+  justify-content: center;
   gap: 8px;
   max-width: 100%;
+}
+
+.steps,
+.stadiumTools {
+  display: flex;
+  align-items: center;
+  gap: inherit;
+  min-width: 0;
 }
 
 .cardToggle,
@@ -399,7 +410,7 @@
 }
 
 /*
- * On the campus map, where a drag moves the map, the way on to the next or back to the previous station. At the gown
+ * On the campus map and in the stadium, where a drag moves the view, the way on to the next or back to the previous station. At the gown
  * pickup, the way out of the gown room and back in, or back from a piece to the whole locker.
  */
 .stepButton {
@@ -767,6 +778,7 @@
   }
 
   .toggleRow {
+    justify-content: flex-start;
     gap: 6px;
   }
 
