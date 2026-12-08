@@ -74,8 +74,8 @@ export function Registry({ profile, motion, reducedMotion }: Props) {
       rising.current.visible = scaleY > 0.005;
     }
     if (!tick.current) return;
-    const showTick = Boolean(profile) && (reducedMotion || motion.current > 0.65);
-    tick.current.scale.setScalar(MathUtils.damp(tick.current.scale.x, showTick ? 1 : 0.001, 5, delta));
+    const showTick = Boolean(profile) && (reducedMotion || motion.current > 0.58);
+    tick.current.scale.setScalar(MathUtils.damp(tick.current.scale.x, showTick ? 1 : 0.001, 6, delta));
   });
 
   return (

@@ -5,7 +5,7 @@ import { poseOf, type Pose } from './camera';
 import { PLACES, type Shot } from './layout';
 
 /** Duration of the full stop 0 <-> 1 landing entrance trip, in seconds. */
-export const LANDING_TRIP_SECONDS = 3.2;
+export const LANDING_TRIP_SECONDS = 2.2;
 
 /** Fraction of the stop 0 <-> 1 trip where the top-down paper cuts seamlessly to the 3D campus world. */
 export const LANDING_CUT = 0.5;
@@ -126,40 +126,40 @@ export function landingTransitionProgress(motion: JourneyMotion, reducedMotion: 
 export function landingRise(motion: JourneyMotion, reducedMotion: boolean): number {
   const t = landingTransitionProgress(motion, reducedMotion);
   if (t === null) return 1;
-  if (t <= LANDING_CUT) return 0.001;
-  return MathUtils.lerp(0.001, 1, MathUtils.smoothstep(t, LANDING_CUT + 0.02, 0.8));
+  if (t <= LANDING_CUT + 0.002) return 0.001;
+  return MathUtils.lerp(0.001, 1, MathUtils.smoothstep(t, LANDING_CUT + 0.002, 0.74));
 }
 
 /** Opacity (`0..1`) of the crisp flat map laid on the world ground at Building 57. Drawn at `1` at/before the cut so the pre-rendered cut frame is ready. */
 export function landingMapOpacity(motion: JourneyMotion, reducedMotion: boolean): number {
   const t = landingTransitionProgress(motion, reducedMotion);
-  if (t === null || t >= 0.82) return 0;
-  if (t <= LANDING_CUT) return 1;
-  return 1 - MathUtils.smoothstep(t, LANDING_CUT + 0.05, 0.82);
+  if (t === null || t >= 0.76) return 0;
+  if (t <= LANDING_CUT + 0.01) return 1;
+  return 1 - MathUtils.smoothstep(t, LANDING_CUT + 0.01, 0.76);
 }
 
 /** Opacity (`0..1`) of the flat sharp map plane over the tabletop paper inside the welcome room. */
 export function roomSharpMapOpacity(t: number): number {
-  return MathUtils.smoothstep(t, 0.3, 0.45);
+  return MathUtils.smoothstep(t, 0.28, 0.44);
 }
 
 /** How flat the tabletop paper relaxes (`0..1`) as the camera closes in and the sharp map fades in. */
 export function paperFlatten(t: number): number {
-  return MathUtils.smootherstep(t, 0.25, 0.38);
+  return MathUtils.smootherstep(t, 0.22, 0.36);
 }
 
 /** Smooth scale (`0..1`) for the sky clouds so they stay clear of the top-down map lens and emerge as the camera tilts. */
 export function landingCloudScale(motion: JourneyMotion, reducedMotion: boolean): number {
   const t = landingTransitionProgress(motion, reducedMotion);
   if (t === null) return 1;
-  if (t < 0.56) return 0;
-  return MathUtils.smoothstep(t, 0.56, 0.86);
+  if (t < 0.54) return 0;
+  return MathUtils.smoothstep(t, 0.54, 0.82);
 }
 
 /** Keeps the ground path arrows hidden until the flat map has mostly dissolved into grass. */
 export function landingLineVisible(motion: JourneyMotion, reducedMotion: boolean): boolean {
   const t = landingTransitionProgress(motion, reducedMotion);
-  return t === null || t > 0.72;
+  return t === null || t > 0.68;
 }
 
 /** Geometric interpolation for camera distances across wide zoom ratios, giving constant perceptual zoom speed. */
@@ -170,16 +170,15 @@ export function lerpDistance(from: number, to: number, u: number): number {
 /**
  * Computes the world's camera pose across the landing transition (`0 -> 1`):
  * - `0 -> LANDING_CUT`: holds the exact cut pose (`CUT_WORLD_SHOT`) so the pre-rendered cut frame is ready underneath.
- * - `LANDING_CUT -> 1`: holds steady briefly while Building 57 rises out of the flat map, then turns 38 degrees,
- *   tilts down and settles onto Station 1's view.
+ * - `LANDING_CUT -> 1`: immediately begins tilting, turning 38 degrees, and swooping into Station 1's view as Building 57 rises.
  */
 export function landingWorldPose(t: number, station1Pose: Pose, width: number, height: number): Pose {
   const cutPose = poseOf(CUT_WORLD_SHOT, width, height);
-  if (t <= LANDING_CUT) return cutPose;
+  if (t <= LANDING_CUT + 0.005) return cutPose;
 
-  const turn = MathUtils.smootherstep(t, 0.58, 0.96);
-  const tilt = MathUtils.smootherstep(t, 0.58, 0.98);
-  const zoom = MathUtils.smootherstep(t, 0.6, 1.0);
+  const turn = MathUtils.smoothstep(t, LANDING_CUT + 0.005, 0.96);
+  const tilt = MathUtils.smoothstep(t, LANDING_CUT + 0.005, 0.97);
+  const zoom = MathUtils.smoothstep(t, LANDING_CUT + 0.015, 1.0);
   return {
     target: cutPose.target.clone().lerp(station1Pose.target, zoom),
     azimuth: MathUtils.lerp(cutPose.azimuth, station1Pose.azimuth, turn),

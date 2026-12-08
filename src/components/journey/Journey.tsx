@@ -139,9 +139,11 @@ export function Journey() {
     if (arrivals) goTo(GRADUATE_STOP);
   }, [arrivals, goTo]);
 
-  // Fetch the campus world's code while the visitor reads the welcome card; it only starts drawing once warmed.
+  // Preload and mount the 3D world right after the landing room's first paint so its cut frame is already ready before ابدأ.
   useEffect(() => {
     void import('@/components/world/World');
+    const timer = setTimeout(() => setWarm(true), 120);
+    return () => clearTimeout(timer);
   }, []);
 
   const changeDate = (time: number | null) => {

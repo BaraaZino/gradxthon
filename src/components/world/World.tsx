@@ -52,12 +52,13 @@ function SlowDeviceGuard({ onSlow }: { onSlow: () => void }) {
   return null;
 }
 
-/** Fires once right after the world has rendered its initial frame (the pre-drawn cut frame behind the welcome room). */
+/** Pre-compiles world shaders and fires once right after the initial cut frame has rendered behind the welcome room. */
 function ReadySignal({ onReady }: { onReady?: () => void }) {
   const fired = useRef(false);
-  useFrame(() => {
+  useFrame(({ gl, scene, camera }) => {
     if (fired.current || !onReady) return;
     fired.current = true;
+    gl.compile(scene, camera);
     requestAnimationFrame(onReady);
   });
   return null;
