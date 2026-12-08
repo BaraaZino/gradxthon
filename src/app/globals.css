@@ -50,6 +50,8 @@
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+  /* The journey moves by its own swipes; no pull-to-refresh or bounce behind it. */
+  overscroll-behavior: none;
 }
 
 body {

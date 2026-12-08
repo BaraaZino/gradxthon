@@ -1,7 +1,7 @@
 'use client';
 
 import { Canvas, useFrame } from '@react-three/fiber';
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { Color, Group } from 'three';
 import { stations } from '@/lib/data';
 import type { JourneyMotion } from '@/lib/motion';
@@ -34,7 +34,8 @@ const AHEAD = new Color('#ffffff');
 const lineColor = new Color();
 
 const CLOUDS: [x: number, y: number, z: number, size: number][] = [
-  [12, 15, -24, 1.5], [-18, 19, -34, 2], [-44, 14, -26, 1.4], [-66, 17, -18, 1.8], [-84, 24, -40, 1.6], [-58, 21, -44, 2.2], [-40, 15, 34, 1.2],
+  [92, 15, -24, 1.5], [66, 19, -34, 2], [40, 14, -36, 1.4], [14, 17, -30, 1.8], [-12, 22, -50, 1.2],
+  [-30, 21, -70, 2.2], [-58, 17, -62, 1.8], [-84, 24, -40, 1.6],
 ];
 
 /** Phones that struggle get fewer pixels and no shadows. */
@@ -51,20 +52,35 @@ function SlowDeviceGuard({ onSlow }: { onSlow: () => void }) {
 }
 
 function Line({ motion }: { motion: JourneyMotion }) {
+  const group = useRef<Group>(null);
+  useFrame(() => {
+    if (group.current) group.current.visible = motion.current < 5.8;
+  });
   return (
-    <Chevrons
-      path={linePath}
-      spacing={1.7}
-      size={0.72}
-      height={0.02}
-      colorAt={(distance) => {
-        const stop = Math.min(Math.floor(motion.current), stopDistances.length - 1);
-        const next = stopDistances[Math.min(stop + 1, stopDistances.length - 1)];
-        const reached = stopDistances[stop] + (next - stopDistances[stop]) * (motion.current - stop);
-        return lineColor.copy(AHEAD).lerp(PASSED, Math.min(1, Math.max(0, (reached - distance) / 3)));
-      }}
-    />
+    <group ref={group}>
+      <Chevrons
+        path={linePath}
+        spacing={1.7}
+        size={0.72}
+        height={0.02}
+        colorAt={(distance) => {
+          const stop = Math.min(Math.floor(motion.current), stopDistances.length - 1);
+          const next = stopDistances[Math.min(stop + 1, stopDistances.length - 1)];
+          const reached = stopDistances[stop] + (next - stopDistances[stop]) * (motion.current - stop);
+          return lineColor.copy(AHEAD).lerp(PASSED, Math.min(1, Math.max(0, (reached - distance) / 3)));
+        }}
+      />
+    </group>
   );
+}
+
+/** Hides the stylized pre-ceremony plinths once the journey enters the campus map and real stadium precinct. */
+function PreCeremonyScenes({ motion, children }: { motion: JourneyMotion; children: ReactNode }) {
+  const group = useRef<Group>(null);
+  useFrame(() => {
+    if (group.current) group.current.visible = motion.current < 5.8;
+  });
+  return <group ref={group}>{children}</group>;
 }
 
 function Clouds() {
@@ -107,11 +123,13 @@ export default function World({ motion, profile, stadiumView, reducedMotion }: P
       <Atmosphere motion={motion} shadows={!slow} />
       <Line motion={motion} />
       <Clouds />
-      <Greenery />
-      <group position={ground(PLACES.registry)}><Registry profile={profile} motion={motion} reducedMotion={reducedMotion} /></group>
-      <group position={ground(PLACES.gowns)}><Gowns profile={profile} /></group>
-      <group position={ground(PLACES.invitations)}><Invitations profile={profile} /></group>
-      <CampusBoard motion={motion} gender={profile?.gender ?? 'ذكر'} />
+      <Greenery motion={motion} reducedMotion={reducedMotion} />
+      <PreCeremonyScenes motion={motion}>
+        <group position={ground(PLACES.registry)}><Registry profile={profile} motion={motion} reducedMotion={reducedMotion} /></group>
+        <group position={ground(PLACES.gowns)}><Gowns profile={profile} /></group>
+        <group position={ground(PLACES.invitations)}><Invitations profile={profile} /></group>
+      </PreCeremonyScenes>
+      <CampusBoard motion={motion} gender={profile?.gender ?? 'ذكر'} reducedMotion={reducedMotion} />
       <group position={ground(PLACES.stadium)}><Stadium motion={motion} profile={profile} reducedMotion={reducedMotion} /></group>
       {!reducedMotion && <Celebration motion={motion} />}
       {!slow && !reducedMotion && <SlowDeviceGuard onSlow={() => setSlow(true)} />}

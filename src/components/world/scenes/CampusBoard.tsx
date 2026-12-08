@@ -6,12 +6,14 @@ import {
   BufferGeometry,
   CanvasTexture,
   Color,
+  ExtrudeGeometry,
   Group,
   LineBasicMaterial,
   LineSegments,
   MathUtils,
   Mesh,
   MeshBasicMaterial,
+  MeshLambertMaterial,
   type PerspectiveCamera,
   ShaderMaterial,
   Shape,
@@ -26,7 +28,8 @@ import { stations, transport } from '@/lib/data';
 import type { JourneyMotion } from '@/lib/motion';
 import type { Gender } from '@/lib/types';
 import { drawCampusMap, fontFamily } from '../campusMap';
-import { BRAND, YOUR_ARROWS } from '../kit';
+import { boardExtrasFade, MAP_CUT } from '../gateTransition';
+import { BRAND, mix, model, YOUR_ARROWS } from '../kit';
 import { BOARD, fromBoardMetres, onBoard, PLACES, type Point } from '../layout';
 
 /** Your places are KFUPM Green and where everyone gathers is yellow. Every marker also carries an icon, so colour is never the only cue. */
@@ -331,6 +334,8 @@ function Buses({ gender, shown }: { gender: Gender; shown: RefObject<number> }) 
         {walks.map((geometry, i) => (
           <mesh key={i} geometry={geometry} material={walk} renderOrder={4} />
         ))}
+      </Shown>
+      <Shown shown={shown} above={0.4}>
         {lines.flatMap(({ stops }) => stops).map(({ label, at: [x, z] }) => (
           <Marker key={label} point={fromBoardMetres(x, z)} icon="bus" label={label} color={YOURS} />
         ))}
@@ -346,26 +351,149 @@ function Buses({ gender, shown }: { gender: Gender; shown: RefObject<number> }) 
 /** How much a station's layer shows, from 0 away from it to 1 on it. */
 const nearness = (position: number, stop: number) => MathUtils.smoothstep(1 - Math.abs(position - stop) * 1.4, 0, 1);
 
-/** Stations 6 and 7: the real campus map on the ground, with the graduate's car parks, then their buses, marked on it. */
-export function CampusBoard({ motion, gender }: { motion: JourneyMotion; gender: Gender }) {
+/** Rounded rectangle shape centred on (0, 0) for the tactile floating 3D map slab. */
+function roundedRectShape(width: number, height: number, radius: number) {
+  const [hw, hh] = [width / 2, height / 2];
+  const r = Math.min(radius, hw, hh);
+  const s = new Shape();
+  s.moveTo(-hw + r, -hh);
+  s.lineTo(hw - r, -hh);
+  s.quadraticCurveTo(hw, -hh, hw, -hh + r);
+  s.lineTo(hw, hh - r);
+  s.quadraticCurveTo(hw, hh, hw - r, hh);
+  s.lineTo(-hw + r, hh);
+  s.quadraticCurveTo(-hw, hh, -hw, hh - r);
+  s.lineTo(-hw, -hh + r);
+  s.quadraticCurveTo(-hw, -hh, -hw + r, -hh);
+  return s;
+}
+
+const SLAB_PAD = 1.6;
+const SLAB_RADIUS = 3.4;
+
+/** Two-tier tactile architectural map slab hovering gracefully above the grass (1 draw call). */
+const boardSlabGeometry = (() => {
+  // Slim recessed dark-turquoise chassis underneath for a crisp floating architectural profile.
+  const baseGeo = new ExtrudeGeometry(roundedRectShape(BOARD.size + SLAB_PAD - 0.8, BOARD.size + SLAB_PAD - 0.8, SLAB_RADIUS - 0.3), {
+    depth: 0.48,
+    bevelEnabled: true,
+    bevelThickness: 0.08,
+    bevelSize: 0.08,
+    bevelSegments: 2,
+    curveSegments: 12,
+  }).rotateX(-Math.PI / 2);
+
+  // Cream-sandstone beveled upper tabletop bezel framing the printed map sheet cleanly.
+  const bezelGeo = new ExtrudeGeometry(roundedRectShape(BOARD.size + SLAB_PAD, BOARD.size + SLAB_PAD, SLAB_RADIUS), {
+    depth: 0.28,
+    bevelEnabled: true,
+    bevelThickness: 0.1,
+    bevelSize: 0.14,
+    bevelSegments: 2,
+    curveSegments: 12,
+  }).rotateX(-Math.PI / 2);
+
+  return model([
+    { shape: baseGeo, color: BRAND.turquoise, position: [0, 0.56, 0] },
+    { shape: bezelGeo, color: mix(BRAND.beige, BRAND.white, 0.2), position: [0, 1.04, 0] },
+  ]);
+})();
+
+/** Soft rounded ambient drop-shadow plate resting on the lawn beneath the floating slab. */
+const boardShadowGeometry = new ShapeGeometry(
+  roundedRectShape(BOARD.size + SLAB_PAD + 2.2, BOARD.size + SLAB_PAD + 2.2, SLAB_RADIUS + 1.0),
+  12,
+).rotateX(-Math.PI / 2);
+
+/** Stations 6 and 7: the real campus map on a tactile floating 3D architectural slab, with car parks and buses marked on it. */
+export function CampusBoard({ motion, gender, reducedMotion }: { motion: JourneyMotion; gender: Gender; reducedMotion: boolean }) {
   const texture = useMemo(() => drawCampusMap(TEXTURE_SIZE), []);
+  const boardGroup = useRef<Group>(null);
+  const slabHolder = useRef<Group>(null);
+  const slabMaterial = useRef<MeshLambertMaterial>(null);
+  const boardMaterial = useRef<MeshBasicMaterial>(null);
+  const shadowMaterial = useRef<MeshBasicMaterial>(null);
+  const smoothAlpha = useRef(0);
+  const wasCutHidden = useRef(false);
   const parking = useRef(0);
   const buses = useRef(0);
-  useFrame(() => {
-    parking.current = nearness(motion.current, parkingStop);
-    buses.current = nearness(motion.current, busesStop);
+  const stadiumPin = useRef(1);
+
+  useFrame((_, frameTime) => {
+    const delta = Math.min(frameTime, 0.05);
+    const pos = motion.current;
+
+    // Solid on stations 6-7 (and through the 7->8 cut), smoothly fading and settling in/out in both directions elsewhere.
+    const inGateScroll = !reducedMotion && motion.flyingTo === null && pos > busesStop && pos < busesStop + 1;
+    const cutHidden = inGateScroll && pos >= busesStop + MAP_CUT;
+    let targetAlpha: number;
+    if (reducedMotion) {
+      const stop = Math.round(pos);
+      targetAlpha = stop === parkingStop || stop === busesStop ? 1 : 0;
+    } else if (pos < parkingStop) {
+      targetAlpha = MathUtils.smoothstep(pos, parkingStop - 0.85, parkingStop - 0.15);
+    } else if (pos <= busesStop) {
+      targetAlpha = 1;
+    } else if (inGateScroll) {
+      targetAlpha = cutHidden ? 0 : 1;
+    } else {
+      targetAlpha = 1 - MathUtils.smoothstep(pos, busesStop + 0.1, busesStop + 0.85);
+    }
+
+    // Snap only at the invisible 7<->8 scale cut (or reduced motion); everywhere else glide smoothly so it never pops.
+    if (reducedMotion || cutHidden !== wasCutHidden.current) {
+      smoothAlpha.current = targetAlpha;
+    } else {
+      const rate = targetAlpha > smoothAlpha.current ? 4.0 : 2.8;
+      smoothAlpha.current = MathUtils.damp(smoothAlpha.current, targetAlpha, rate, delta);
+      if (Math.abs(smoothAlpha.current - targetAlpha) < 0.002) smoothAlpha.current = targetAlpha;
+    }
+    wasCutHidden.current = cutHidden;
+
+    const alpha = smoothAlpha.current;
+    const eased = alpha * alpha * (3 - 2 * alpha);
+    if (boardGroup.current) boardGroup.current.visible = alpha > 0.005;
+    if (slabHolder.current) slabHolder.current.position.y = (1 - eased) * -1.45;
+    if (slabMaterial.current) {
+      slabMaterial.current.opacity = eased;
+      slabMaterial.current.depthWrite = eased > 0.94;
+    }
+    if (boardMaterial.current) boardMaterial.current.opacity = eased;
+    if (shadowMaterial.current) shadowMaterial.current.opacity = 0.24 * eased;
+
+    const fade = boardExtrasFade(motion, reducedMotion) * eased;
+    parking.current = nearness(pos, parkingStop) * fade;
+    buses.current = nearness(pos, busesStop) * fade;
+    stadiumPin.current = fade;
     motion.setOnMap(Math.max(parking.current, buses.current) > 0.5);
   });
 
   return (
-    <group>
-      <mesh position={[PLACES.board[0], TOP, PLACES.board[1]]} rotation-x={-Math.PI / 2} renderOrder={1}>
-        <planeGeometry args={[BOARD.size, BOARD.size]} />
-        <meshBasicMaterial map={texture} toneMapped={false} transparent depthWrite={false} />
+    <group ref={boardGroup}>
+      {/* Soft ambient shadow on the grass underneath the hovering map slab */}
+      <mesh
+        geometry={boardShadowGeometry}
+        position={[PLACES.board[0] + 0.8, 0.025, PLACES.board[1] + 1.0]}
+        renderOrder={0}
+      >
+        <meshBasicMaterial ref={shadowMaterial} color="#0b2c22" transparent opacity={0.24} depthWrite={false} fog={false} />
       </mesh>
-      <Marker point={onBoard(STADIUM.lat, STADIUM.lon)} icon="stadium" label="الاستاد الرياضي" color={BRAND.turquoise} pixels={28} />
-      <Lots gender={gender} shown={parking} />
-      <Buses gender={gender} shown={buses} />
+      <group ref={slabHolder}>
+        {/* Tactile floating 3D architectural slab with its own fadeable material (dark turquoise chassis + beveled cream bezel) */}
+        <mesh geometry={boardSlabGeometry} position={[PLACES.board[0], 0, PLACES.board[1]]} castShadow receiveShadow>
+          <meshLambertMaterial ref={slabMaterial} vertexColors transparent opacity={0} />
+        </mesh>
+        {/* Crisp printed campus map inset flush on top of the tabletop */}
+        <mesh position={[PLACES.board[0], TOP, PLACES.board[1]]} rotation-x={-Math.PI / 2} renderOrder={1}>
+          <planeGeometry args={[BOARD.size, BOARD.size]} />
+          <meshBasicMaterial ref={boardMaterial} map={texture} toneMapped={false} transparent depthWrite={false} fog={false} />
+        </mesh>
+        <Shown shown={stadiumPin} above={0.4}>
+          <Marker point={onBoard(STADIUM.lat, STADIUM.lon)} icon="stadium" label="الاستاد الرياضي" color={BRAND.turquoise} pixels={28} />
+        </Shown>
+        <Lots gender={gender} shown={parking} />
+        <Buses gender={gender} shown={buses} />
+      </group>
     </group>
   );
 }

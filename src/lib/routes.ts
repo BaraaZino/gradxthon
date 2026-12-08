@@ -1,3 +1,4 @@
+import { GATE_WALK_WAYPOINTS_M, REAL_ROADS_M } from './campusCoord';
 import { meta } from './data';
 import { MEN_CROSS_AISLE_X, STAGE_METRES, seatOf, seatingPlan, type Seat } from './seating';
 import type { Gender, Profile } from './types';
@@ -133,29 +134,10 @@ export const STADIUM_EXITS: Record<Gender, { name: string; inner: MetrePoint; ou
   },
 };
 
-/** The two roads around Building 36, in stadium-local metres (from Google Maps and the gates map). */
+/** The real OpenStreetMap roads around Building 36, in stadium-local metres (derived from board.json). */
 export const ROADS_M: { schools: MetrePoint[]; access: MetrePoint[] } = {
-  /** Schools Rd, along the south and east sides. */
-  schools: [
-    [-60, 100],
-    [15, 97],
-    [72, 92],
-    [110, 74],
-    [129, 36],
-    [134, -22],
-    [118, -76],
-  ],
-  /** Stadium Access Rd, from the men's exit around the west and north sides. */
-  access: [
-    [-60, 100],
-    [-112, 82],
-    [-136, 44],
-    [-140, -10],
-    [-122, -68],
-    [-70, -100],
-    [40, -102],
-    [118, -76],
-  ],
+  schools: REAL_ROADS_M.schools,
+  access: REAL_ROADS_M.access,
 };
 
 export const mToWorld = ([x, z]: MetrePoint): [number, number] => [x * SCALE, z * SCALE];
@@ -189,18 +171,9 @@ export function processionLoopMetres(): MetrePoint[] {
   ];
 }
 
-/** Station 8: from the buses, across the road and straight through East Gate (3) to the start of the procession. */
+/** Station 8: out of Building 54's front doors, through its car park, over the Schools Rd crossing, and into East Gate (3). */
 export function gateArrivalMetres(): MetrePoint[] {
-  const gate3 = STADIUM_GATES[2];
-  return [
-    [gate3.outer[0] + 2, gate3.outer[1] + 30],
-    gate3.outer,
-    gate3.at,
-    SE_TUNNEL.mid,
-    SE_TUNNEL.inner,
-    PROCESSION_START_M,
-    [PROCESSION_M.east, 6],
-  ];
+  return [...GATE_WALK_WAYPOINTS_M, STADIUM_GATES[2].at, SE_TUNNEL.inner, PROCESSION_START_M];
 }
 
 /**

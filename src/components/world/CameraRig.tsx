@@ -4,9 +4,12 @@ import { MathUtils, type PerspectiveCamera } from 'three';
 import type { JourneyMotion } from '@/lib/motion';
 import type { Profile } from '@/lib/types';
 import { applyPose, blendPoses, mixPoses, poseOf, type Pose } from './camera';
-import { shotsFor, type StadiumViewMode } from './layout';
+import { BUSES_STOP, GATE_STOP, gateTransitionPose, gateTransitionProgress } from './gateTransition';
+import { BOARD, PLACES, shotsFor, type StadiumViewMode } from './layout';
 
 const FLIGHT_SECONDS = 1.9;
+/** How far from the campus map's centre the view can be dragged, in world units: far enough to reach every corner, never far enough to empty the screen. */
+const MAP_REACH = BOARD.size / 2 - 13;
 
 interface Props {
   motion: JourneyMotion;
@@ -24,6 +27,7 @@ export function CameraRig({ motion, profile, stadiumView, reducedMotion }: Props
   const flight = useRef<{ to: number; from: Pose; start: number; time: number } | null>(null);
   const last = useRef<Pose | null>(null);
   const smoothed = useRef<Pose | null>(null);
+  const cutSide = useRef<boolean | null>(null);
   const view = useRef({ turn: 0, zoom: 1, panX: 0, panY: 0 });
 
   useEffect(() => motion.onChange(() => invalidate()), [invalidate, motion]);
@@ -33,13 +37,17 @@ export function CameraRig({ motion, profile, stadiumView, reducedMotion }: Props
 
   useFrame(({ camera }, frameTime) => {
     const delta = Math.min(frameTime, 0.05);
-    const poseAt = (position: number) => {
+    const poseAt = (raw: number) => {
+      // Never between a stop and one that does not exist.
+      const position = MathUtils.clamp(raw, 0, poses.length - 1);
       const stop = Math.min(Math.floor(position), poses.length - 1);
       return position === stop ? poses[stop] : blendPoses(poses[stop], poses[stop + 1], position - stop);
     };
 
     let desired: Pose;
+    let snapCut = false;
     if (motion.flyingTo !== null && last.current) {
+      cutSide.current = null;
       if (flight.current?.to !== motion.flyingTo) flight.current = { to: motion.flyingTo, from: last.current, start: motion.current, time: 0 };
       const { current: trip } = flight;
       trip.time = Math.min(1, trip.time + delta / FLIGHT_SECONDS);
@@ -47,17 +55,39 @@ export function CameraRig({ motion, profile, stadiumView, reducedMotion }: Props
       motion.arrive(MathUtils.lerp(trip.start, trip.to, MathUtils.smoothstep(trip.time, 0, 1)));
     } else {
       flight.current = null;
+      const inGateTrip = !reducedMotion && Math.min(motion.current, motion.target) >= BUSES_STOP - 0.01 && Math.max(motion.current, motion.target) <= GATE_STOP + 0.01 && Math.abs(motion.target - motion.current) > 0.0005;
       const settled = reducedMotion || Math.abs(motion.target - motion.current) < 0.0005;
-      motion.arrive(settled ? (reducedMotion ? Math.round(motion.target) : motion.target) : MathUtils.damp(motion.current, motion.target, 5.5, delta));
-      desired = poseAt(motion.current);
-      if (motion.follow) {
+      const pace = inGateTrip ? 1.95 : 5.5;
+      motion.arrive(settled ? (reducedMotion ? Math.round(motion.target) : motion.target) : MathUtils.damp(motion.current, motion.target, pace, delta));
+
+      const gateT = gateTransitionProgress(motion, reducedMotion);
+      if (gateT !== null) {
+        const result = gateTransitionPose(gateT, poses[BUSES_STOP], poses[GATE_STOP], width, height);
+        desired = result.pose;
+        // Follow the transition curve directly (no extra lag) so both sides of the cut match pixel-for-pixel.
+        snapCut = true;
+        const crossed = cutSide.current !== null && cutSide.current !== result.afterCut;
+        cutSide.current = result.afterCut;
+        // Return any user pan/turn/zoom smoothly to zero before the cut so both sides match pixel-for-pixel.
+        motion.settleView(1 - Math.exp(-16 * delta));
+        if (crossed) {
+          motion.resetView();
+          view.current.turn = view.current.panX = view.current.panY = 0;
+          view.current.zoom = 1;
+        }
+      } else {
+        cutSide.current = null;
+        desired = poseAt(motion.current);
+      }
+
+      if (motion.follow && gateT === null) {
         const share = 1 - MathUtils.smoothstep(Math.abs(motion.current - motion.follow.stop), 0, 0.5);
         desired = mixPoses(desired, poseOf(motion.follow, width, height), share);
       }
     }
 
     // Smoothly glide when switching seat view modes (default / seat zoom / stage POV) while resting on a station.
-    if (!smoothed.current || motion.flyingTo !== null || reducedMotion) {
+    if (!smoothed.current || motion.flyingTo !== null || reducedMotion || snapCut) {
       smoothed.current = {
         target: desired.target.clone(),
         azimuth: desired.azimuth,
@@ -88,6 +118,22 @@ export function CameraRig({ motion, profile, stadiumView, reducedMotion }: Props
       shown.target = pose.target.clone();
       shown.target.x -= (cos * view.current.panX + sin * view.current.panY) * perPixel;
       shown.target.z -= (-sin * view.current.panX + cos * view.current.panY) * perPixel;
+      if (motion.onMap) {
+        // An invisible border: the map can be dragged around, but never off its slab.
+        const [cx, cz] = PLACES.board;
+        const x = MathUtils.clamp(shown.target.x, cx - MAP_REACH, cx + MAP_REACH);
+        const z = MathUtils.clamp(shown.target.z, cz - MAP_REACH, cz + MAP_REACH);
+        if (x !== shown.target.x || z !== shown.target.z) {
+          shown.target.x = x;
+          shown.target.z = z;
+          // Hold the drag at the border too, so dragging back moves the map at once rather than after a dead stretch.
+          const dx = (x - pose.target.x) / perPixel;
+          const dz = (z - pose.target.z) / perPixel;
+          view.current.panX = -(cos * dx - sin * dz);
+          view.current.panY = -(sin * dx + cos * dz);
+          motion.holdPan(view.current.panX, view.current.panY);
+        }
+      }
     }
     applyPose(camera as PerspectiveCamera, shown, width, height);
     // The signs that stand where the camera looks read it in this same frame, which can be the only one with reduced motion.

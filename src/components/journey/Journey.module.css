@@ -23,7 +23,9 @@
   );
   background: var(--sky);
   color: var(--ink);
-  touch-action: pan-y;
+  /* The journey takes every swipe itself (useJourneyPager), so the browser must not scroll or zoom the page. */
+  touch-action: none;
+  overscroll-behavior: none;
   transition: background-color 0.8s ease;
 }
 
@@ -104,14 +106,19 @@
 }
 
 @media (max-width: 899px) {
-  /* A row above the card, where the stadium stations have their buttons, so it covers no car parks or stops. */
+  /* A small column in the top corner under the header, like a map app's, clear of the scene's middle and the card. */
   .mapControls {
-    inset-block: auto calc(50svh + 8px);
-    flex-direction: row;
+    inset-block: calc(var(--header-height) + 10px) auto;
+    gap: 6px;
     translate: none;
   }
 
-  /* The card covers the bottom of a phone, so the credit goes under the header. */
+  .mapControls button {
+    width: 40px;
+    height: 40px;
+  }
+
+  /* The card covers the bottom of a phone, so the credit goes under the header, in the other corner. */
   .mapCredit {
     inset-block: calc(var(--header-height) + 8px) auto;
     inset-inline: var(--gutter) auto;
@@ -192,21 +199,29 @@
 }
 
 /*
- * The scene shows through the space above each card, and the empty space after a card is the trip to the next stop.
- * The 3D camera centres on the same free area: see src/components/world/camera.ts.
+ * The page does not scroll: every stop's card sits on one screen, over the scene, and useJourneyPager slides and fades
+ * them as the camera moves. The scene shows through the space above each card; the 3D camera centres on that same free
+ * area: see src/components/world/camera.ts.
  */
-.stop {
-  position: relative;
-  display: flex;
-  align-items: flex-end;
-  min-height: 100svh;
-  margin-bottom: 90svh;
-  padding: 50svh var(--gutter) max(14px, env(safe-area-inset-bottom));
+.main {
+  position: fixed;
+  inset: 0;
+  height: 100svh;
   pointer-events: none;
 }
 
-.stop:last-child {
-  margin-bottom: 0;
+.stop {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 50svh var(--gutter) max(14px, env(safe-area-inset-bottom));
+  pointer-events: none;
+  /* Placed by the pager; hidden until it has. */
+  visibility: hidden;
+  will-change: transform, opacity;
 }
 
 .stop > * {
@@ -214,15 +229,207 @@
   transition: opacity 0.35s ease, translate 0.45s ease;
 }
 
+/*
+ * Holds the card. On a phone it can fold away to nothing (the rows trick animates its height), leaving the toggle
+ * at the bottom of the screen.
+ */
+.cardWrap {
+  display: grid;
+  grid-template-rows: 1fr;
+  min-height: 0;
+  transition:
+    grid-template-rows 0.42s cubic-bezier(0.32, 0.72, 0, 1),
+    opacity 0.3s ease,
+    translate 0.42s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* A card taller than its space scrolls inside; the journey moves on once it reaches its end. */
+.cardWrap > * {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  scrollbar-width: thin;
+}
+
+.cardWrap[data-tucked] {
+  grid-template-rows: 0fr;
+  opacity: 0;
+  translate: 0 24px;
+}
+
+/* Like a bottom sheet's handle: centred on the card's top edge, in reach of a thumb, and the only thing left when tucked. */
+.toggleRow {
+  align-self: center;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+}
+
+.cardToggle,
+.stepButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid rgb(255 255 255 / 30%);
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--deep) 82%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 6px 20px rgb(17 95 102 / 22%);
+  color: #ffffff;
+  font: 600 13px var(--font-body);
+  cursor: pointer;
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+/* On the campus map, where a drag moves the map, the way on to the next or back to the previous station. */
+.stepButton {
+  flex: none;
+  gap: 2px;
+  padding-inline: 12px;
+}
+
+.cardToggle {
+  min-width: 0;
+}
+
+.cardToggle,
+.stepButton {
+  white-space: nowrap;
+}
+
+/* On the smallest phones the map stations' row holds three buttons, so the handle says just "hide". */
+@media (max-width: 379px) {
+  .toggleRow:has(.stepButton) {
+    gap: 6px;
+  }
+
+  .toggleRow:has(.stepButton) .toggleWord {
+    display: none;
+  }
+
+  .toggleRow:has(.stepButton) .cardToggle,
+  .stepButton {
+    padding-inline: 10px;
+  }
+}
+
+.cardToggle[aria-expanded='false'] {
+  min-height: 48px;
+  padding-inline: 18px 8px;
+  background: var(--card);
+  border-color: transparent;
+  color: var(--ink);
+}
+
+.cardToggle:focus-visible,
+.stepButton:focus-visible {
+  outline: 3px solid var(--yellow);
+  outline-offset: 2px;
+}
+
+.toggleTitle {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+}
+
+.toggleTitle b {
+  color: var(--turquoise);
+}
+
+.toggleAction {
+  flex: none;
+  margin-inline-start: 4px;
+  padding: 6px 12px;
+  border-radius: 99px;
+  background: var(--turquoise);
+  color: #ffffff;
+}
+
+.onLaptop {
+  display: none;
+}
+
+/*
+ * The pull hint: appears while a swipe or scroll pulls towards another station, fills as it nears the threshold, and
+ * turns gold once letting go will move on.
+ */
+.pullHint {
+  --pull: 0;
+  position: fixed;
+  z-index: 3;
+  inset-block-start: calc(var(--header-height) + 64px);
+  inset-inline: 0;
+  margin-inline: auto;
+  width: max-content;
+  max-width: calc(100% - 2 * var(--gutter));
+  display: grid;
+  gap: 6px;
+  padding: 9px 16px 10px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--deep) 86%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 18%);
+  color: #ffffff;
+  font: 600 14px/1.4 var(--font-body);
+  pointer-events: none;
+  opacity: 0;
+  translate: 0 -8px;
+  transition: opacity 0.2s ease, translate 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+}
+
+.pullHint[data-shown] {
+  opacity: 1;
+  translate: 0 0;
+}
+
+.pullHint[data-ready] {
+  background: var(--yellow);
+  color: var(--turquoise);
+}
+
+.pullText {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pullBar {
+  height: 4px;
+  border-radius: 99px;
+  background: linear-gradient(currentColor, currentColor) 100% 0 / calc(var(--pull) * 100%) 100% no-repeat, rgb(255 255 255 / 25%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cardWrap,
+  .cardToggle,
+  .pullHint {
+    transition: none;
+  }
+}
+
 .journey[data-flying] .stop > * {
   opacity: 0;
   translate: 0 40px;
 }
 
+/* On a phone a compact row under the header, so the stadium stays in view between it and the card. */
 .sceneTools {
   position: fixed;
   z-index: 2;
-  inset-block-end: calc(50svh + 8px);
+  inset-block-start: calc(var(--header-height) + 10px);
   inset-inline: var(--gutter);
   display: flex;
   justify-content: center;
@@ -283,7 +490,7 @@
   }
 
   .sceneTools {
-    inset-block-end: 24px;
+    inset-block: auto 30px;
     inset-inline: auto 74px;
     justify-content: flex-end;
   }
@@ -297,11 +504,29 @@
   }
 
   .stop {
-    align-items: center;
+    justify-content: center;
+    align-items: flex-start;
     padding-block: 130px 40px;
   }
 
   .stop > * {
     max-width: 420px;
+  }
+
+  /* On a laptop the card stands beside the scene, so it slides away to the right, its own side, and the tab stays there. */
+  .toggleRow {
+    align-self: flex-start;
+  }
+
+  .onPhone {
+    display: none;
+  }
+
+  .onLaptop {
+    display: inline;
+  }
+
+  .cardWrap[data-tucked] {
+    translate: calc(100% + 48px) 0;
   }
 }
