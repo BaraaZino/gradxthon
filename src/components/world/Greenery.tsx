@@ -56,12 +56,13 @@ const clear = (x: number, z: number) => {
 
 const scatter = (count: number, seed: number) =>
   Array.from({ length: count }, (_, i) => ({
-    x: 45 - random(seed + i) * 250,
+    x: 125 - random(seed + i) * 330,
     z: -75 + random(seed + i + 0.3) * 175,
     size: 0.8 + random(seed + i + 0.6) * 0.8,
   })).filter(({ x, z }) => clear(x, z));
-const trees = scatter(190, 1);
-const bushes = scatter(190, 1000);
+// Spread over the wider world, with the same density as before.
+const trees = scatter(250, 1);
+const bushes = scatter(250, 1000);
 
 function Scatter({ geometry, places, castShadow = false }: { geometry: BufferGeometry; places: typeof trees; castShadow?: boolean }) {
   const mesh = useRef<InstancedMesh>(null);

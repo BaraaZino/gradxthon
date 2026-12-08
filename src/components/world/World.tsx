@@ -34,7 +34,8 @@ const AHEAD = new Color('#ffffff');
 const lineColor = new Color();
 
 const CLOUDS: [x: number, y: number, z: number, size: number][] = [
-  [12, 15, -24, 1.5], [-18, 19, -34, 2], [-44, 14, -26, 1.4], [-66, 17, -18, 1.8], [-84, 24, -40, 1.6], [-58, 21, -44, 2.2], [-40, 22, -28, 1.2],
+  [92, 15, -24, 1.5], [66, 19, -34, 2], [40, 14, -36, 1.4], [14, 17, -30, 1.8], [-12, 22, -50, 1.2],
+  [-30, 21, -70, 2.2], [-58, 17, -62, 1.8], [-84, 24, -40, 1.6],
 ];
 
 /** Phones that struggle get fewer pixels and no shadows. */
