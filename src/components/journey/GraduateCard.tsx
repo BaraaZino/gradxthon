@@ -1,4 +1,5 @@
 import { CalendarClock, CircleCheck } from 'lucide-react';
+import { stations } from '@/lib/data';
 import { graduateFacts } from '@/lib/facts';
 import { attendanceStore } from '@/lib/stores';
 import { ceremonyStart, formatDay, formatTime, fromRiyadh } from '@/lib/time';
@@ -75,6 +76,10 @@ export function GraduateCard({ station, profile, now, onConfirm }: Props) {
   const name = profile.graduate?.name.split(' ')[0];
   return (
     <article className={styles.card} data-card>
+      <p className={styles.place}>
+        المحطة {station.order} من {stations.length}
+        <span>{station.phase}</span>
+      </p>
       <h2>{name ? `مبارك يا ${name}` : 'مبارك لك'}</h2>
       <dl className={styles.facts}>
         {graduateFacts(profile).map((fact) => (

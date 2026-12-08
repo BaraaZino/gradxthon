@@ -1,6 +1,12 @@
+/*
+ * A station card reads top to bottom in the order a graduate asks: where am I, the answer, the next date, what to do,
+ * what to bring, then folds for what only some need. Every colour is a phase token, so the card follows day and night.
+ */
 .card {
+  --hairline: color-mix(in srgb, var(--ink) 14%, transparent);
+
   width: 100%;
-  padding: 18px 20px 8px;
+  padding: 18px 20px 6px;
   border-radius: 22px;
   background: var(--card);
   box-shadow: 0 8px 36px rgb(17 95 102 / 14%);
@@ -8,9 +14,35 @@
   transition: background-color 0.6s ease, color 0.6s ease;
 }
 
+/* Where you are in the journey on one side, whether the station is open on the other. */
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  margin-bottom: 6px;
+}
+
+.place {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.place span {
+  font-weight: 400;
+}
+
+.place span::before {
+  content: '·';
+  margin-inline: 6px;
+}
+
 .status {
-  width: fit-content;
-  margin: 0 0 8px;
+  flex: none;
+  margin: 0;
   padding: 3px 12px;
   border-radius: 99px;
   background: var(--tint);
@@ -19,76 +51,228 @@
   font-weight: 500;
 }
 
-.status[data-now] {
+/* Until the step starts, the days left to it, set off inside the badge. Its own box keeps "أبريل" from joining onto it. */
+.count {
+  display: inline-block;
+  margin-inline-start: 8px;
+  padding: 0 8px;
+  border-radius: 99px;
+  background: var(--card);
+  color: var(--accent-text);
+  font-weight: 700;
+}
+
+.status[data-status='today'] {
   background: var(--yellow);
   color: var(--turquoise);
-  font-weight: 600;
+  font-weight: 700;
+}
+
+.status[data-status='closed'] {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--hairline);
 }
 
 .question {
-  margin: 0 0 10px;
+  margin: 0 0 12px;
   font: 700 25px/1.35 var(--font-display);
   text-wrap: balance;
 }
 
+/* The answer leads, large; the facts after it sit in one row, split by fine rules. */
 .facts {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 22px;
-  margin: 0;
+  gap: 10px 0;
+  margin: 0 0 16px;
 }
 
-.fact:not(:first-child) {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
+.fact {
+  padding-inline: 14px;
+  border-inline-start: 1px solid var(--hairline);
 }
 
-.fact:first-child {
-  flex-basis: 100%;
+.fact:nth-child(2) {
+  padding-inline-start: 0;
+  border: 0;
 }
 
 .fact dt {
   color: var(--muted);
-  font-size: 13px;
+  font-size: 12.5px;
 }
 
 .fact dd {
   margin: 0;
   font-size: 15px;
   font-weight: 600;
-}
-
-.fact:first-child dd {
-  color: var(--accent-text);
-  font: 700 23px/1.5 var(--font-display);
+  line-height: 1.5;
 }
 
 .fact small {
   display: block;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.fact:first-child {
+  flex-basis: 100%;
+  padding: 0;
+  border: 0;
+}
+
+.fact:first-child:last-child {
+  margin-bottom: -4px;
+}
+
+.fact:first-child dd {
+  color: var(--accent-text);
+  font: 700 26px/1.4 var(--font-display);
+}
+
+/* Several answers at once, such as a graduate's car parks, as a row of tags rather than one long line. */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Each one opens in Google Maps. */
+.fact .chips a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 12px;
+  border: 1.5px solid currentColor;
+  border-radius: 99px;
+  color: inherit;
+  font: 700 16px/1.5 var(--font-body);
+  text-decoration: none;
+  transition: background-color 0.2s ease;
+}
+
+.fact .chips a:hover {
+  background: var(--tint);
+}
+
+.fact:first-child .chips + small {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.fact:first-child small {
   color: var(--ink);
   font: 400 14px/1.6 var(--font-body);
 }
 
-.rules {
+/* A reward to act on, such as the extra invitation for the rehearsal, in KFUPM Yellow so it stands out from the rest. */
+.perk {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--yellow);
+  color: var(--turquoise);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.55;
+}
+
+.perk svg {
+  flex: none;
+  rotate: -12deg;
+}
+
+.steps h3,
+.fold h4 {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.steps ol {
   display: grid;
   gap: 8px;
-  margin: 0;
+  margin: 0 0 16px;
   padding: 0;
   list-style: none;
+  counter-reset: step;
   font-size: 15px;
   line-height: 1.6;
 }
 
-.rules li {
+.steps li {
   display: flex;
   gap: 10px;
+  counter-increment: step;
 }
 
-.rules svg {
+.steps li::before {
+  content: counter(step);
+  display: grid;
   flex: none;
-  margin-top: 4px;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin-top: 1px;
+  border-radius: 50%;
+  background: var(--tint);
   color: var(--accent-text);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.bring {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.bring svg {
+  color: var(--accent-text);
+}
+
+.bring ul {
+  display: contents;
+  list-style: none;
+}
+
+.bring li {
+  padding: 4px 12px;
+  border-radius: 99px;
+  background: var(--tint);
+  color: var(--ink);
+  font-size: 14px;
+}
+
+.warning {
+  display: flex;
+  gap: 10px;
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--error);
+  border-radius: 12px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.warning svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--error);
 }
 
 /* A picked car park or bus stop: open it in Google Maps, or go back to all of them. */
@@ -97,7 +281,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 16px;
-  margin-top: 14px;
+  margin: 0 0 16px;
 }
 
 .openMaps {
@@ -134,49 +318,11 @@
   cursor: pointer;
 }
 
-/* Laptop only: on a phone each car park's or bus stop's own marker on the map opens Google Maps. */
-.maps {
-  display: none;
-}
-
-.maps p {
-  margin: 14px 0 8px;
-  color: var(--muted);
-  font-size: 13px;
-}
-
-.maps ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.maps a {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 12px;
-  border-radius: 99px;
-  background: var(--tint);
-  color: var(--ink);
-  font-size: 14px;
-  font-weight: 600;
-  text-decoration: none;
-  transition: background-color 0.2s ease;
-}
-
-.maps a:hover {
-  background: color-mix(in srgb, var(--accent) 22%, var(--tint));
-}
-
 .deadline {
   display: flex;
   align-items: center;
   gap: 12px;
-  margin: 16px 0 0;
+  margin: 0 0 16px;
   padding: 10px 14px;
   border-radius: 14px;
   background: var(--tint);
@@ -199,56 +345,140 @@
   flex: none;
   margin-inline-start: auto;
   font-style: normal;
-  font-weight: 600;
+  font-weight: 700;
 }
 
-.more {
-  font-size: 15px;
-  line-height: 1.75;
+.fold + .fold {
+  border-top: 1px solid var(--hairline);
 }
 
-.more summary {
+.fold summary {
   display: flex;
   align-items: center;
   justify-content: space-between;
   min-height: 46px;
   color: var(--accent-text);
+  font-size: 15px;
   font-weight: 600;
   cursor: pointer;
   list-style: none;
 }
 
-.more summary::-webkit-details-marker {
+.fold summary::-webkit-details-marker {
   display: none;
 }
 
-.more[open] summary svg {
+.fold summary svg {
+  transition: rotate 0.25s ease;
+}
+
+.fold[open] summary svg {
   rotate: 180deg;
 }
 
-.more p {
+.fold > p {
   margin: 0 0 10px;
-}
-
-.rules {
-  margin-bottom: 10px;
-}
-
-.note {
   color: var(--muted);
   font-size: 14px;
+  line-height: 1.7;
+}
+
+.list {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.list li {
+  display: flex;
+  gap: 10px;
+}
+
+.list svg {
+  flex: none;
+  margin-top: 4px;
+  color: var(--accent-text);
+}
+
+/* Each guest group and its gate, on one line. */
+.gates {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 12px;
+  font-size: 15px;
+}
+
+.gates div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.gates dt {
+  color: var(--muted);
+}
+
+.gates dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+/* On a phone the station number alone says where you are, leaving the badge room for its countdown. */
+@media (max-width: 479px) {
+  .place span {
+    display: none;
+  }
+}
+
+/* A phone gives the card half the screen: the same card, set a little tighter. */
+@media (max-width: 899px) {
+  .card {
+    padding: 16px 18px 4px;
+  }
+
+  .question {
+    margin-bottom: 8px;
+    font-size: 23px;
+  }
+
+  .facts {
+    margin-bottom: 12px;
+  }
+
+  .fact:first-child dd {
+    font-size: 23px;
+  }
+
+  .deadline {
+    margin-bottom: 14px;
+    padding-block: 8px;
+  }
+
+  .steps ol {
+    gap: 6px;
+    margin-bottom: 12px;
+    font-size: 14.5px;
+  }
 }
 
 @media (min-width: 900px) {
   .card {
-    padding: 24px 26px 10px;
+    padding: 24px 26px 8px;
   }
 
   .question {
     font-size: 30px;
   }
+}
 
-  .maps {
-    display: block;
+@media (prefers-reduced-motion: reduce) {
+  .fold summary svg {
+    transition: none;
   }
 }
