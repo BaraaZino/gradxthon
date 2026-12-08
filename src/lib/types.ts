@@ -6,7 +6,7 @@ export type Category = 'MB' | 'MG' | 'FB' | 'FG';
 export interface GenderDetails {
   window?: string;
   location?: string;
-  dress_code?: string;
+  dress_code?: string[];
   not_allowed?: string[];
   parking?: string;
   pickup?: string;
@@ -31,6 +31,8 @@ export interface Station {
   bring: string[];
   rules?: string[];
   note?: string;
+  /** Where the graduate's guests come in, for the walk to the gate. */
+  guests?: { arrival: string; stadium_gates: Record<string, string>; activities: string };
   next_deadline: { label: string; at: string } | null;
   links: { label: string; url: string }[];
 }

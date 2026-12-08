@@ -8,6 +8,8 @@ export interface Fact {
   label: string;
   value: string;
   detail?: string;
+  /** For an answer with several parts, such as ten car parks: the parts, shown one by one. */
+  list?: string[];
 }
 
 const GENDER_LABELS: [keyof GenderDetails, string][] = [
@@ -19,9 +21,9 @@ const GENDER_LABELS: [keyof GenderDetails, string][] = [
   ['exit', 'المخرج'],
 ];
 
-/** The data puts a short name first in some values: "P71 للطلاب…", "مبنى 54، غرفة 004". */
+/** The data puts a short name first in some values: "P71 للطلاب…", "مبنى 54، غرفة 004", "مخرج الخريجات، الجهة اليمنى…". */
 function splitValue(value: string) {
-  const [, short, rest] = value.match(/^(P\d+) (.+)$/) ?? value.match(/^(مبنى [^،]+)، (.+)$/) ?? [];
+  const [, short, rest] = value.match(/^(P\d+) (.+)$/) ?? value.match(/^((?:مبنى|مخرج) [^،]+)، (.+)$/) ?? [];
   return short ? { value: short, detail: rest } : { value };
 }
 
@@ -55,12 +57,14 @@ const PERSONAL_FACTS: Record<string, (profile: Profile, station: Station) => Fac
     const hours = window?.split('، ').at(-1);
     return [{ label: 'يوم استلامك', value: formatDay(fromRiyadh(graduate.gown_pickup_date)), detail: hours }];
   },
-  parking: ({ gender }) => [{ label: 'مواقفك', value: transport[gender].lots.map(({ name }) => name).join('، ') }],
-  buses: ({ gender }, station) => {
-    const stops = transport[gender].lines.flatMap(({ stops }) => stops.map(({ label }) => label));
-    // "محطة مواقف 64، محطة مواقف 63" reads better as "مواقف 64، 63".
-    const value = stops.join('، ').replace('محطة مواقف', 'مواقف').replaceAll('محطة مواقف ', '');
-    return [{ label: 'محطات الركوب', value, detail: station.steps[0] }, gatherFact('التجمع بعد النزول')];
+  parking: ({ gender }) => {
+    const lots = transport[gender].lots.map(({ name }) => name);
+    return [{ label: 'مواقفك', value: lots.join('، '), list: lots }];
+  },
+  buses: ({ gender }) => {
+    // "محطة مواقف 64" reads as "مواقف 64" next to its neighbours.
+    const stops = transport[gender].lines.flatMap(({ stops }) => stops.map(({ label }) => label.replace('محطة مواقف', 'مواقف')));
+    return [{ label: 'محطات الركوب', value: stops.join('، '), list: stops }, gatherFact('التجمع بعد النزول')];
   },
   gate: () => [gatherFact('نقطة التجمع')],
   invitations: ({ graduate }) => (graduate ? [{ label: 'عدد دعواتك', value: String(graduate.guest_tickets) }] : []),
@@ -107,9 +111,3 @@ export function factsFor(station: Station, profile: Profile | null): Fact[] {
     ...(station.location ? [{ label: 'المكان', value: station.location }] : []),
   ];
 }
-
-/**
- * Drops field names the data mentions in its own text, such as "(gown_pickup_date)", and its sentence on the car parks nearest
- * the stadium, which aren't the graduates' on the campus map.
- */
-export const cleanCopy = (text: string) => text.replace(/\s*\([^)]*[a-z]+_[a-z_]+[^)]*\)/g, '').replace(/\s*أقرب المواقف إلى الاستاد[^.]*\./, '');
