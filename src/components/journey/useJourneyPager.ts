@@ -25,9 +25,11 @@ const DRAG_SPAN = () => window.innerHeight * 0.9;
  */
 const WHEEL_COMMIT = 240;
 /** A pause this long lets go of a scroll short of the commit, so it springs back. Long enough to count slow wheel clicks. */
-const WHEEL_RELEASE = 400;
+const WHEEL_RELEASE = 360;
 /** A pause this long after a move ends a trackpad's coasting, so the next scroll can move again. */
-const WHEEL_IDLE = 170;
+const WHEEL_IDLE = 180;
+/** Minimum lockout after committing a wheel step so a strong trackpad flick never re-triggers mid-gesture. */
+const WHEEL_COOLDOWN = 450;
 
 /**
  * How long the trip from each stop to the next takes, in seconds: longer the further the camera travels, so a long
@@ -157,7 +159,14 @@ export function useJourneyPager(motion: JourneyMotion, reducedMotion: boolean) {
     let shownStop = -1;
     let drag: Drag | null = null;
     let shownPull = '';
-    const wheel = { sum: 0, locked: false, last: 0, timer: undefined as ReturnType<typeof setTimeout> | undefined };
+    const wheel = {
+      sum: 0,
+      locked: false,
+      dir: 0,
+      ema: 0,
+      cooldownUntil: 0,
+      timer: undefined as ReturnType<typeof setTimeout> | undefined,
+    };
 
     /** Places every card for the camera's position: the one at hand in full, its neighbours sliding and fading. */
     const paint = () => {
@@ -345,16 +354,42 @@ export function useJourneyPager(motion: JourneyMotion, reducedMotion: boolean) {
       if (Math.abs(event.deltaX * unit) > Math.abs(delta)) return;
       const scroller = scrollerOf(event.target, root);
       if (scroller && canScroll(scroller, delta > 0)) return;
+      if (event.cancelable) event.preventDefault();
 
+      const now = performance.now();
+      const absDelta = Math.abs(delta);
       clearTimeout(wheel.timer);
-      // A trackpad keeps sending ever smaller deltas as it coasts. A delta that grows again is a new push.
-      if (wheel.locked && Math.abs(delta) > Math.abs(wheel.last) * 1.6 + 4) wheel.locked = false;
-      wheel.last = delta;
-      if (wheel.locked) {
-        wheel.timer = setTimeout(() => (wheel.locked = false), WHEEL_IDLE);
+
+      // Never interrupt an active wheel/click glide between stops: absorb trackpad coasting and wait for quiet.
+      if (state.trip !== null) {
+        wheel.sum = 0;
+        wheel.locked = true;
+        wheel.ema = wheel.ema ? wheel.ema * 0.6 + absDelta * 0.4 : absDelta;
+        wheel.timer = setTimeout(() => {
+          wheel.locked = false;
+          wheel.ema = 0;
+        }, WHEEL_IDLE);
         return;
       }
 
+      if (wheel.locked) {
+        // Only unlock early after the glide & cooldown finish if a clearly new push arrives (opposite direction or sharp jump above coasting EMA).
+        const canUnlock =
+          now >= wheel.cooldownUntil &&
+          ((Math.sign(delta) !== 0 && Math.sign(delta) !== wheel.dir && absDelta >= 18) ||
+            (absDelta >= 30 && absDelta > wheel.ema * 2.5 + 12));
+        if (!canUnlock) {
+          wheel.ema = wheel.ema * 0.7 + absDelta * 0.3;
+          wheel.timer = setTimeout(() => {
+            wheel.locked = false;
+            wheel.ema = 0;
+          }, WHEEL_IDLE);
+          return;
+        }
+        wheel.locked = false;
+      }
+
+      wheel.ema = absDelta;
       const { anchor } = catchAt();
       if (!wheel.sum) state.goal = anchor;
       wheel.sum += delta;
@@ -362,8 +397,13 @@ export function useJourneyPager(motion: JourneyMotion, reducedMotion: boolean) {
         const direction = Math.sign(wheel.sum);
         wheel.sum = 0;
         wheel.locked = true;
+        wheel.dir = direction;
+        wheel.cooldownUntil = now + WHEEL_COOLDOWN;
         release(anchor, direction);
-        wheel.timer = setTimeout(() => (wheel.locked = false), WHEEL_IDLE);
+        wheel.timer = setTimeout(() => {
+          wheel.locked = false;
+          wheel.ema = 0;
+        }, WHEEL_IDLE);
         return;
       }
       // Short of the commit, the camera leans that way and waits.

@@ -268,13 +268,15 @@
 }
 
 .cardToggle,
-.stepButton {
+.stepButton,
+.toolButton {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
   max-width: 100%;
-  min-height: 40px;
-  padding: 0 16px;
+  min-height: 44px;
+  padding: 0 14px;
   border: 1px solid rgb(255 255 255 / 30%);
   border-radius: 99px;
   background: color-mix(in srgb, var(--deep) 82%, transparent);
@@ -283,8 +285,9 @@
   box-shadow: 0 6px 20px rgb(17 95 102 / 22%);
   color: #ffffff;
   font: 600 13px var(--font-body);
+  white-space: nowrap;
   cursor: pointer;
-  transition: background-color 0.25s ease, color 0.25s ease;
+  transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease;
 }
 
 /* On the campus map, where a drag moves the map, the way on to the next or back to the previous station. */
@@ -294,13 +297,56 @@
   padding-inline: 12px;
 }
 
+.toolButton {
+  flex: none;
+  min-width: 44px;
+  gap: 5px;
+  padding-inline: 12px;
+}
+
+.toolButton[aria-pressed='true'] {
+  border-color: var(--yellow);
+  background: var(--yellow);
+  color: var(--turquoise);
+}
+
 .cardToggle {
   min-width: 0;
 }
 
-.cardToggle,
-.stepButton {
-  white-space: nowrap;
+/* On phones, stadium rows carry up to four buttons, so the hide button keeps just "إخفاء". */
+@media (max-width: 899px) {
+  .toggleRow:has(.toolButton) {
+    gap: 6px;
+  }
+
+  .toggleRow:has(.toolButton) .toggleWord {
+    display: none;
+  }
+
+  .toggleRow:has(.toolButton) .cardToggle,
+  .toggleRow:has(.toolButton) .toolButton {
+    padding-inline: 11px;
+  }
+}
+
+/* When the card is tucked away (or on very narrow phones), the handle grows for the station name and tools shrink to icons. */
+.toggleRow:has(.cardToggle[aria-expanded='false']) .toolLabel {
+  display: none;
+}
+
+.toggleRow:has(.cardToggle[aria-expanded='false']) .toolButton {
+  padding-inline: 0;
+}
+
+@media (max-width: 359px) {
+  .toggleRow .toolLabel {
+    display: none;
+  }
+
+  .toggleRow .toolButton {
+    padding-inline: 0;
+  }
 }
 
 /* On the smallest phones the map stations' row holds three buttons, so the handle says just "hide". */
@@ -328,7 +374,8 @@
 }
 
 .cardToggle:focus-visible,
-.stepButton:focus-visible {
+.stepButton:focus-visible,
+.toolButton:focus-visible {
   outline: 3px solid var(--yellow);
   outline-offset: 2px;
 }
@@ -415,6 +462,7 @@
 @media (prefers-reduced-motion: reduce) {
   .cardWrap,
   .cardToggle,
+  .toolButton,
   .pullHint {
     transition: none;
   }
@@ -423,54 +471,6 @@
 .journey[data-flying] .stop > * {
   opacity: 0;
   translate: 0 40px;
-}
-
-/* On a phone a compact row under the header, so the stadium stays in view between it and the card. */
-.sceneTools {
-  position: fixed;
-  z-index: 2;
-  inset-block-start: calc(var(--header-height) + 10px);
-  inset-inline: var(--gutter);
-  display: flex;
-  justify-content: center;
-  gap: 8px;
-  pointer-events: none;
-}
-
-.sceneTools button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-inline-size: 44px;
-  min-block-size: 44px;
-  padding-inline: 12px;
-  border: 1px solid rgb(255 255 255 / 22%);
-  border-radius: 99px;
-  background: color-mix(in srgb, var(--deep) 88%, transparent);
-  backdrop-filter: blur(8px);
-  color: #ffffff;
-  font: 600 13px var(--font-body);
-  white-space: nowrap;
-  pointer-events: auto;
-  cursor: pointer;
-  transition: background-color 0.2s ease, color 0.2s ease;
-}
-
-/* On a phone the map button is only its icon, so all three buttons fit. */
-.sceneTools button span {
-  display: none;
-}
-
-.sceneTools button[aria-pressed='true'] {
-  border-color: var(--yellow);
-  background: var(--yellow);
-  color: var(--turquoise);
-}
-
-.sceneTools button:focus-visible {
-  outline: 3px solid var(--yellow);
-  outline-offset: 2px;
 }
 
 /* On short phones the welcome card grows up into the scene rather than off the bottom of the screen. */
@@ -489,20 +489,6 @@
     --fade: 140px;
   }
 
-  .sceneTools {
-    inset-block: auto 30px;
-    inset-inline: auto 74px;
-    justify-content: flex-end;
-  }
-
-  .sceneTools button {
-    padding-inline: 16px;
-  }
-
-  .sceneTools button span {
-    display: inline;
-  }
-
   .stop {
     justify-content: center;
     align-items: flex-start;
@@ -516,6 +502,15 @@
   /* On a laptop the card stands beside the scene, so it slides away to the right, its own side, and the tab stays there. */
   .toggleRow {
     align-self: flex-start;
+    gap: 6px;
+  }
+
+  .toggleRow:has(.toolButton) .cardToggle {
+    padding-inline: 12px;
+  }
+
+  .toggleRow:has(.toolButton) .toolButton {
+    padding-inline: 11px;
   }
 
   .onPhone {

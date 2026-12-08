@@ -168,35 +168,6 @@ export function Journey() {
         </div>
       </header>
 
-      {onStadium && !flying && !sceneFailed && (
-        <div className={styles.sceneTools} data-card>
-          {activeStationId === 'seating' && profile && !showFlatMap && (
-            <>
-              <button
-                type="button"
-                aria-pressed={effectiveStadiumView === 'seat'}
-                onClick={() => toggleStadiumView('seat')}
-              >
-                <ZoomIn size={16} aria-hidden />
-                قرّب مقعدي
-              </button>
-              <button
-                type="button"
-                aria-pressed={effectiveStadiumView === 'pov'}
-                onClick={() => toggleStadiumView('pov')}
-              >
-                <Eye size={16} aria-hidden />
-                المنصة من مقعدي
-              </button>
-            </>
-          )}
-          <button type="button" aria-label="مخطط مبسّط" aria-pressed={showFlatMap} onClick={() => setFlatMap((prev) => !prev)}>
-            <MapIcon size={18} aria-hidden />
-            <span>مخطط مبسّط</span>
-          </button>
-        </div>
-      )}
-
       {onMap && (
         <div className={styles.mapControls} role="group" aria-label="التحكم في الخريطة">
           <button type="button" aria-label="تكبير الخريطة" onClick={() => motion.zoomBy(0.75)}>
@@ -281,6 +252,44 @@ export function Journey() {
                     التالي
                     <ChevronLeft size={18} aria-hidden />
                   </button>
+                )}
+                {STADIUM_STATIONS.has(station.id) && !sceneFailed && (
+                  <>
+                    {station.id === 'seating' && !flatMap && (
+                      <>
+                        <button
+                          type="button"
+                          className={styles.toolButton}
+                          aria-label="قرّب مقعدي"
+                          aria-pressed={effectiveStadiumView === 'seat'}
+                          onClick={() => toggleStadiumView('seat')}
+                        >
+                          <ZoomIn size={16} aria-hidden />
+                          <span className={styles.toolLabel}>مقعدي</span>
+                        </button>
+                        <button
+                          type="button"
+                          className={styles.toolButton}
+                          aria-label="المنصة من مقعدي"
+                          aria-pressed={effectiveStadiumView === 'pov'}
+                          onClick={() => toggleStadiumView('pov')}
+                        >
+                          <Eye size={16} aria-hidden />
+                          <span className={styles.toolLabel}>المنصة</span>
+                        </button>
+                      </>
+                    )}
+                    <button
+                      type="button"
+                      className={styles.toolButton}
+                      aria-label="مخطط مبسّط"
+                      aria-pressed={showFlatMap}
+                      onClick={() => setFlatMap((prev) => !prev)}
+                    >
+                      <MapIcon size={17} aria-hidden />
+                      <span className={styles.toolLabel}>المخطط</span>
+                    </button>
+                  </>
                 )}
               </div>
               <div id={`${station.id}-card`} className={styles.cardWrap} data-tucked={tucked || undefined} inert={tucked}>
