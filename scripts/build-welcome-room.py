@@ -1,7 +1,8 @@
 """Build the room's tabletop and regalia as a Blender-importable glTF.
 
 Run from any directory with Python 3. The paper texture is an oblique
-orthographic capture of the site's existing Three.js world.
+orthographic capture of the site's existing Three.js world; the browser shows
+it faintly, so the map reads as a hint of the campus rather than a picture.
 """
 
 import json
@@ -21,13 +22,13 @@ PALETTE = {
     "Walnut end grain": ("946d50", 0.0, 0.78),
     "Paper": ("e8c78c", 0.0, 0.93),
     "Ink": ("e2e2e2", 0.0, 1.0),
-    "Mortarboard cloth": ("161923", 0.0, 0.78),
-    "Tassel thread": ("252830", 0.0, 0.82),
-    "Sash satin": ("a1c9e1", 0.0, 0.46),
-    "Sash seam": ("7598b2", 0.0, 0.65),
-    "Trophy gold": ("d6a949", 0.52, 0.29),
-    "Trophy highlight": ("ecd083", 0.42, 0.32),
-    "Trophy base": ("29221d", 0.08, 0.44),
+    "Mortarboard cloth": ("15171d", 0.0, 0.8),
+    # KFUPM brand colours (globals.css): green #009767, gold #f0ba4f, turquoise #115f66.
+    "Tassel thread": ("f0ba4f", 0.15, 0.55),
+    "Trophy gold": ("d9a83e", 0.85, 0.24),
+    "Trophy highlight": ("f0ba4f", 0.8, 0.2),
+    "Trophy base": ("1d2224", 0.1, 0.4),
+    "Honour plate": ("115f66", 0.2, 0.35),
 }
 surfaces = defaultdict(list)
 
@@ -90,25 +91,28 @@ def ring(rx, rz, count=32):
             for a in (math.tau * i / count for i in range(count))]
 
 
-# A small walnut table with an apron and tapered legs.
-for x in (-1.05, 1.05):
-    for z in (-0.62, 0.62):
+# A small walnut table with an apron and tapered legs, just big enough for the four things on it.
+TABLE_WIDTH, TABLE_DEPTH = 1.80, 1.20
+for x in (-(TABLE_WIDTH / 2 - .15), TABLE_WIDTH / 2 - .15):
+    for z in (-(TABLE_DEPTH / 2 - .14), TABLE_DEPTH / 2 - .14):
         stack("Table legs", (x, 0, z), [
             (0, outline(.084, .084, .006), "Walnut edge"),
             (.10, outline(.091, .091, .006), "Walnut"),
             (.85, outline(.132, .132, .008), "Walnut"),
         ], "Walnut")
-for z in (-.64, .64):
-    box("Apron", (0, .75, z), (2.18, .14, .085), "Walnut edge")
-for x in (-1.07, 1.07):
-    box("Apron", (x, .75, 0), (.085, .14, 1.23), "Walnut edge")
-box("Tabletop", (0, .87, 0), (2.40, .097, 1.52), "Walnut", .016,
+for z in (-(TABLE_DEPTH / 2 - .12), TABLE_DEPTH / 2 - .12):
+    box("Apron", (0, .75, z), (TABLE_WIDTH - .22, .14, .085), "Walnut edge")
+for x in (-(TABLE_WIDTH / 2 - .13), TABLE_WIDTH / 2 - .13):
+    box("Apron", (x, .75, 0), (.085, .14, TABLE_DEPTH - .29), "Walnut edge")
+box("Tabletop", (0, .87, 0), (TABLE_WIDTH, .097, TABLE_DEPTH), "Walnut", .016,
     edge="Walnut end grain")
 
 # A single textured sheet at rest. Extra rows along its depth let the browser
 # curl it into a scroll while preserving the printed map's UV coordinates.
-PAPER_WIDTH, PAPER_DEPTH = 1.57, .84
-PAPER_X, PAPER_Z = -.35, .30
+PAPER_WIDTH, PAPER_DEPTH = .80, .52
+PAPER_X, PAPER_Z = -.42, .18
+# The printed capture is wider than the sheet, so its sides are trimmed to keep the campus in proportion.
+PRINT_CROP = ((PAPER_WIDTH * .95) / (PAPER_DEPTH * .91)) / (1440 / 740)
 
 
 def sheet(u, v, offset=0):
@@ -127,11 +131,12 @@ for j in range(64):
         face("ScrollPaper", "Paper", [sheet(*point) for point in uvs])
         area = [(.025 + u * .95, .045 + v * .91) for u, v in uvs]
         a, b, c, d = [sheet(u, v, .002) for u, v in area]
-        triangle("ScrollPrint", "Ink", a, b, c, uvs[:3])
-        triangle("ScrollPrint", "Ink", a, c, d, [uvs[0], uvs[2], uvs[3]])
+        tex = [(.5 + (u - .5) * PRINT_CROP, v) for u, v in uvs]
+        triangle("ScrollPrint", "Ink", a, b, c, tex[:3])
+        triangle("ScrollPrint", "Ink", a, c, d, [tex[0], tex[2], tex[3]])
 
-# The black mortarboard and black hanging tassel shown in KFUPM's uniform guide.
-cap = (.69, .967, -.36)
+# KFUPM mortarboard: black cap, with the tassel and button in KFUPM gold.
+cap = (.48, .967, -.2)
 stack("Mortarboard crown", cap, [
     (0, ring(.175, .149), "Mortarboard cloth"),
     (.105, ring(.188, .162), "Mortarboard cloth"),
@@ -157,34 +162,14 @@ stack("Tassel", cord[-1], [
     (.002, ring(.008, .007, 16), "Tassel thread"),
 ], "Tassel thread")
 
-# Pale blue V-shaped sash with a stitched edge, laid flat in shallow folds.
-sash_origin = (.82, .974, .34)
-
-
-def cloth(u, t):
-    x = (u - .5) * .72
-    z = -.14 + abs(u - .5) * -.29 + t * .18
-    x, z = rotate(x, z, -.25)
-    y = .013 + .009 * math.cos(t * math.tau + u * 8) + .021 * abs(u - .5) ** 2
-    return sash_origin[0] + x, sash_origin[1] + y, sash_origin[2] + z
-
-
-for i in range(24):
-    a, b = i / 24, (i + 1) / 24
-    for lo, hi, material in [
-        (0, .055, "Sash seam"), (.055, .25, "Sash satin"),
-        (.25, .50, "Sash satin"), (.50, .75, "Sash satin"),
-        (.75, .945, "Sash satin"), (.945, 1, "Sash seam"),
-    ]:
-        face("Blue sash", material, [cloth(a, lo), cloth(a, hi), cloth(b, hi), cloth(b, lo)])
-
-# Class 55 ceremony reference: wide stepped plinth and a slender, flared,
-# gold column with narrow horizontal bands, rather than a cup or figurine.
-tx, tz = .065, -.48
+# First-honour trophy, after the Class 55 ceremony: a stepped dark plinth with a
+# turquoise front plate, and a slender flared gold column with narrow bands.
+tx, tz = -.2, -.36
 box("Honors plinth", (tx, .967, tz), (.31, .062, .137), "Trophy base", .006)
 box("Honors plinth trim", (tx, 1.025, tz), (.308, .022, .135), "Trophy gold")
-box("Honors front plate", (tx, .984, tz + .069), (.272, .028, .007),
-    "Trophy highlight", .001)
+box("Honors front plate", (tx, .978, tz + .069), (.25, .04, .007),
+    "Honour plate", .001)
+box("Honors plate rule", (tx, .996, tz + .0735), (.17, .004, .002), "Trophy highlight", .0005)
 levels = [(0, outline(.083, .066, .007), "Trophy gold")]
 for i in range(8):
     y = .023 + .043 * i

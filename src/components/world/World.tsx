@@ -106,17 +106,19 @@ interface Props {
   profile: Profile | null;
   stadiumView: StadiumViewMode;
   reducedMotion: boolean;
+  /** Drawn once and then held still, as when it waits, already built, behind the welcome room. */
+  paused?: boolean;
 }
 
 /** The whole 3D journey: one world the camera travels through. */
-export default function World({ motion, profile, stadiumView, reducedMotion }: Props) {
+export default function World({ motion, profile, stadiumView, reducedMotion, paused = false }: Props) {
   const [slow, setSlow] = useState(false);
   return (
     <Canvas
       flat
       shadows
       dpr={slow ? 1 : [1, 1.5]}
-      frameloop={reducedMotion ? 'demand' : 'always'}
+      frameloop={reducedMotion || paused ? 'demand' : 'always'}
       camera={{ fov: FIELD_OF_VIEW, near: 1, far: 700 }}
     >
       <CameraRig motion={motion} profile={profile} stadiumView={stadiumView} reducedMotion={reducedMotion} />
@@ -132,7 +134,7 @@ export default function World({ motion, profile, stadiumView, reducedMotion }: P
       <CampusBoard motion={motion} gender={profile?.gender ?? 'ذكر'} reducedMotion={reducedMotion} />
       <group position={ground(PLACES.stadium)}><Stadium motion={motion} profile={profile} reducedMotion={reducedMotion} /></group>
       {!reducedMotion && <Celebration motion={motion} />}
-      {!slow && !reducedMotion && <SlowDeviceGuard onSlow={() => setSlow(true)} />}
+      {!slow && !reducedMotion && !paused && <SlowDeviceGuard onSlow={() => setSlow(true)} />}
     </Canvas>
   );
 }

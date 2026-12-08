@@ -531,12 +531,18 @@
   }
 }
 
+/* A warm pool of lamplight in a dark room, rather than flat black. */
 .welcomeRoom {
   position: fixed;
   z-index: 1;
   inset: 0;
-  pointer-events: none;
-  background: #08090b;
+  background: radial-gradient(ellipse 70% 60% at 38% 42%, #2b2621 0%, #15130f 55%, #08090b 100%);
+  cursor: grab;
+  touch-action: none;
+}
+
+.welcomeRoom:active {
+  cursor: grabbing;
 }
 
 .welcomeScene {
@@ -544,17 +550,19 @@
   inset: 0;
 }
 
+/* The room fades itself out in step with its camera (WelcomeRoom.tsx). */
 .welcomeRoom[data-entering] {
-  animation: leave-room ease both;
-}
-
-@keyframes leave-room {
-  0%, 76% { opacity: 1; }
-  100% { opacity: 0; }
+  pointer-events: none;
 }
 
 .journey[data-intro] {
   background: #08090b;
+}
+
+@media (min-width: 900px) {
+  .welcomeRoom {
+    background: radial-gradient(ellipse 55% 65% at 34% 46%, #2b2621 0%, #15130f 55%, #08090b 100%);
+  }
 }
 
 .journey[data-intro] .header {
@@ -587,8 +595,4 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .welcomeRoom[data-entering] {
-    animation: none;
-  }
-}
+

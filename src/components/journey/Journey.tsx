@@ -5,7 +5,7 @@ import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { StadiumViewMode } from '@/components/world/layout';
 import { StadiumMap2D } from '@/components/world/StadiumMap2D';
-import { collegeByCode, GRADUATE_STATION, phases, shortCollegeName, stations } from '@/lib/data';
+import { collegeByCode, GRADUATE_STATION, phases, satinOf, shortCollegeName, stations } from '@/lib/data';
 import { currentStationIndex } from '@/lib/journey';
 import { JourneyMotion } from '@/lib/motion';
 import { previewTimeStore, profileStore, useNow, useReducedMotion } from '@/lib/stores';
@@ -24,7 +24,8 @@ import { Welcome } from './Welcome';
 /** Loaded after the text, so a slow connection can read the page first. */
 const World = dynamic(() => import('@/components/world/World'), { ssr: false });
 const WelcomeRoom = dynamic(() => import('@/components/world/WelcomeRoom'), { ssr: false });
-const INTRO_DURATION = 1900;
+/** The welcome room's entrance: untie the map, unroll it, glide down into it, then fade into the campus. */
+const INTRO_DURATION = 2000;
 
 /** Where a graduate lands once their ID is found. Stop 0 is the welcome screen, so station i is stop i + 1. */
 const GRADUATE_STOP = stations.findIndex(({ id }) => id === GRADUATE_STATION) + 1;
@@ -42,11 +43,16 @@ export function Journey() {
   /** Counts the IDs found, so each one sends the camera to station 1 for the celebration. */
   const [arrivals, setArrivals] = useState(0);
   const [entering, setEntering] = useState(false);
+  /**
+   * The campus world loads behind the welcome room as soon as the graduate reaches for the form, so its first heavy
+   * frame is over before the entrance starts rather than stuttering in the middle of it.
+   */
+  const [warm, setWarm] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLElement>(null);
   const listRef = useRef<HTMLDialogElement>(null);
   const dateRef = useRef<HTMLDialogElement>(null);
-  const opened = useRef(false);
+  const roomRef = useRef<HTMLDivElement>(null);
 
   const reducedMotion = useReducedMotion();
   const tucked = cardsTucked;
@@ -69,13 +75,13 @@ export function Journey() {
   // Stop 0 is the welcome screen, so station i is stop i + 1.
   const goToStation = useCallback((index: number) => goTo(index + 1), [goTo]);
 
-  // Someone who has been here before lands on today's station, or on the one the link names.
-  useEffect(() => {
-    if (opened.current || today === null) return;
-    opened.current = true;
-    const linked = stations.findIndex(({ id }) => `#${id}` === location.hash);
-    if (profile) goToStation(linked === -1 ? today : linked);
-  }, [goToStation, profile, today]);
+  // Every visit opens on the welcome room. Leaving it by a swipe or a key, as someone already signed in can, plays the
+  // same entrance as ابدأ, so the room never just vanishes.
+  const [shownStop, setShownStop] = useState(active);
+  if (shownStop !== active) {
+    setShownStop(active);
+    if (shownStop === 0 && !reducedMotion) setEntering(true);
+  }
 
   // The band's fade continues below the header, behind the cards, so it needs to know where the header ends.
   useEffect(() => {
@@ -105,8 +111,16 @@ export function Journey() {
   };
 
   const identify = (next: Profile) => {
+    const studentId = next.graduate?.student_id;
+    const returning = studentId !== undefined && profile?.graduate?.student_id === studentId;
     if (!reducedMotion) setEntering(true);
     profileStore.set(next);
+    // Someone coming back goes on to today's station, or to the one the link names.
+    if (returning) {
+      const linked = stations.findIndex(({ id }) => `#${id}` === location.hash);
+      goToStation(linked === -1 ? (today ?? 0) : linked);
+      return;
+    }
     // The confetti waits for the camera to reach the building, where the graduate celebrates too.
     motion.celebrateOnArrival(GRADUATE_STOP);
     setArrivals((count) => count + 1);
@@ -117,9 +131,15 @@ export function Journey() {
     if (arrivals) goTo(GRADUATE_STOP);
   }, [arrivals, goTo]);
 
+  // Fetch the campus world's code while the visitor reads the welcome card; it only starts drawing once warmed.
+  useEffect(() => {
+    void import('@/components/world/World');
+  }, []);
+
   useEffect(() => {
     if (!entering) return;
-    const timer = setTimeout(() => setEntering(false), reducedMotion ? 0 : INTRO_DURATION);
+    // A little past the entrance, so the room's own fade always finishes first.
+    const timer = setTimeout(() => setEntering(false), reducedMotion ? 0 : INTRO_DURATION + 250);
     return () => clearTimeout(timer);
   }, [entering, reducedMotion]);
 
@@ -133,27 +153,26 @@ export function Journey() {
   const daysLeft = now === null ? null : timeLeft(now, ceremonyStart);
 
   return (
-    <div ref={rootRef} className={styles.journey} data-phase={phase} data-flying={flying || undefined} data-flat={showFlatMap || undefined} data-intro={intro || undefined} data-entering={entering || undefined}>
+    <div
+      ref={rootRef}
+      onFocusCapture={() => setWarm(true)}
+      onPointerDownCapture={() => setWarm(true)}
+      className={styles.journey} data-phase={phase} data-flying={flying || undefined} data-flat={showFlatMap || undefined} data-intro={intro || undefined} data-entering={entering || undefined}>
       <div className={styles.world} aria-hidden={!showFlatMap}>
         {showFlatMap && <StadiumMap2D stationId={activeStationId} profile={profile} reducedMotion={reducedMotion} />}
-        {profile && !showFlatMap && !sceneFailed && (
+        {(profile || warm) && !showFlatMap && !sceneFailed && (
           <SceneBoundary onFail={() => setSceneFailed(true)}>
-            <World motion={motion} profile={profile} stadiumView={effectiveStadiumView} reducedMotion={reducedMotion} />
+            <World motion={motion} profile={profile} stadiumView={effectiveStadiumView} reducedMotion={reducedMotion} paused={intro && !entering} />
           </SceneBoundary>
         )}
         <div className={styles.fade} />
       </div>
 
       {intro && (
-        <div
-          className={styles.welcomeRoom}
-          data-entering={entering || undefined}
-          style={entering ? { animationDuration: `${INTRO_DURATION}ms` } : undefined}
-          aria-hidden
-        >
+        <div ref={roomRef} className={styles.welcomeRoom} data-no-page data-entering={entering || undefined} aria-hidden>
           <div className={styles.welcomeScene}>
             <SceneBoundary onFail={() => {}}>
-              <WelcomeRoom entering={entering} duration={INTRO_DURATION} />
+              <WelcomeRoom entering={entering} duration={INTRO_DURATION} fadeRef={roomRef} satin={satinOf(profile)} />
             </SceneBoundary>
           </div>
         </div>
@@ -261,7 +280,8 @@ export function Journey() {
       <main ref={mainRef} className={styles.main}>
         <section className={styles.stop}>
           <div className={styles.cardWrap}>
-            <Welcome profile={profile} onIdentify={identify} />
+            {/* Keyed by the graduate, so a returning one finds their ID already filled in once it loads from storage. */}
+            <Welcome key={profile?.graduate?.student_id ?? 'new'} profile={profile} onIdentify={identify} />
           </div>
         </section>
         {/* The stations are only on the page once a graduate is found, so before that nothing can scroll, swipe, tap or link to one. */}

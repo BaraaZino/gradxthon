@@ -22,7 +22,7 @@ export function useSceneGestures(rootRef: RefObject<HTMLElement | null>, motion:
     };
 
     const onDown = (event: PointerEvent) => {
-      if ((event.target as Element).closest('[data-card], header, dialog')) return;
+      if ((event.target as Element).closest('[data-card], [data-no-page], header, dialog')) return;
       pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
     };
     const onMove = (event: PointerEvent) => {

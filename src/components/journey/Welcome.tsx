@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { meta, shortCollegeName } from '@/lib/data';
 import { findGraduates, isStudentId, isTooLongForStudentId, loadGraduates, profileOf, toStudentIdInput } from '@/lib/graduates';
 import type { Graduate, Profile } from '@/lib/types';
+import { KFUPM_SYMBOL } from '@/components/world/kfupmSymbol';
 import styles from './Welcome.module.css';
 
 const FORMAT_ERROR = 'الرقم الجامعي 9 أرقام، مثل s202077581.';
@@ -13,7 +14,8 @@ interface Props {
 
 /** The first screen, and the only way in: the stations open once a student ID is found in the batch list. */
 export function Welcome({ profile, onIdentify }: Props) {
-  const [studentId, setStudentId] = useState('');
+  // Someone coming back finds their ID ready, so one press of ابدأ takes them in.
+  const [studentId, setStudentId] = useState(profile?.graduate?.student_id ?? '');
   const [matches, setMatches] = useState<Graduate[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
@@ -40,6 +42,16 @@ export function Welcome({ profile, onIdentify }: Props) {
 
   return (
     <div className={styles.panel} data-card>
+      <div className={styles.brand}>
+        {/* The KFUPM symbol in its negative version for dark backgrounds: white, with the tower cut out of it. */}
+        <svg className={styles.crest} viewBox="0 0 100 100" aria-hidden>
+          <path fillRule="evenodd" d={KFUPM_SYMBOL.octagon + KFUPM_SYMBOL.tower} />
+        </svg>
+        <p>
+          جامعة الملك فهد للبترول والمعادن
+          <span>الدفعة {meta.batch}</span>
+        </p>
+      </div>
       <h1>رحلة الخريج</h1>
       <p className={styles.lead}>كل ما تحتاجه لحفل تخرجك، محطة بعد محطة.</p>
 
@@ -72,6 +84,11 @@ export function Welcome({ profile, onIdentify }: Props) {
           />
           <button type="submit" className={styles.primary} disabled={checking}>
             {checking ? 'لحظة…' : 'ابدأ'}
+            {!checking && (
+              <svg viewBox="0 0 24 24" aria-hidden>
+                <path d="M19 12H5m6-6-6 6 6 6" />
+              </svg>
+            )}
           </button>
         </div>
         {error ? (
