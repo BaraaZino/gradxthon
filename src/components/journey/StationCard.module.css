@@ -91,6 +91,87 @@
   color: var(--accent-text);
 }
 
+/* A picked car park or bus stop: open it in Google Maps, or go back to all of them. */
+.stopActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-top: 14px;
+}
+
+.openMaps {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 99px;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.openMaps svg {
+  padding: 2px;
+  border-radius: 6px;
+  background: #fff;
+  box-sizing: content-box;
+}
+
+.stopActions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Laptop only: on a phone each car park's or bus stop's own marker on the map opens Google Maps. */
+.maps {
+  display: none;
+}
+
+.maps p {
+  margin: 14px 0 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.maps ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.maps a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 99px;
+  background: var(--tint);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 0.2s ease;
+}
+
+.maps a:hover {
+  background: color-mix(in srgb, var(--accent) 22%, var(--tint));
+}
+
 .deadline {
   display: flex;
   align-items: center;
@@ -165,5 +246,9 @@
 
   .question {
     font-size: 30px;
+  }
+
+  .maps {
+    display: block;
   }
 }

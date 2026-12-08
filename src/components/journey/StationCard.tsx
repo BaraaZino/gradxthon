@@ -1,6 +1,9 @@
-import { CalendarClock, ChevronDown, X } from 'lucide-react';
-import { cleanCopy, factsFor } from '@/lib/facts';
+import { CalendarClock, ChevronDown, ChevronRight, X } from 'lucide-react';
+import { GoogleMapsLogo } from '@/components/GoogleMapsLogo';
+import { mapsLink } from '@/lib/data';
+import { cleanCopy, factsFor, pickedFacts, placesOn } from '@/lib/facts';
 import { stationStatus } from '@/lib/journey';
+import { pickedMarkerStore } from '@/lib/stores';
 import { formatDay, formatShortDay, formatTime, fromRiyadh, timeLeft } from '@/lib/time';
 import type { Profile, Station } from '@/lib/types';
 import styles from './StationCard.module.css';
@@ -20,7 +23,12 @@ function statusText(station: Station, now: number | null, isToday: boolean) {
 
 /** Everything one station says: the answer first, then the next date, then the details for those who want them. */
 export function StationCard({ station, profile, now, isToday }: Props) {
-  const [mainFact, ...otherFacts] = factsFor(station, profile);
+  const picked = pickedMarkerStore.use();
+  // A car park or bus stop picked on the map takes the card's answer over, until it is let go.
+  const pick = profile ? pickedFacts(station.id, profile.gender, picked?.label) : null;
+  const places = profile ? placesOn(station.id, profile.gender) : [];
+  const placesName = station.id === 'parking' ? 'المواقف' : 'المحطات';
+  const [mainFact, ...otherFacts] = pick ? pick.facts : factsFor(station, profile);
   const details = profile && (profile.gender === 'ذكر' ? station.male : station.female);
   const deadline = station.next_deadline && { ...station.next_deadline, time: fromRiyadh(station.next_deadline.at) };
   const left = deadline && now !== null ? timeLeft(now, deadline.time) : null;
@@ -44,6 +52,35 @@ export function StationCard({ station, profile, now, isToday }: Props) {
             </div>
           ))}
         </dl>
+      )}
+
+      {pick && (
+        <div className={styles.stopActions}>
+          <a className={styles.openMaps} href={mapsLink(pick.place)} target="_blank" rel="noreferrer">
+            <GoogleMapsLogo size={18} />
+            افتح في خرائط Google
+          </a>
+          <button type="button" onClick={() => pickedMarkerStore.set(null)}>
+            <ChevronRight size={18} aria-hidden />
+            كل {placesName}
+          </button>
+        </div>
+      )}
+
+      {places.length > 0 && !pick && (
+        <div className={styles.maps}>
+          <p>{placesName} في خرائط Google</p>
+          <ul>
+            {places.map((place) => (
+              <li key={place.label}>
+                <a href={mapsLink(place)} target="_blank" rel="noreferrer">
+                  <GoogleMapsLogo />
+                  {place.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
 
       {deadline && (
