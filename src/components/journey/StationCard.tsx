@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Backpack, CalendarClock, Check, ChevronDown, ChevronRight, Ticket, TriangleAlert, X } from 'lucide-react';
 import { GoogleMapsLogo } from '@/components/GoogleMapsLogo';
 import { mapsLink, stations } from '@/lib/data';
-import { factsFor, perkFor, pickedFacts, placesOn } from '@/lib/facts';
+import { factsFor, perkFor, pickedFacts } from '@/lib/facts';
 import { stationStatus } from '@/lib/journey';
 import { pickedMarkerStore } from '@/lib/stores';
 import { formatDay, formatShortDay, formatTime, fromRiyadh, timeLeft } from '@/lib/time';
@@ -59,7 +59,6 @@ export function StationCard({ station, profile, now, isToday }: Props) {
   const picked = pickedMarkerStore.use();
   // A car park or bus stop picked on the map takes the card's answer over, until it is let go.
   const pick = profile ? pickedFacts(station.id, profile.gender, picked?.label) : null;
-  const places = profile ? placesOn(station.id, profile.gender) : [];
   const placesName = station.id === 'parking' ? 'المواقف' : 'المحطات';
   const facts = pick ? pick.facts : factsFor(station, profile);
   const perk = perkFor(station, profile);
@@ -90,12 +89,20 @@ export function StationCard({ station, profile, now, isToday }: Props) {
             <div key={fact.label} className={styles.fact}>
               <dt>{fact.label}</dt>
               <dd>
-                {fact.list ? (
-                  <ul className={styles.chips}>
-                    {fact.list.map((part) => (
-                      <li key={part}>{part}</li>
-                    ))}
-                  </ul>
+                {fact.places ? (
+                  <>
+                    <ul className={styles.chips}>
+                      {fact.places.map((place) => (
+                        <li key={place.label}>
+                          <a href={mapsLink(place)} target="_blank" rel="noreferrer">
+                            <GoogleMapsLogo size={15} />
+                            {place.label}
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                    <small>اضغط على أيٍّ منها لفتحه في خرائط Google</small>
+                  </>
                 ) : (
                   fact.value
                 )}
@@ -116,22 +123,6 @@ export function StationCard({ station, profile, now, isToday }: Props) {
             <ChevronRight size={18} aria-hidden />
             كل {placesName}
           </button>
-        </div>
-      )}
-
-      {places.length > 0 && !pick && (
-        <div className={styles.maps}>
-          <p>{placesName} في خرائط Google</p>
-          <ul>
-            {places.map((place) => (
-              <li key={place.label}>
-                <a href={mapsLink(place)} target="_blank" rel="noreferrer">
-                  <GoogleMapsLogo />
-                  {place.label}
-                </a>
-              </li>
-            ))}
-          </ul>
         </div>
       )}
 

@@ -8,8 +8,8 @@ export interface Fact {
   label: string;
   value: string;
   detail?: string;
-  /** For an answer with several parts, such as ten car parks: the parts, shown one by one. */
-  list?: string[];
+  /** Car parks or bus stops, each shown as a tag that opens it in Google Maps. */
+  places?: Place[];
 }
 
 const GENDER_LABELS: [keyof GenderDetails, string][] = [
@@ -121,13 +121,17 @@ const PERSONAL_FACTS: Record<string, (profile: Profile, station: Station) => Fac
     return [{ label: 'يوم استلامك', value: formatDay(fromRiyadh(graduate.gown_pickup_date)), detail: hours }];
   },
   parking: ({ gender }) => {
-    const lots = transport[gender].lots.map(({ name }) => name);
-    return [{ label: 'مواقفك', value: lots.join('، '), list: lots }];
+    // Under "مواقفك", "مواقف 71" needs only its number.
+    const lots = placesOn('parking', gender).map((lot) => ({ ...lot, label: lot.label.replace('مواقف ', '') }));
+    return [{ label: 'مواقفك', value: lots.map(({ label }) => label).join('، '), places: lots }];
   },
   buses: ({ gender }) => {
     // "محطة مواقف 64" reads as "مواقف 64" next to its neighbours.
-    const stops = transport[gender].lines.flatMap(({ stops }) => stops.map(({ label }) => label.replace('محطة مواقف', 'مواقف')));
-    return [{ label: 'محطات الركوب', value: stops.join('، '), list: stops }, gatherFact('التجمع بعد النزول')];
+    const stops = placesOn('buses', gender).map((stop) => ({ ...stop, label: stop.label.replace('محطة مواقف', 'مواقف') }));
+    return [
+      { label: 'محطات الركوب', value: stops.map(({ label }) => label).join('، '), places: stops },
+      gatherFact('التجمع بعد النزول'),
+    ];
   },
   gate: () => [gatherFact('نقطة التجمع')],
   invitations: ({ graduate }) => (graduate ? [{ label: 'عدد دعواتك', value: String(graduate.guest_tickets) }] : []),

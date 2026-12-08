@@ -141,11 +141,28 @@
   list-style: none;
 }
 
-.fact .chips li {
+/* Each one opens in Google Maps. */
+.fact .chips a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   padding: 3px 12px;
   border: 1.5px solid currentColor;
   border-radius: 99px;
+  color: inherit;
   font: 700 16px/1.5 var(--font-body);
+  text-decoration: none;
+  transition: background-color 0.2s ease;
+}
+
+.fact .chips a:hover {
+  background: var(--tint);
+}
+
+.fact:first-child .chips + small {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 13px;
 }
 
 .fact:first-child small {
@@ -299,45 +316,6 @@
   font: inherit;
   font-weight: 600;
   cursor: pointer;
-}
-
-/* Laptop only: on a phone each car park's or bus stop's own marker on the map opens Google Maps. */
-.maps {
-  display: none;
-  margin-bottom: 16px;
-}
-
-.maps p {
-  margin: 0 0 8px;
-  color: var(--muted);
-  font-size: 13px;
-}
-
-.maps ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.maps a {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 12px;
-  border-radius: 99px;
-  background: var(--tint);
-  color: var(--ink);
-  font-size: 14px;
-  font-weight: 600;
-  text-decoration: none;
-  transition: background-color 0.2s ease;
-}
-
-.maps a:hover {
-  background: color-mix(in srgb, var(--accent) 22%, var(--tint));
 }
 
 .deadline {
@@ -496,10 +474,6 @@
 
   .question {
     font-size: 30px;
-  }
-
-  .maps {
-    display: block;
   }
 }
 
