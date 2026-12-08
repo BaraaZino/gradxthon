@@ -53,10 +53,11 @@ export interface GuestKind {
   note?: string;
 }
 
-/** A guest the graduate has named for one invitation. `kind` is a GuestKind's kind. */
+/** A guest the graduate has named for one invitation. `kind` is a GuestKind's kind; `gender` is unset until the graduate picks one. */
 export interface Guest {
   name: string;
   kind: string;
+  gender?: Gender;
 }
 
 /** What a graduate's guests need on ceremony day. */
@@ -73,9 +74,12 @@ export interface GuestGuide {
   leaving: string;
 }
 
+/** A stadium gate. Guests' gates carry the pin they open in Google Maps. */
 export interface StadiumGateMeta {
   id: number;
   name: string;
+  lat?: number;
+  lon?: number;
 }
 
 export interface JourneyMeta {

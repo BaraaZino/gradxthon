@@ -31,11 +31,13 @@ export type Pose = 'neutral' | 'celebrate';
 
 /**
  * `hero` is the one graduate seen up close, at station 1: smooth, with a face, the KFUPM crest and a soft shadow.
+ * `person` is in between, for the few people a station shows near the camera, such as the guests at station 4.
  * `figure` is the same graduate in far fewer triangles, for the many people in the world.
  */
-type Detail = 'hero' | 'figure';
+type Detail = 'hero' | 'person' | 'figure';
 const QUALITY = {
   hero: { turn: 64, round: 32, ring: 40, cord: 6, folds: true, face: true, crest: true, shoes: true },
+  person: { turn: 28, round: 14, ring: 16, cord: 4, folds: false, face: true, crest: false, shoes: true },
   figure: { turn: 10, round: 6, ring: 6, cord: 3, folds: false, face: false, crest: false, shoes: false },
 };
 
@@ -201,12 +203,16 @@ const POSES: Record<Pose, (side: number) => ArmPose> = {
   // The diploma raised high in the right hand, the left hand lifted to the crowd.
   celebrate: (side) => (side < 0 ? { upper: [-0.12, side * 2.75], fore: [0, side * 0.2] } : { upper: [0, side * 0.62], fore: [0, side * 1.85] }),
 };
+/** A guest stands with the right arm at their side and holds their invitation out in the left hand. */
+const HOLD = (side: number): ArmPose => (side < 0 ? { upper: [0.02, side * 0.07], fore: [-0.2, 0] } : { upper: [-0.3, side * 0.3], fore: [-0.4, side * 0.05] });
 
 interface Options {
   gender: Gender;
   stole: string;
   detail?: Detail;
   diploma?: boolean;
+  /** Dressed as a guest rather than a graduate: the thobe and ghutra, or the abaya and hijab, without bisht, stole or cap. */
+  guest?: boolean;
 }
 
 /**
@@ -214,14 +220,15 @@ interface Options {
  * Men: white thobe, white ghutra with black agal, black bisht with gold trim. Women: black gown, black hijab and cap.
  * Both wear a stole in their college's satin, and can hold their diploma; up close they also wear the KFUPM crest.
  */
-export function buildGraduate({ gender, stole, detail = 'hero', diploma: hasDiploma = true }: Options): Graduate3D {
+export function buildGraduate({ gender, stole, detail = 'hero', diploma: hasDiploma = true, guest = false }: Options): Graduate3D {
   const male = gender === 'ذكر';
   const quality = QUALITY[detail];
+  const graduate = !guest;
   const { gown: GOWN, shoulder: shoulderX, head: headY, diploma: held } = BODY[gender];
   const neckline = GOWN[GOWN.length - 1][1];
   const geometries: BufferGeometry[] = [];
   const materials: Material[] = [];
-  const crest = quality.crest ? drawCrest() : null;
+  const crest = quality.crest && graduate ? drawCrest() : null;
   const blot = detail === 'hero' ? drawShadow() : null;
 
   const paint = (color: string, extra: MeshStandardMaterialParameters = {}) => {
@@ -289,16 +296,19 @@ export function buildGraduate({ gender, stole, detail = 'hero', diploma: hasDipl
     body.add(shoe);
   }
 
-  // The robe. Men wear the bisht open over the thobe, edged in gold down the front and at the cuffs.
+  // The robe. Graduate men wear the bisht open over the thobe, edged in gold down the front and at the cuffs. Women's
+  // black gown doubles as a guest's abaya.
   const gap = 0.3;
   if (male) {
     body.add(mesh(turned(GOWN, -0.02), m.thobe));
-    const bisht = slice(GOWN, 0.9, neckline);
-    body.add(mesh(turned(bisht, 0.07, gap, Math.PI * 2 - gap * 2), m.gown));
-    for (const start of [gap - 0.02, Math.PI * 2 - gap - 0.06]) body.add(mesh(turned(bisht, 0.09, start, 0.08), m.gold));
     body.add(mesh(tube(0.34, 0.37, 0.26), m.thobe, 0, neckline + 0.06, 0.02));
   } else {
     body.add(mesh(turned(GOWN, 0), m.gown));
+  }
+  if (male && graduate) {
+    const bisht = slice(GOWN, 0.9, neckline);
+    body.add(mesh(turned(bisht, 0.07, gap, Math.PI * 2 - gap * 2), m.gown));
+    for (const start of [gap - 0.02, Math.PI * 2 - gap - 0.06]) body.add(mesh(turned(bisht, 0.09, start, 0.08), m.gold));
   }
 
   // The stole: two bands down the front in the college satin, joined round the back of the neck, with gold ends.
@@ -308,12 +318,12 @@ export function buildGraduate({ gender, stole, detail = 'hero', diploma: hasDipl
   // On women the bands stop under the hijab, which falls over the shoulders.
   const front = slice(GOWN, STOLE_BOTTOM, male ? neckline : headY - 1.9);
   const ends = slice(GOWN, STOLE_BOTTOM - 0.02, STOLE_BOTTOM + 0.28);
-  for (const start of [inner, Math.PI * 2 - inner - width]) {
+  for (const start of graduate ? [inner, Math.PI * 2 - inner - width] : []) {
     body.add(mesh(turned(front, grow, start, width), m.stole));
     body.add(mesh(turned(ends, grow + 0.012, start, width), m.gold));
   }
   // Behind the neck it shows on the bisht; the hijab covers it.
-  if (male) body.add(mesh(turned(slice(GOWN, 9.5, neckline), grow, inner + width, Math.PI * 2 - (inner + width) * 2), m.stole));
+  if (male && graduate) body.add(mesh(turned(slice(GOWN, 9.5, neckline), grow, inner + width, Math.PI * 2 - (inner + width) * 2), m.stole));
 
   // The KFUPM crest on the wearer's left chest, curved to lie on the robe beside the stole.
   if (crest) {
@@ -328,21 +338,24 @@ export function buildGraduate({ gender, stole, detail = 'hero', diploma: hasDipl
     body.add(mesh(turned(crestOutline, crestRadius - radiusAt(GOWN, CREST_Y), crestStart, crestAngle, false), crestMaterial));
   }
 
-  // Arms in wide black sleeves, bent at the elbow.
+  // Arms bent at the elbow: in the wide black sleeves of the bisht or gown, or a guest's white thobe sleeves, which are narrower.
   const arms: { upper: Group; fore: Group; side: number }[] = [];
+  const thobeSleeves = male && guest;
+  const sleeve = thobeSleeves ? m.thobe : m.gown;
+  const wide = thobeSleeves ? 0.78 : 1;
   for (const side of [-1, 1]) {
     const upper = new Group();
     upper.position.set(side * shoulderX, SHOULDER_Y, 0);
-    const shoulder = mesh(sphere(0.43), m.gown);
+    const shoulder = mesh(sphere(0.43 * wide), sleeve);
     shoulder.scale.set(1, 0.9, 0.92);
     upper.add(shoulder);
-    upper.add(mesh(tube(0.41, 0.45, 2, true), m.gown, 0, -1, 0));
-    upper.add(mesh(sphere(0.45), m.gown, 0, -2, 0));
+    upper.add(mesh(tube(0.41 * wide, 0.45 * wide, 2, true), sleeve, 0, -1, 0));
+    upper.add(mesh(sphere(0.45 * wide), sleeve, 0, -2, 0));
     const fore = new Group();
     fore.position.y = -2;
-    const cuff = male ? 0.6 : 0.56;
-    fore.add(mesh(tube(0.45, cuff, 1.6, true), m.gown, 0, -0.8, 0));
-    if (male) {
+    const cuff = (male ? 0.6 : 0.56) * (thobeSleeves ? 0.62 : 1);
+    fore.add(mesh(tube(0.45 * wide, cuff, 1.6, true), sleeve, 0, -0.8, 0));
+    if (male && graduate) {
       fore.add(mesh(new TorusGeometry(cuff, 0.035, quality.cord, quality.ring).rotateX(Math.PI / 2), m.gold, 0, -1.6, 0));
       fore.add(mesh(tube(0.22, 0.24, 0.32), m.thobe, 0, -1.58, 0));
     }
@@ -355,7 +368,7 @@ export function buildGraduate({ gender, stole, detail = 'hero', diploma: hasDipl
   }
 
   // The diploma: a rolled certificate tied with a gold ribbon, in the right hand.
-  if (hasDiploma) {
+  if (hasDiploma && graduate) {
     const diploma = new Group();
     diploma.add(mesh(tube(0.13, 0.13, 1.7), m.paper), mesh(tube(0.145, 0.145, 0.2), m.gold));
     diploma.position.set(...held);
@@ -363,7 +376,7 @@ export function buildGraduate({ gender, stole, detail = 'hero', diploma: hasDipl
     arms[0].fore.add(diploma);
   }
 
-  // The head: face, then the ghutra and agal, or the hijab and cap.
+  // The head: face, then the ghutra and agal, or the hijab and, on a graduate, the cap.
   const head = new Group();
   head.position.set(0, headY, 0.02);
   body.add(head);
@@ -410,7 +423,9 @@ export function buildGraduate({ gender, stole, detail = 'hero', diploma: hasDipl
     const drape: Outline = [[1.28, -2], [1.22, -1.62], [1, -1.35], [0.7, -1.1], [0.53, -0.8], [0.5, -0.55]];
     const scarf = new LatheGeometry(drape.map(([r, y]) => new Vector2(r, y)), Math.max(8, quality.turn), Math.PI, Math.PI * 2);
     head.add(mesh(taper(scarf, -0.55, -2, [0.9, 0.98], [0.98, 0.72]), m.hijab, 0, 0, -0.06));
-    // The cap: a black mortarboard with a gold button and tassel.
+  }
+  // A graduate woman's cap: a black mortarboard with a gold button and tassel.
+  if (!male && graduate) {
     const cap = new Group();
     cap.position.set(0, 0.74, -0.06);
     cap.rotation.x = -0.1;
@@ -477,7 +492,7 @@ export function buildGraduate({ gender, stole, detail = 'hero', diploma: hasDipl
     head.rotation.x = lerp(0.02, -0.1, k);
     head.rotation.z = Math.sin(time * 0.8) * 0.025 * (1 - k) + 0.04 * k;
     for (const { upper, fore, side } of arms) {
-      const from = POSES.neutral(side);
+      const from = (guest ? HOLD : POSES.neutral)(side);
       const to = POSES.celebrate(side);
       const sway = side < 0 ? Math.sin(time * 2.6) * 0.05 : 0;
       const wave = side > 0 ? Math.sin(time * 5) * 0.18 : 0;
@@ -529,6 +544,24 @@ function bake(root: Group) {
 }
 
 const figures = new Map<string, BufferGeometry>();
+
+/**
+ * A graduate's guest, dressed for the ceremony: a man in a white thobe, white ghutra and black agal, a woman in a black abaya
+ * and hijab. Facing +z, standing on y = 0 and `height` tall, in one draw call, with a face for being seen from nearby.
+ */
+export function guestModel(gender: Gender, height: number) {
+  const key = `guest ${gender} ${height}`;
+  let geometry = figures.get(key);
+  if (!geometry) {
+    const guest = buildGraduate({ gender, stole: COLORS.gold, detail: 'person', diploma: false, guest: true });
+    geometry = bake(guest.group);
+    guest.dispose();
+    geometry.computeBoundingBox();
+    const scale = height / (geometry.boundingBox?.max.y ?? 1.8);
+    figures.set(key, geometry.scale(scale, scale, scale));
+  }
+  return geometry;
+}
 /** A graduate for the world, dressed as at station 1. They hold a diploma only once they have been on the stage. Facing +z, 1.8 tall, one draw call. */
 export function graduateModel(gender: Gender, satin = COLORS.gold, diploma = false) {
   const key = `${gender} ${satin} ${diploma}`;

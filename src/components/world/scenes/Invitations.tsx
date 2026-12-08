@@ -18,7 +18,8 @@ import { INVITATIONS_STATION, meta, stations } from '@/lib/data';
 import { bonusOf, guestLabel, isNamed, useGuests } from '@/lib/guests';
 import type { JourneyMotion } from '@/lib/motion';
 import type { Profile } from '@/lib/types';
-import { Block, BRAND, COLORS, mix, paint, Plinth, Sign } from '../kit';
+import { guestModel } from '../avatar';
+import { Block, BRAND, COLORS, mix, paint, Plinth, Sign, vertexPaint } from '../kit';
 import { INVITATIONS_FACING } from '../layout';
 
 /** Stop 0 is the welcome screen, so station i is stop i + 1. */
@@ -39,12 +40,16 @@ const STAGGER = 0.35;
 const CARD = { width: 2.3, height: 3.3 };
 /** The locked extra card floats above the envelope's right corner, clear of its flap. */
 const LOCKED_Y = 4.3;
-const IN_HAND = 0.36;
+const IN_HAND = 0.26;
 
-/** Guests are people, not graduates: plain shapes in the palette, one colour each so they read apart. */
+/**
+ * Guests are dressed as for the ceremony once the graduate says whether each is a man or a woman. Until then a plain figure
+ * in the palette stands in, one colour each so they read apart, and an unnamed guest is only its faint outline.
+ */
+const GUEST_HEIGHT = 1.63;
 const GUEST_COLORS = [BRAND.blue, BRAND.sand, BRAND.beige];
 const body = new CylinderGeometry(0.24, 0.42, 1.15, 16).translate(0, 0.575, 0);
-const head = new SphereGeometry(0.23, 20, 14).translate(0, 1.4, 0);
+const head = new SphereGeometry(0.23, 20, 14).translate(0, GUEST_HEIGHT - 0.23, 0);
 const ghost = new MeshBasicMaterial({ color: BRAND.beige, transparent: true, opacity: 0.35, depthWrite: false });
 const pathLit = new LineDashedMaterial({ color: BRAND.white, dashSize: 0.14, gapSize: 0.1, transparent: true, opacity: 0.9 });
 const pathDim = new LineDashedMaterial({ color: BRAND.white, dashSize: 0.14, gapSize: 0.1, transparent: true, opacity: 0.35 });
@@ -69,7 +74,8 @@ function slotOf(i: number, count: number) {
     tilt: -spread * 0.11,
   };
 }
-const handOf = (i: number) => new Vector3(guestX(i) + 0.36, 1.15, GUEST_Z + 0.32);
+/** A card in its guest's left hand, held out beside them so it doesn't hide them. */
+const handOf = (i: number) => new Vector3(guestX(i) + 0.58, 1.27, GUEST_Z + 0.3);
 
 function flightOf(i: number, count: number) {
   const from = slotOf(i, count).position;
@@ -225,7 +231,9 @@ export function Invitations({ profile, motion, reducedMotion }: Props) {
         const color = GUEST_COLORS[i % GUEST_COLORS.length];
         return (
           <group key={i} position={[guestX(i), 0.3, GUEST_Z]}>
-            {isGuest ? (
+            {isGuest && guest.gender ? (
+              <mesh geometry={guestModel(guest.gender, GUEST_HEIGHT)} material={vertexPaint} castShadow />
+            ) : isGuest ? (
               <>
                 <mesh geometry={body} material={paint(color)} castShadow />
                 <mesh geometry={head} material={paint(COLORS.skin)} castShadow />

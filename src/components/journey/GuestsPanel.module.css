@@ -78,6 +78,14 @@
 .nameRow {
   display: flex;
   align-items: center;
+  gap: 8px;
+}
+
+.nameField {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
   gap: 10px;
 }
 
@@ -180,6 +188,17 @@
   outline-offset: 2px;
 }
 
+/* Man or woman, beside the name: as tall as the field, and only as wide as its two words. */
+.genders {
+  flex: none;
+  gap: 4px;
+}
+
+.genders span {
+  min-height: 44px;
+  padding-inline: 10px;
+}
+
 .gate {
   display: flex;
   align-items: center;
@@ -246,6 +265,7 @@
   border: 0;
   border-radius: 13px;
   font: 600 15px var(--font-body);
+  text-decoration: none;
   cursor: pointer;
 }
 
@@ -385,6 +405,14 @@
 
 .info b {
   color: var(--accent-text);
+}
+
+/* Beside the picture on a narrow phone, the buttons give their words the room to stay on one line. */
+@media (max-width: 389px) {
+  .actions > :is(a, button) {
+    gap: 6px;
+    padding-inline: 8px;
+  }
 }
 
 @media (min-width: 900px) {

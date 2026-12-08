@@ -1,6 +1,6 @@
 'use client';
 
-import { collegeByCode, meta, shortCollegeName, stations } from './data';
+import { collegeByCode, mapsLink, meta, shortCollegeName, stations } from './data';
 import { seatOf } from './seating';
 import { guestsStore } from './stores';
 import { formatDay, formatTime, fromRiyadh } from './time';
@@ -10,10 +10,17 @@ import type { Graduate, Guest, GuestKind, Profile, Station } from './types';
 export const guestGuide = stations.find((station) => station.guests)?.guests ?? null;
 export const guestKinds: GuestKind[] = guestGuide?.stadium_gates ?? [];
 
+const gateOf = (kind: GuestKind) => meta.stadium_gates?.find(({ id }) => id === kind.gate);
+
 /** A gate with its number, as the data writes the graduates' gate: "البوابة الغربية (1)". */
 export function gateName(kind: GuestKind) {
-  const name = meta.stadium_gates?.find(({ id }) => id === kind.gate)?.name ?? 'البوابة';
-  return `${name} (${kind.gate})`;
+  return `${gateOf(kind)?.name ?? 'البوابة'} (${kind.gate})`;
+}
+
+/** The gate's pin in Google Maps, when the data has one. */
+export function gateLink(kind: GuestKind) {
+  const gate = gateOf(kind);
+  return gate?.lat !== undefined && gate.lon !== undefined ? mapsLink({ lat: gate.lat, lon: gate.lon }) : null;
 }
 
 export const kindOf = (guest: Guest) => guestKinds.find(({ kind }) => kind === guest.kind) ?? guestKinds[0];
@@ -119,3 +126,30 @@ export function guestCardContent(profile: Profile, guest: Guest, index: number, 
 }
 
 export type GuestCardContent = NonNullable<ReturnType<typeof guestCardContent>>;
+
+/**
+ * The WhatsApp message that goes with a guest's card: the ceremony, the guest's gate and its pin in Google Maps. The link
+ * sits on a line of its own, so the Arabic around it can't reorder it.
+ */
+export function guestMessage(profile: Profile, guest: Guest, index: number, station: Station) {
+  const content = guestCardContent(profile, guest, index, station);
+  const kind = kindOf(guest);
+  if (!content || !guestGuide || !kind) return null;
+  const pin = gateLink(kind);
+  return [
+    content.to,
+    `أتخرّج بعد أيام، ويسعدني حضورك ${content.title.join(' ')} في ${content.university}.`,
+    '',
+    `الموعد: ${content.date}، الساعة ${content.time}`,
+    `المكان: ${meta.ceremony.venue}`,
+    `الاستقبال من ${formatTime(fromRiyadh(guestGuide.arrival))}`,
+    `بوابتك: ${gateName(kind)}، بوابة ${kind.group}`,
+    ...(pin ? ['موقع البوابة على خرائط Google:', pin] : []),
+    '',
+    'البطاقة المرفقة للتعريف وليست تذكرة دخول. الدخول بالدعوة الرسمية ذات الباركود، وتصلك مني.',
+    profile.graduate?.name ?? '',
+  ].join('\n');
+}
+
+/** WhatsApp with the message written and no chat chosen, so the graduate picks the guest's chat there. */
+export const whatsAppLink = (text: string) => `https://wa.me/?text=${encodeURIComponent(text)}`;

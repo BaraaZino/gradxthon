@@ -283,21 +283,7 @@ export async function drawGuestCard(content: GuestCardContent) {
   return new Promise<Blob>((resolve, reject) => canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('No image'))), 'image/png'));
 }
 
-/** Shares the image through the phone's share sheet when it takes files, or saves it. */
-export async function shareImage(blob: Blob, fileName: string, title: string): Promise<'shared' | 'saved' | 'cancelled'> {
-  const file = new File([blob], fileName, { type: blob.type });
-  if (navigator.canShare?.({ files: [file] })) {
-    try {
-      await navigator.share({ files: [file], title });
-      return 'shared';
-    } catch (error) {
-      if (error instanceof DOMException && error.name === 'AbortError') return 'cancelled';
-    }
-  }
-  saveImage(blob, fileName);
-  return 'saved';
-}
-
+/** Saves the image to the device, as a download. */
 export function saveImage(blob: Blob, fileName: string) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
@@ -307,6 +293,3 @@ export function saveImage(blob: Blob, fileName: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-/** Whether this browser can hand an image to the share sheet. */
-export const canShareImages = () =>
-  typeof navigator.canShare === 'function' && navigator.canShare({ files: [new File([''], 'card.png', { type: 'image/png' })] });

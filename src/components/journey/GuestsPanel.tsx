@@ -1,11 +1,30 @@
 import { ArrowRight, ChevronLeft, ChevronRight, Download, House, Lock, Plus, Share2 } from 'lucide-react';
 import { useEffect, useId, useState, type ReactNode, type RefObject } from 'react';
-import { CARD_SIZE, canShareImages, drawGuestCard, saveImage, shareImage } from '@/lib/guestCard';
-import { bonusOf, gateName, guestCardContent, guestGuide, guestKinds, guestLabel, isNamed, kindOf, useGuests } from '@/lib/guests';
-import type { Guest, Profile, Station } from '@/lib/types';
+import { WhatsAppLogo } from '@/components/WhatsAppLogo';
+import { CARD_SIZE, drawGuestCard, saveImage } from '@/lib/guestCard';
+import {
+  bonusOf,
+  gateName,
+  guestCardContent,
+  guestGuide,
+  guestKinds,
+  guestLabel,
+  guestMessage,
+  isNamed,
+  kindOf,
+  useGuests,
+  whatsAppLink,
+} from '@/lib/guests';
+import type { Gender, Guest, Profile, Station } from '@/lib/types';
 import styles from './GuestsPanel.module.css';
 
 type Update = ReturnType<typeof useGuests>['update'];
+
+/** How the graduate says whether a guest is a man or a woman, which dresses their figure in the scene. */
+const GENDERS: [Gender, string][] = [
+  ['ذكر', 'رجل'],
+  ['أنثى', 'امرأة'],
+];
 
 interface HeadProps {
   title: string;
@@ -38,21 +57,38 @@ function GuestForm({ guest, index, update, onCard }: { guest: Guest; index: numb
   const note = kind?.note ?? guestGuide?.carts;
   return (
     <div className={styles.guest}>
-      <label className={styles.nameRow} data-empty={!named || undefined}>
-        <span className={styles.avatar} aria-hidden>
-          {named ? [...guest.name.trim()][0] : <Plus size={16} />}
-        </span>
-        <input
-          className={styles.name}
-          value={guest.name}
-          onChange={(event) => update(index, { name: event.target.value })}
-          placeholder={`اسم الضيف ${index + 1}`}
-          aria-label={`اسم الضيف ${index + 1}`}
-          maxLength={40}
-          autoComplete="off"
-          enterKeyHint="done"
-        />
-      </label>
+      <div className={styles.nameRow} data-empty={!named || undefined}>
+        <label className={styles.nameField}>
+          <span className={styles.avatar} aria-hidden>
+            {named ? [...guest.name.trim()][0] : <Plus size={16} />}
+          </span>
+          <input
+            className={styles.name}
+            value={guest.name}
+            onChange={(event) => update(index, { name: event.target.value })}
+            placeholder={`اسم الضيف ${index + 1}`}
+            aria-label={`اسم الضيف ${index + 1}`}
+            maxLength={40}
+            autoComplete="off"
+            enterKeyHint="done"
+          />
+        </label>
+        <fieldset className={`${styles.kinds} ${styles.genders}`}>
+          <legend>{label}: رجل أم امرأة؟</legend>
+          {GENDERS.map(([value, text]) => (
+            <label key={value}>
+              <input
+                type="radio"
+                name={`${id}-gender`}
+                value={value}
+                checked={guest.gender === value}
+                onChange={() => update(index, { gender: value })}
+              />
+              <span>{text}</span>
+            </label>
+          ))}
+        </fieldset>
+      </div>
       <fieldset className={styles.kinds}>
         <legend>كيف يأتي {label}؟</legend>
         {guestKinds.map((option) => (
@@ -147,7 +183,10 @@ interface PreviewProps {
   headingRef: RefObject<HTMLHeadingElement | null>;
 }
 
-/** One guest's card as an image, made in the browser, to share from the phone's share sheet or save. */
+/**
+ * One guest's card as an image, made in the browser. WhatsApp opens with the message written, the gate's pin in it, and the
+ * graduate picks the guest's chat there; the card is saved at the same moment, to attach in that chat.
+ */
 export function GuestCardPreview({ station, profile, index, onCard, onBack, headingRef }: PreviewProps) {
   const { guests } = useGuests(profile.graduate);
   const guest = guests[index];
@@ -155,7 +194,6 @@ export function GuestCardPreview({ station, profile, index, onCard, onBack, head
   const [image, setImage] = useState<{ blob: Blob; url: string; fileName: string } | null>(null);
   const [failed, setFailed] = useState(false);
   const [status, setStatus] = useState('');
-  const [shareable] = useState(canShareImages);
   const next = guests.findIndex((other, i) => i > index && isNamed(other));
   const name = guest?.name ?? '';
   const kind = guest?.kind ?? '';
@@ -178,10 +216,11 @@ export function GuestCardPreview({ station, profile, index, onCard, onBack, head
     };
   }, [profile, name, kind, index, station]);
 
-  const share = async () => {
+  const message = guest ? guestMessage(profile, guest, index, station) : null;
+  const sendOnWhatsApp = () => {
     if (!image) return;
-    const result = await shareImage(image.blob, image.fileName, `بطاقة ${label}`);
-    setStatus(result === 'saved' ? 'حُفظت الصورة في جهازك.' : '');
+    saveImage(image.blob, image.fileName);
+    setStatus(`حُفظت البطاقة في جهازك، ${profile.gender === 'أنثى' ? 'فأرفقيها' : 'فأرفقها'} في محادثة ${label}.`);
   };
   const save = () => {
     if (!image) return;
@@ -212,13 +251,13 @@ export function GuestCardPreview({ station, profile, index, onCard, onBack, head
           )}
         </div>
         <div className={styles.actions}>
-          {shareable && (
-            <button type="button" className={styles.primary} disabled={!image} onClick={share}>
-              <Share2 size={18} aria-hidden />
-              مشاركة
-            </button>
+          {message && (
+            <a className={styles.primary} href={whatsAppLink(message)} target="_blank" rel="noreferrer" onClick={sendOnWhatsApp}>
+              <WhatsAppLogo size={18} />
+              أرسل بواتساب
+            </a>
           )}
-          <button type="button" className={shareable ? styles.secondary : styles.primary} disabled={!image} onClick={save}>
+          <button type="button" className={message ? styles.secondary : styles.primary} disabled={!image} onClick={save}>
             <Download size={18} aria-hidden />
             حفظ الصورة
           </button>

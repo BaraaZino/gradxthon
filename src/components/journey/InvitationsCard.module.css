@@ -155,8 +155,11 @@ article.card::-webkit-scrollbar {
   scale: 0.97;
 }
 
-/* A phone gives the card half the screen: the same card, set tighter, so it fits without scrolling. */
-@media (max-width: 899px) {
+/*
+ * A phone gives the card half the screen, and a short laptop window little more: the same card, set tighter, so it fits
+ * without scrolling.
+ */
+@media (max-width: 899px), (max-height: 700px) {
   .view {
     padding-bottom: 4px;
   }
@@ -173,6 +176,40 @@ article.card::-webkit-scrollbar {
   .important ol {
     gap: 4px;
     margin-bottom: 10px;
+  }
+}
+
+@media (min-width: 900px) and (max-height: 700px) {
+  .view .question {
+    margin-bottom: 8px;
+    font-size: 26px;
+  }
+}
+
+/* A laptop window with its toolbars, about 560 to 620 tall: a little tighter again, still every word. */
+@media (min-width: 900px) and (max-height: 620px) {
+  article.card {
+    padding-block: 18px 4px;
+  }
+
+  .view {
+    padding-bottom: 0;
+  }
+
+  .view .question {
+    font-size: 24px;
+  }
+
+  .fact {
+    padding-block: 4px 6px;
+  }
+
+  .view .important ol {
+    line-height: 1.45;
+  }
+
+  .name {
+    min-height: 42px;
   }
 }
 
